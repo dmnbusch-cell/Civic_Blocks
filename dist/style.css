@@ -31,3 +31,9 @@
 .howto-nav{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
 .howto-nav .secondary,.howto-nav .primary{margin-top:0}
 .howto-dots{font:700 11px "IBM Plex Mono",monospace;letter-spacing:.1em;color:#597062}
+
+/* Advisor faces (faces.js) */
+.advisor-face{display:block;border-radius:50%;flex-shrink:0}
+.advisor-head .advisor-face{width:56px;height:56px}
+.pick .advisor-face{width:56px;height:56px}
+.advisor-note .advisor-face{float:left;width:44px;height:44px;margin:2px 10px 4px 0}

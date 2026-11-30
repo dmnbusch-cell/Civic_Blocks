@@ -1,4 +1,5 @@
-// Advisor + onboarding for Civic Blocks — slice 1.
+// Advisor + onboarding for Civic Blocks — slices 1–2: pickable advisors,
+// How to Play, animated faces, and contextual lines.
 //
 // The player picks one of five advisors. The advisor frames each choice in
 // their own terms — consistent with their history and politics — but never
@@ -25,7 +26,15 @@ const ADVISORS = [
       afterVote: "You voted. Now watch the numbers — the next budget will tell you what it really cost.",
       bond: "A bond is rent on the future: $4M now, $1M a year for five years. It only makes sense if the homes are worth more than the votes it eats later.",
       save: "Saving is a vote too. Just don't save your way to a full treasury and an empty conscience.",
-      motto: "Count the cost before you vote."
+      motto: "Count the cost before you vote.",
+      lowCash: "Treasury is nearly empty. From here, every vote is a choice between homes — there is no more room for both.",
+      rentSpike: "Renewals just pushed families onto the list. That's the cost of the taxes we raised — count it before you raise them again.",
+      closures: "Inspections closed homes this year. Every closure is a family back on the list and an asset we let rot.",
+      displacement: "The zoning vote moved families out of their homes. New homes don't cancel that — the displaced are still waiting.",
+      homesOpen: "New homes opened. That's the return on money spent two years ago — remember the lag next time you vote.",
+      traffic: "New homes mean new trips, and this corridor is over capacity. Transit is a cost of building — budget for it, or the neighborhood pays in traffic.",
+      searchBarrier: "Voucher families are stuck — not for lack of money, but for lack of landlords, deposits, or a home near work. Fix the barrier, not the budget.",
+      curb: "The curb is a fight over inches, but it decides whether shops can take deliveries. Settle it before it becomes a bigger bill."
     }
   },
   {
@@ -46,7 +55,15 @@ const ADVISORS = [
       afterVote: "You voted. Now check who it helped — the list will tell you, if you look at the names and not just the numbers.",
       bond: "Borrowing can build homes fast — but the repayments come out of future housing money. If you borrow, make sure the homes are worth the squeeze.",
       save: "Money in the bank doesn't house anyone. Save for a reason, not out of habit.",
-      motto: "Start with the people on the list."
+      motto: "Start with the people on the list.",
+      lowCash: "The treasury is thin, and the list isn't. When money is short, spend it on people, not on process.",
+      rentSpike: "Families who were stable last year just joined the list because their rent went up. That's not a housing shortage — that's a tax landing on the wrong people.",
+      closures: "Homes closed this year, and every closure is a family with nowhere to go. Repairs are cheaper than a new crisis.",
+      displacement: "Redevelopment moved people out of their own homes. If they can't come back, we didn't build housing — we built displacement.",
+      homesOpen: "Doors opened. Go meet the families who moved in — they're the reason any of this matters.",
+      traffic: "Buses are full because people moved in — that's a good problem. But a full bus that never comes is a broken promise. Fund the service.",
+      searchBarrier: "These families have vouchers in hand and still can't sign a lease. The barrier is landlords, deposits, or distance — pick the one you can actually fix.",
+      curb: "The curb fight is about who gets to use the street — delivery drivers, shopkeepers, or buses. Don't let it be the people who lose."
     }
   },
   {
@@ -67,7 +84,15 @@ const ADVISORS = [
       afterVote: "You voted. Now ask the only question that matters: did the number of homes go up? Everything else is commentary.",
       bond: "Borrowing to build is the oldest trick in the book, and it works: $4M now becomes 22 homes in two years. Debt for an asset that lasts decades is good debt.",
       save: "A full treasury and a growing waiting list is a failure dressed as prudence.",
-      motto: "You can't voucher your way out of a shortage."
+      motto: "You can't voucher your way out of a shortage.",
+      lowCash: "Cash is low, but the shortage is the same size it was. Don't stop building because the budget is tight — that's when building matters most.",
+      rentSpike: "Rents went up because there aren't enough homes. Every unit you add is the only thing that ever brings rents down.",
+      closures: "We lost homes to inspections. The stock shrinks from both ends when you don't build — closures take homes, and nothing replaces them.",
+      displacement: "Yes, the zoning vote displaced people — that's the real cost of building on occupied sites. The answer isn't to stop building, it's to build enough that nobody has to move for it.",
+      homesOpen: "Homes opened — the pipeline works. Keep it full: a city that builds once and stops is a city that falls behind again.",
+      traffic: "Traffic overflow means the homes worked — people live there now. The fix is buses and lanes, not fewer homes.",
+      searchBarrier: "Voucher holders can't find landlords because landlords have ten applicants for every apartment. More homes is the only fix that scales.",
+      curb: "The curb is a street-design problem, not a housing problem. Solve it fast and get back to building."
     }
   },
   {
@@ -88,7 +113,15 @@ const ADVISORS = [
       afterVote: "You voted. Now go walk the block and see what actually changed — the street tells the truth before the numbers do.",
       bond: "Debt is a promise your neighbors will pay. If you borrow, borrow for homes that keep this neighborhood whole — not for a project that scatters it.",
       save: "Saving has its place. But a neighborhood doesn't wait — buildings age whether you vote or not.",
-      motto: "A neighborhood is people, not parcels."
+      motto: "A neighborhood is people, not parcels.",
+      lowCash: "Money is tight. Spend what's left on keeping people in the homes they already have — that's the cheapest housing there is.",
+      rentSpike: "Neighbors who paid their rent for years just joined the list. A tax that pushes a family out of their home is a tax that failed.",
+      closures: "Buildings closed on our watch. Those were people's homes — not numbers. Repairs keep neighbors housed; closures scatter them.",
+      displacement: "Families were moved out for redevelopment. I want their names, and I want a date they come home. A promise to return is not a plan.",
+      homesOpen: "New neighbors moved in. Welcome them — a neighborhood grows by the people, not by the ribbon-cutting.",
+      traffic: "The buses are crowded because the neighborhood filled up. Don't punish the people who moved in — give them a bus that comes.",
+      searchBarrier: "Families with vouchers are still looking. They need a landlord who will take them, a deposit, or a home near school — help them with the actual problem.",
+      curb: "The curb belongs to the block — the shops, the deliveries, the people who live here. Don't hand it to one use and forget the rest."
     }
   },
   {
@@ -109,7 +142,15 @@ const ADVISORS = [
       afterVote: "You voted. The forecast table is your friend now — check what it said against what actually happened, and adjust.",
       bond: "A bond trades future flexibility for homes today. Sometimes that's the right trade. Just read the five-year repayment table before you vote — that's where the trade lives.",
       save: "Saving keeps your options open. But options aren't outcomes — at some point, you have to spend.",
-      motto: "Every choice costs something. Know the bill."
+      motto: "Every choice costs something. Know the bill.",
+      lowCash: "Treasury's thin. That doesn't mean stop — it means choose. One good vote beats three half-funded ones.",
+      rentSpike: "Renewals pushed stable families onto the list. That's the second-order effect the levy debate skipped — now you have to deal with it.",
+      closures: "Closures are the slow leak. Every home lost is a home you have to build twice — once to replace it, once to grow.",
+      displacement: "Displacement is the hidden cost of the zoning vote. Count it honestly, and make the return plan part of the deal next time.",
+      homesOpen: "Homes opened on schedule. That's the system working — funding, delay, opening. Protect the pipeline and it keeps working.",
+      traffic: "Overflow on the corridor is the predictable consequence of homes opening. Transit votes are part of housing votes — treat them that way.",
+      searchBarrier: "The search cases tell you exactly what's stuck: landlords, deposits, or distance. Pick the barrier with the most families behind it.",
+      curb: "The curb decision is small, visible, and reversible — the kind of vote that teaches you how this council actually works."
     }
   }
 ];
@@ -133,6 +174,46 @@ function advisorEsc(value) {
 function advisorMono(a, size) {
   return '<span class="mono" style="background:' + a.color + ';' + (size ? "width:" + size + "px;height:" + size + "px;" : "") + '">' + a.initials + "</span>";
 }
+function advisorFaceTag(id, size) {
+  if (typeof window !== "undefined" && window.AdvisorFaces) return window.AdvisorFaces.html(id, size || 64);
+  const a = ADVISORS.find((x) => x.id === id) || ADVISORS[0];
+  return advisorMono(a, size);
+}
+function mountAdvisorFaces(root) {
+  try {
+    if (typeof window !== "undefined" && window.AdvisorFaces) window.AdvisorFaces.mountAll(root || document);
+  } catch (e) {}
+}
+
+// --- Contextual triggers: what is most urgent right now? ---
+
+function lastRecord() {
+  return s.history && s.history.length ? s.history[s.history.length - 1] : null;
+}
+function recordHas(r, text) {
+  return !!r && Array.isArray(r.notes) && r.notes.some((n) => n.indexOf(text) !== -1);
+}
+function curbPending() {
+  try { return city().names.some((_, d) => curbSurvey(s, d).pending); } catch (e) { return false; }
+}
+function searchOpen() {
+  try { return city().names.some((_, d) => sum(s.searchCases[d]) > 0); } catch (e) { return false; }
+}
+function trafficOverflowing() {
+  try { return city().names.some((_, d) => s.trafficKnown[d] && corridor(s, d, s.year).overflow > 0); } catch (e) { return false; }
+}
+function advisorTrigger() {
+  const r = lastRecord();
+  if (r && r.rentEvent) return "rentSpike";
+  if (curbPending()) return "curb";
+  if (searchOpen()) return "searchBarrier";
+  if (trafficOverflowing()) return "traffic";
+  if (recordHas(r, "Redevelopment displaces")) return "displacement";
+  if (recordHas(r, "Inspections closed")) return "closures";
+  if (s.cash < 2) return "lowCash";
+  if (recordHas(r, "homes opened")) return "homesOpen";
+  return "";
+}
 
 // --- Advisor card (persistent, in the council desk aside) ---
 
@@ -140,6 +221,8 @@ function advisorCardLine() {
   const a = advisor();
   if (!a) return "";
   if (s.proposal === 5) return advisorLine("bond");
+  const key = advisorTrigger();
+  if (key) return advisorLine(key);
   if (s.proposal === null && s.year > 1 && s.history.length) return advisorLine("save");
   return a.lines.motto;
 }
@@ -152,15 +235,17 @@ function renderAdvisorCard() {
     box.innerHTML = '<div class="advisor"><div class="eyebrow">YOUR ADVISOR</div><p>No advisor yet. Pick one — they will frame each choice in their own terms, and you make the final call.</p><div class="row"><button class="primary" onclick="openAdvisorPicker()">Choose your advisor →</button></div></div>';
     return;
   }
-  box.innerHTML = '<div class="advisor"><div class="eyebrow">YOUR ADVISOR</div><div class="advisor-head">' + advisorMono(a) + '<div><h3>' + advisorEsc(a.name) + '</h3><div class="who">' + advisorEsc(a.role) + '</div></div></div><span class="align">' + advisorEsc(a.alignment) + '</span><p>“' + advisorEsc(advisorCardLine()) + '”</p><div class="row"><button class="secondary" onclick="openHowTo(0,false)">How to play</button><button class="secondary" onclick="openAdvisorPicker()">Change advisor</button></div></div>';
+  box.innerHTML = '<div class="advisor"><div class="eyebrow">YOUR ADVISOR</div><div class="advisor-head">' + advisorFaceTag(a.id, 64) + '<div><h3>' + advisorEsc(a.name) + '</h3><div class="who">' + advisorEsc(a.role) + '</div></div></div><span class="align">' + advisorEsc(a.alignment) + '</span><p>“' + advisorEsc(advisorCardLine()) + '”</p><div class="row"><button class="secondary" onclick="openHowTo(0,false)">How to play</button><button class="secondary" onclick="openAdvisorPicker()">Change advisor</button></div></div>';
+  mountAdvisorFaces(box);
 }
 
 // --- Advisor picker ---
 
 function openAdvisorPicker() {
   openModal('<div class="eyebrow">MEET YOUR ADVISORS</div><h2>Who is briefing you?</h2><p>Your advisor frames each choice in their own terms — consistent with their history and politics. You always make the final call.</p><div class="pick">' + ADVISORS.map((a) =>
-    '<button type="button" onclick="chooseAdvisor(\'' + a.id + '\')"><div class="advisor-head">' + advisorMono(a) + '<div><h3>' + advisorEsc(a.name) + '</h3><div class="who">' + advisorEsc(a.role) + '</div></div></div><span class="align">' + advisorEsc(a.alignment) + '</span><p>' + advisorEsc(a.bio) + '</p></button>'
+    '<button type="button" onclick="chooseAdvisor(\'' + a.id + '\')"><div class="advisor-head">' + advisorFaceTag(a.id, 56) + '<div><h3>' + advisorEsc(a.name) + '</h3><div class="who">' + advisorEsc(a.role) + '</div></div></div><span class="align">' + advisorEsc(a.alignment) + '</span><p>' + advisorEsc(a.bio) + '</p></button>'
   ).join("") + "</div>");
+  mountAdvisorFaces(by("modal"));
 }
 window.openAdvisorPicker = openAdvisorPicker;
 
@@ -223,41 +308,60 @@ function finishHowTo() {
 }
 window.finishHowTo = finishHowTo;
 
-// --- Year 1 beats ---
+// --- Advisor beats ---
 
-// Beat 2: annotate the Year 1 town hall with the advisor's read on both options.
-function annotateYearOneHearing() {
+// Annotate any town hall: Year 1 gets the build-vs-lease read; later
+// hearings get the advisor's line for the trigger that opened them
+// (rent, curb, voucher search, traffic).
+function annotateHearing() {
   const a = advisor();
-  if (!a || s.level !== 1 || s.year !== 1) return;
+  if (!a) return;
   const modal = by("modal");
   const heading = modal && modal.querySelector("h2");
   if (!heading || modal.querySelector(".advisor-note")) return;
   let agenda = null;
   try { agenda = hearingAgenda(); } catch (e) { agenda = null; }
-  if (!agenda || !agenda.candidates) return;
-  const notes = agenda.candidates.map(([i], k) => {
-    const key = i === 1 ? "hearingBuild" : i === 0 ? "hearingLease" : null;
-    return key ? "<p><b>" + "ABC"[k] + " — " + advisorEsc(a.name) + ":</b> “" + advisorEsc(a.lines[key]) + "”</p>" : "";
-  }).join("");
-  if (!notes) return;
-  heading.insertAdjacentHTML("afterend", '<div class="advisor-note"><b>YOUR ADVISOR ON THIS HEARING</b>' + notes + "</div>");
+  if (!agenda) return;
+  let html = "";
+  if (s.level === 1 && s.year === 1 && agenda.candidates) {
+    const notes = agenda.candidates.map(([i], k) => {
+      const key = i === 1 ? "hearingBuild" : i === 0 ? "hearingLease" : null;
+      return key ? "<p><b>" + "ABC"[k] + " — " + advisorEsc(a.name) + ":</b> “" + advisorEsc(a.lines[key]) + "”</p>" : "";
+    }).join("");
+    if (notes) html = "<b>YOUR ADVISOR ON THIS HEARING</b>" + notes;
+  } else {
+    const key = agenda.rent ? "rentSpike" : agenda.curb ? "curb" : agenda.search ? "searchBarrier" : agenda.cause ? "traffic" : "";
+    if (key) html = "<b>" + advisorEsc(a.name.toUpperCase()) + "</b><p>“" + advisorEsc(a.lines[key]) + "”</p>";
+  }
+  if (!html) return;
+  heading.insertAdjacentHTML("afterend", '<div class="advisor-note">' + advisorFaceTag(a.id, 44) + html + "</div>");
+  mountAdvisorFaces(modal);
 }
 
-// Beat 3: after the first vote, the advisor narrates the year-end scene (page 1 of 3).
+// After any year's vote, the advisor narrates the year-end scene (page 1
+// of 3): the most notable thing that happened, in their voice. Year 1
+// keeps its build/lease/save narration when nothing else stands out.
 let annotatedSceneKey = "";
 function annotateYearScene(page) {
   const a = advisor();
   if (!a || page !== 0) return;
-  const r = s.history.at(-1);
-  if (!r || r.y !== 1) return;
+  const r = lastRecord();
+  if (!r) return;
   const key = s.level + ":" + r.y;
   if (annotatedSceneKey === key) return;
   const modal = by("modal");
   const heading = modal && modal.querySelector("h2");
   if (!heading || modal.querySelector(".advisor-note")) return;
-  const lineKey = r.i === 1 ? "afterBuild" : r.i === 0 ? "afterLease" : r.i === null ? "afterSave" : "afterVote";
+  let lineKey = "";
+  if (r.rentEvent) lineKey = "rentSpike";
+  else if (recordHas(r, "Redevelopment displaces")) lineKey = "displacement";
+  else if (recordHas(r, "Inspections closed")) lineKey = "closures";
+  else if (recordHas(r, "homes opened")) lineKey = "homesOpen";
+  else if (r.y === 1) lineKey = r.i === 1 ? "afterBuild" : r.i === 0 ? "afterLease" : r.i === null ? "afterSave" : "afterVote";
+  else lineKey = "afterVote";
   annotatedSceneKey = key;
-  heading.insertAdjacentHTML("afterend", '<div class="advisor-note"><b>' + advisorEsc(a.name.toUpperCase()) + '</b><p>“' + advisorEsc(a.lines[lineKey]) + '”</p></div>');
+  heading.insertAdjacentHTML("afterend", '<div class="advisor-note">' + advisorFaceTag(a.id, 44) + "<b>" + advisorEsc(a.name.toUpperCase()) + '</b><p>“' + advisorEsc(a.lines[lineKey]) + "”</p></div>");
+  mountAdvisorFaces(modal);
 }
 
 // --- Hooks into the existing game (no game.js edits needed) ---
@@ -266,7 +370,7 @@ const _advisorRender = window.render;
 window.render = function () { _advisorRender(); renderAdvisorCard(); };
 
 const _advisorHearing = window.hearing;
-window.hearing = function () { _advisorHearing(); annotateYearOneHearing(); };
+window.hearing = function () { _advisorHearing(); annotateHearing(); };
 
 const _advisorYearScene = window.showYearScene;
 window.showYearScene = function (page) { _advisorYearScene(page || 0); annotateYearScene(page || 0); };
