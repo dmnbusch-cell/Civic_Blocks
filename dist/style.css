@@ -37,3 +37,32 @@
 .advisor-head .advisor-face{width:56px;height:56px}
 .pick .advisor-face{width:56px;height:56px}
 .advisor-note .advisor-face{float:left;width:44px;height:44px;margin:2px 10px 4px 0}
+
+/* City budget, credit and approval (budget.js, budget-ui.js) */
+.stats{grid-template-columns:repeat(6,1fr)}
+@media (max-width:900px){.stats{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:560px){.stats{grid-template-columns:1fr 1fr}}
+.budget-desk{border:1px solid #c9ccbc;border-radius:12px;background:#fffdf5;padding:12px 14px;margin:14px 0}
+.budget-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 2px;flex-wrap:wrap}
+.budget-row>span:first-child{font-weight:700}
+.stepper{display:inline-flex;align-items:center;gap:8px}
+.stepper button,.seg button{min-width:34px;min-height:34px;border:1px solid #87909e;background:#fff;border-radius:8px;font:inherit;cursor:pointer;margin:0;padding:2px 8px}
+.stepper button:disabled,.seg button:disabled{opacity:.4;cursor:not-allowed}
+.seg{display:inline-flex;gap:4px;flex-wrap:wrap}
+.seg button.on{background:#334966;color:#fff;border-color:#334966}
+.budget-sub{font-size:.86rem;margin:4px 0;color:#3d4f48}
+.budget-mini{width:100%;border-collapse:collapse;font-size:.88rem;margin:8px 0}
+.budget-mini th{text-align:left;font-weight:400}.budget-mini td{text-align:right}
+.budget-mini .total th,.budget-mini .total td,.budget-table .total th,.budget-table .total td{font-weight:700;border-top:1px solid #b8c4cc}
+.budget-table{width:100%;border-collapse:collapse;margin:10px 0;font-size:.92rem}
+.budget-table caption{text-align:left;font-weight:700;margin-bottom:4px}
+.budget-table th,.budget-table td{padding:5px 6px;border-bottom:1px solid #e3e5da;text-align:left}
+.budget-table td{text-align:right}
+.budget-table thead th{font-size:.8rem;letter-spacing:.04em}
+.budget-table tr.current{background:#eef1e4}
+.budget-table .neg{color:#9d3b26}.budget-table .pos{color:#2f6b3c}
+.budget-warn{font-size:.88rem;padding:8px 10px;border-radius:8px;margin:8px 0}
+.budget-warn.bad{background:#f7d6cc;color:#7a2716}.budget-warn.warn{background:#f8e8c4;color:#6b4a0c}
+.tone-good{color:#2f6b3c}.tone-warn{color:#8a5a00}.tone-bad{color:#9d3b26}
+.rating{display:inline-block;font:700 11px/1.6 "IBM Plex Mono",monospace;padding:0 6px;border-radius:5px;background:#dcd6ee;color:#2d2850}
+.rating.r-BB,.rating.r-B{background:#f3c3b5;color:#6e1f10}.rating.r-BBB{background:#f8e2ad;color:#5a420c}

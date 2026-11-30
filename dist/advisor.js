@@ -26,7 +26,7 @@ const ADVISORS = [
       afterLease: "Families housed this week, treasury intact. That's a good first vote. But leases come up for renewal, and in my experience some of those families end up back at the counter.",
       afterSave: "You saved the money. A budget director respects that — but a waiting list doesn't shrink on savings alone. Have a plan for it.",
       afterVote: "You voted. Now watch the numbers — the next budget will tell you what it really cost.",
-      bond: "A bond is rent on the future: $4M now, $1M a year for five years. It only makes sense if the homes are worth more than the votes it eats later.",
+      bond: "A bond is rent on the future: $8M now, a payment every year for twenty. I'd only sign it if I knew which tax or which service pays for it — because one of them will.",
       save: "Saving is a vote too. Just don't save your way to a full treasury and an empty conscience.",
       motto: "Count the cost before you vote.",
       lowCash: "Treasury is nearly empty. From here, most votes are a choice between homes — I doubt there's room left for both.",
@@ -36,6 +36,8 @@ const ADVISORS = [
       homesOpen: "New homes opened. That's the return on money spent two years ago — remember the lag next time you vote.",
       traffic: "New homes mean new trips, and this corridor is over capacity. Transit is a cost of building — budget for it, or I expect the neighborhood will pay in traffic.",
       searchBarrier: "Voucher families are stuck — not for lack of money, but for lack of landlords, deposits, or a home near work. Fix the barrier, not the budget.",
+      downgrade: "We got downgraded. Every bond from here costs more, and I suspect the agencies won't be the last to notice. Rebuild coverage before you borrow again.",
+      lowApproval: "Approval is slipping toward an election. I'd rather lose on a balanced budget than win on a borrowed one — but you should know which one you're choosing.",
       curb: "The curb is a fight over inches, but it decides whether shops can take deliveries. Settle it before it turns into a bigger bill — they usually do."
     }
   },
@@ -55,7 +57,7 @@ const ADVISORS = [
       afterLease: "Keys in hands. That's what this job is for. But leases come up for renewal — keep an eye on those families when they do.",
       afterSave: "You saved the money. I understand caution — but every year you wait is a year a family stays on the list. Spend it on people.",
       afterVote: "You voted. Now check who it helped — the list will tell you, if you look at the names and not just the numbers.",
-      bond: "Borrowing can build homes fast — but the repayments come out of future housing money. If you borrow, make sure the homes are worth the squeeze.",
+      bond: "Borrowing can build homes fast — but the payments come out of future housing money or out of someone's tax bill. If you borrow, make sure renters aren't the ones who end up paying.",
       save: "Money in the bank doesn't house anyone. Save for a reason, not out of habit.",
       motto: "Start with the people on the list.",
       lowCash: "The treasury is thin, and the list isn't. When money is short, spend it on people, not on process.",
@@ -65,6 +67,8 @@ const ADVISORS = [
       homesOpen: "Doors opened. Go meet the families who moved in — they're the reason any of this matters.",
       traffic: "Buses are full because people moved in — that's a good problem. But a full bus that never comes is a broken promise. Fund the service.",
       searchBarrier: "These families have vouchers in hand and still can't sign a lease. The barrier is landlords, deposits, or distance — pick the one you can actually fix.",
+      downgrade: "A downgrade is bankers being nervous. Fine — but if the fix is cutting services, ask who uses those services. It's usually the same families on the list.",
+      lowApproval: "People are angry, and an election is coming. Some of that is taxes, but I'd bet a lot of it is families still waiting. Show them the list is moving.",
       curb: "The curb fight is about who gets to use the street — delivery drivers, shopkeepers, or buses. Don't let it be the people who lose."
     }
   },
@@ -84,7 +88,7 @@ const ADVISORS = [
       afterLease: "Families housed, and fast. But notice what didn't change: the number of homes. I don't think the list shrinks for good unless you build.",
       afterSave: "Saving is fine — if you're saving for a building. Cash doesn't house anyone. Put it to work.",
       afterVote: "You voted. Now ask the question I care about most: did the number of homes go up? To me, everything else is commentary.",
-      bond: "Borrowing to build is the oldest trick in the book, and it works: $4M now becomes 22 homes in two years. Debt for an asset that lasts decades is good debt.",
+      bond: "Borrowing to build is the oldest trick in the book: $8M now becomes 22 homes in two years. Twenty years of payments for a building that lasts fifty sounds like good debt to me.",
       save: "A full treasury and a growing waiting list is a failure dressed as prudence.",
       motto: "You can't voucher your way out of a shortage.",
       lowCash: "Cash is low, but the shortage is the same size it was. Don't stop building because the budget is tight — that's when building matters most.",
@@ -94,6 +98,8 @@ const ADVISORS = [
       homesOpen: "Homes opened — the pipeline works. Keep it full: a city that builds once and stops is a city that falls behind again.",
       traffic: "Traffic overflow means the homes worked — people live there now. The fix is buses and lanes, not fewer homes.",
       searchBarrier: "My guess? Landlords have more applicants than apartments, so they can pass on voucher holders. More homes is the fix I'd bet on.",
+      downgrade: "The downgrade stings, but it's a price signal, not a verdict. If the homes are worth it, raise the revenue to carry them — don't stop building.",
+      lowApproval: "Approval is low and an election is close. Traffic and taxes are loud; new homes are quiet until they open. I'd still bet voters reward a city that builds.",
       curb: "The curb is a street-design problem, not a housing problem. Solve it fast and get back to building."
     }
   },
@@ -113,7 +119,7 @@ const ADVISORS = [
       afterLease: "Families stayed where they belong — near school, near work, near each other. That's a win no spreadsheet measures.",
       afterSave: "You held the money. Sometimes patience is right — but a family waiting doesn't feel patient. Have a plan for the next vote.",
       afterVote: "You voted. Now go walk the block and see what actually changed — the street tells the truth before the numbers do.",
-      bond: "Debt is a promise your neighbors will pay. If you borrow, borrow for homes that keep this neighborhood whole — not for a project that scatters it.",
+      bond: "Debt is a promise your neighbors will pay for twenty years. If you borrow, borrow for homes that keep this neighborhood whole — not for a project that scatters it.",
       save: "Saving has its place. But a neighborhood doesn't wait — buildings age whether you vote or not.",
       motto: "A neighborhood is people, not parcels.",
       lowCash: "Money is tight. Spend what's left on keeping people in the homes they already have — that's usually the cheapest housing there is.",
@@ -123,6 +129,8 @@ const ADVISORS = [
       homesOpen: "New neighbors moved in. Welcome them — a neighborhood grows by the people, not by the ribbon-cutting.",
       traffic: "The buses are crowded because the neighborhood filled up. Don't punish the people who moved in — give them a bus that comes.",
       searchBarrier: "Families with vouchers are still looking. They need a landlord who will take them, a deposit, or a home near school — help them with the actual problem.",
+      downgrade: "The city's credit slipped. Out-of-town bankers decide what our next building costs now. That worries me more than any headline.",
+      lowApproval: "The block is unhappy, and voters remember the last year best. Walk the streets before the election — they'll tell you whether it's the taxes or the traffic.",
       curb: "The curb belongs to the block — the shops, the deliveries, the people who live here. Don't hand it to one use and forget the rest."
     }
   },
@@ -142,7 +150,7 @@ const ADVISORS = [
       afterLease: "You chose the fast play. Good — but mark the calendar. Leases come up for renewal, and the shortage will likely still be there. Start thinking about what comes next.",
       afterSave: "You kept your powder dry. That's a legitimate move — but only if you know what you're saving for. An unspent budget is an undecided council.",
       afterVote: "You voted. The forecast table is your friend now — check what it said against what actually happened, and adjust.",
-      bond: "A bond trades future flexibility for homes today. Sometimes that's the right trade. Just read the five-year repayment table before you vote — that's where the trade lives.",
+      bond: "A bond trades future flexibility for homes today. Sometimes that's the right trade. Read the coverage line before you vote — that's where the rating, and the next bond's price, gets decided.",
       save: "Saving keeps your options open. But options aren't outcomes — at some point, you have to spend.",
       motto: "Every choice costs something. Know the bill.",
       lowCash: "Treasury's thin. That doesn't mean stop — it means choose. One good vote beats three half-funded ones.",
@@ -152,6 +160,8 @@ const ADVISORS = [
       homesOpen: "Homes opened on schedule. That's the system working — funding, delay, opening. Protect the pipeline and it keeps working.",
       traffic: "Overflow on the corridor is the predictable consequence of homes opening. Transit votes are part of housing votes — treat them that way.",
       searchBarrier: "The search cases tell you exactly what's stuck: landlords, deposits, or distance. Pick the barrier with the most families behind it.",
+      downgrade: "Downgrade. Predictable once coverage slid. You can raise taxes, cut services, or stop borrowing — pick one on purpose instead of letting it pick you.",
+      lowApproval: "You're under water with an election coming. Open the approval breakdown: fix the biggest line you can actually move, not the one that feels most urgent.",
       curb: "The curb decision is small and visible, but it's permanent — the kind of vote that teaches you how this council actually works."
     }
   }
@@ -208,6 +218,9 @@ function advisorTrigger() {
   const r = lastRecord();
   // Fresh news from last year's minutes comes first, so ongoing conditions
   // don't pin one line to the card for the rest of the term.
+  if (r && r.notes && r.notes.some((n) => n.indexOf("downgraded the city") !== -1)) return "downgrade";
+  const el = typeof nextElection === "function" ? nextElection() : null;
+  if (el && el - s.year <= 1 && s.approval < 56) return "lowApproval";
   if (r && r.rentDelta && r.rentDelta.some((n) => n > 0)) return "rentSpike";
   if (recordHas(r, "Redevelopment displaces")) return "displacement";
   if (r && r.trafficNews && r.trafficNews.some((n) => n.indexOf("exceed capacity") !== -1)) return "traffic";
@@ -272,7 +285,7 @@ function howToSteps(firstRun) {
   const a = advisor();
   const c = city();
   const goalHtml = typeof goalPanel === "function" ? '<div class="goal-list">' + goalPanel() + "</div>" : "";
-  const finePrint = "<p>The city starts with $" + c.cash + "M. Each later budget receives $" + c.revenue + "M before levies and commitments. One more household per district needs help each year. Every second year, some unrepaired homes close.</p><p>Each district also tracks eight households renting without assistance. At annual renewal, owners of an example $200,000-per-unit property recover 25%, 50% or 75% of the extra tax through rent, depending on local vacancies. Rent pressure falls at renewal when taxes fall.</p><p>Cranes mark funded homes under construction. When those homes open, check the district's road capacity. If the new trips exceed it, your council can hear transit proposals.</p>";
+  const finePrint = "<p>The housing fund starts with $" + c.cash + "M. At the starting tax rate, " + c.name + "'s general fund leaves $" + c.revenue + "M a year for housing after core city services — before bond payments and other commitments. One more household per district needs help each year. Every second year, some unrepaired homes close.</p><p>Each district also tracks eight households renting without assistance. At annual renewal, owners of an example $200,000-per-unit property recover 25%, 50% or 75% of any tax above the year-1 level through rent, depending on local vacancies. Rent pressure falls at renewal when taxes fall.</p><p>Cranes mark funded homes under construction. When those homes open, check the district's road capacity. If the new trips exceed it, your council can hear transit proposals.</p>";
   return [
     {
       eyebrow: "HOW TO PLAY · 1 OF 3",
@@ -282,12 +295,12 @@ function howToSteps(firstRun) {
     {
       eyebrow: "HOW TO PLAY · 2 OF 3",
       title: "One year, one vote",
-      body: "<p>Each year starts at a town hall with two proposals. Compare them and pick one — or bring a different policy from the Budget Workshop, or save the money.</p><p>Your vote advances the year. Homes you fund open two years later, so plan ahead.</p><p>Your advisor's card sits beside the map and always shows the one thing worth knowing right now. The forecast table shows what each choice means now and at the end of your term.</p>"
+      body: "<p>Each year starts at a town hall with two proposals. Compare them and pick one — or bring a different policy from the Budget Workshop, or save the money.</p><p>You also adopt next year's city budget: the property-tax rate and the level of city services. Bond payments come first, and nothing raises taxes for you.</p><p>Your vote advances the year. Most homes you fund open one or two years later, so plan ahead.</p><p>Your advisor's card sits beside the map and always shows the one thing worth knowing right now. The forecast table shows what each choice means now and at the end of your term.</p>"
     },
     {
       eyebrow: "HOW TO PLAY · 3 OF 3",
       title: "Winning, and where to find help",
-      body: "<p>Meet any one goal by the end of your term:</p>" + goalHtml + '<p>The Program Library explains every policy, and the Campaign Map shows where your decisions can lead.</p><details class="year-notes"><summary>The fine print</summary>' + finePrint + "</details>"
+      body: "<p>Meet any one goal by the end of your term:</p>" + goalHtml + "<p>And stay in office: elections follow every fourth year, and you need " + (typeof WIN_APPROVAL === "number" ? WIN_APPROVAL : 51) + "% approval. Residents dislike higher taxes, service cuts, traffic and squeezed renters.</p>" + '<p>The Program Library explains every policy, and the Campaign Map shows where your decisions can lead.</p><details class="year-notes"><summary>The fine print</summary>' + finePrint + "</details>"
     }
   ];
 }
@@ -361,7 +374,8 @@ function annotateYearScene(page) {
   const heading = modal && modal.querySelector("h2");
   if (!heading || modal.querySelector(".advisor-note")) return;
   let lineKey = "";
-  if (r.rentEvent) lineKey = "rentSpike";
+  if (recordHas(r, "downgraded the city")) lineKey = "downgrade";
+  else if (r.rentEvent) lineKey = "rentSpike";
   else if (recordHas(r, "Redevelopment displaces")) lineKey = "displacement";
   else if (recordHas(r, "Inspections closed")) lineKey = "closures";
   else if (recordHas(r, "homes opened")) lineKey = "homesOpen";

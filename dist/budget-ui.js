@@ -1,0 +1,108 @@
+// Council-desk budget controls, the full budget sheet, and the approval
+// breakdown. Levers change the budget adopted at the end of this year.
+
+function taxLimits(state = s) {
+  const c = cities[state.level];
+  return {
+    lo: Math.max(c.baseRate + TAX_MIN, state.adoptedRate - TAX_MOVE),
+    hi: Math.min(c.baseRate + TAX_MAX, state.adoptedRate + TAX_MOVE)
+  };
+}
+function budgetLocked() { return s.year >= city().years || s.year > city().years; }
+function adjustTax(delta) {
+  if (budgetLocked()) return;
+  const { lo, hi } = taxLimits();
+  s.taxRate = Math.round(Math.max(lo, Math.min(hi, s.taxRate + delta)) * 100) / 100;
+  render();
+  if (by('dialog').open && by('modal').querySelector('.budget-sheet')) openBudget();
+}
+function setServiceCut(k) {
+  if (budgetLocked() || !Number.isInteger(k) || !SERVICE_CUTS[k] && k !== 0) return;
+  s.serviceCut = SERVICE_CUTS[k];
+  render();
+  if (by('dialog').open && by('modal').querySelector('.budget-sheet')) openBudget();
+}
+window.adjustTax = adjustTax;
+window.setServiceCut = setServiceCut;
+
+function ratingBadge(r) { return '<span class="rating r-' + r + '">' + r + '</span>'; }
+function approvalTone(a) { return a >= 56 ? 'good' : a >= WIN_APPROVAL ? 'warn' : 'bad'; }
+
+// Approval if the year ended now with the current levers and proposal.
+function projectedApproval() {
+  try {
+    const live = s;
+    s = JSON.parse(JSON.stringify(live));
+    try {
+      if (s.proposal !== null && reason(s.proposal)) s.proposal = null;
+      if (budgetGap() < 0) return null;
+      const r = advanceSimulation();
+      return r ? { approval: s.approval, rating: s.rating, lost: s.lost } : null;
+    } finally { s = live; }
+  } catch (e) { return null; }
+}
+
+function budgetDeskHtml() {
+  const c = city();
+  if (s.year > c.years) return '';
+  const locked = s.year >= c.years;
+  const b = locked ? (s.fundedBudget || cityBudget(s, s.year)) : nextBudget();
+  const gap = budgetGap();
+  const indicated = locked ? s.rating : indicatedRating(b, Math.max(0, gap));
+  const lim = taxLimits();
+  const el = nextElection();
+  const cutButtons = SERVICE_CUTS.map((cut, k) => '<button type="button" class="' + (s.serviceCut === cut ? 'on' : '') + '" aria-pressed="' + (s.serviceCut === cut) + '" onclick="setServiceCut(' + k + ')"' + (locked ? ' disabled' : '') + '>' + (cut ? '−' + Math.round(cut * 100) + '%' : 'Full') + '</button>').join('');
+  let warn = '';
+  if (!locked && gap < 0) warn = '<p class="budget-warn bad">' + (s.rating === 'B' ? 'The state fiscal monitor bars using reserves for recurring bills. ' : '') + 'Next year’s budget is ' + money(-gap) + ' short. Raise the tax rate or cut services before the year can end.</p>';
+  else if (!locked && b.ds > 0 && indicated !== s.rating && RATINGS.indexOf(indicated) > RATINGS.indexOf(s.rating)) warn = '<p class="budget-warn warn">Coverage of ' + coverageText(b.coverage) + ' is below the ' + s.rating + ' floor of ' + RATING_FLOOR[s.rating] + '×. Expect a downgrade to ' + RATINGS[RATINGS.indexOf(s.rating) + 1] + ' at year end.</p>';
+  return '<div class="budget-desk"><div class="eyebrow">CITY BUDGET · ' + (locked ? 'YEAR ' + s.year + ' (FINAL)' : 'ADOPT FOR YEAR ' + (s.year + 1)) + '</div>' +
+    '<div class="budget-row"><span>Property tax</span><span class="stepper"><button type="button" aria-label="Lower the tax rate" onclick="adjustTax(-' + TAX_STEP + ')"' + (locked || s.taxRate <= lim.lo ? ' disabled' : '') + '>−</button><b>' + s.taxRate.toFixed(2) + ' mills</b><button type="button" aria-label="Raise the tax rate" onclick="adjustTax(' + TAX_STEP + ')"' + (locked || s.taxRate >= lim.hi ? ' disabled' : '') + '>+</button></span></div>' +
+    '<p class="budget-sub">Bills ' + billText(b.billChange) + ' vs. year 1' + (b.levy ? ' (includes levy)' : '') + ' · ' + money(c.taxBaseMillions / 1000 * TAX_STEP) + ' per ' + TAX_STEP + ' mill</p>' +
+    '<div class="budget-row"><span>City services</span><span class="seg" role="group" aria-label="Service level">' + cutButtons + '</span></div>' +
+    '<table class="budget-mini"><tr><th>Revenue</th><td>' + money(b.revenue) + '</td></tr><tr><th>Core services</th><td>−' + money(b.core) + '</td></tr><tr><th>Debt service</th><td>−' + money(b.ds) + '</td></tr>' + (b.services ? '<tr><th>Supportive services</th><td>−$1M</td></tr>' : '') + '<tr class="total"><th>To housing fund</th><td>' + money(b.deposit) + '</td></tr></table>' +
+    '<p class="budget-sub">Coverage <b>' + coverageText(b.coverage) + '</b> · Rating ' + ratingBadge(s.rating) + (indicated !== s.rating ? ' → ' + ratingBadge(indicated) + ' indicated' : '') + ' · New bonds ' + rateFor(s.rating) + '</p>' +
+    '<p class="budget-sub">Approval <b class="tone-' + approvalTone(s.approval) + '">' + s.approval + '%</b>' + (el ? ' · Election after year ' + el + ' (need ' + WIN_APPROVAL + '%)' : ' · No election left this term') + '</p>' +
+    warn + '<button type="button" class="link" onclick="openBudget()">Budget, credit and approval details ↗</button></div>';
+}
+
+function renderBudgetDesk() {
+  const box = by('budgetDesk');
+  if (box) box.innerHTML = budgetDeskHtml();
+}
+
+function approvalTable(state = s) {
+  const c = cities[state.level];
+  const parts = approvalParts(state, completedYears(state));
+  return '<table class="budget-table"><caption>Why residents feel the way they do</caption><tbody><tr><th scope="row">Starting goodwill</th><td>' + c.approval + '</td></tr>' +
+    parts.map(([label, v]) => '<tr><th scope="row">' + htmlText(label) + '</th><td class="' + (v < 0 ? 'neg' : v > 0 ? 'pos' : '') + '">' + (v > 0 ? '+' : '') + v + '</td></tr>').join('') +
+    '<tr class="total"><th scope="row">Approval</th><td>' + approvalScore(state, completedYears(state)) + '%</td></tr></tbody></table>';
+}
+
+function openBudget() {
+  const c = city(), locked = s.year >= c.years;
+  const b = locked ? (s.fundedBudget || cityBudget(s, Math.min(s.year, c.years))) : nextBudget();
+  const projection = locked || s.year > c.years ? null : projectedApproval();
+  const ladder = RATINGS.map(r => '<tr' + (r === s.rating ? ' class="current"' : '') + '><th scope="row">' + ratingBadge(r) + '</th><td>' + (r === 'B' ? 'below ' + RATING_FLOOR.BB + '×' : '≥ ' + RATING_FLOOR[r] + '×') + '</td><td>' + rateFor(r) + '</td><td>' + (r === 'B' ? 'Market closed · state monitor' : DISTRESS[r] ? DISTRESS[r] + ' approval' : '—') + '</td></tr>').join('');
+  const history = s.approvalHistory.length ? '<p>Approval by year: ' + s.approvalHistory.map(a => 'Y' + a.y + ' ' + a.approval + '%').join(' · ') + '</p>' : '';
+  const elections = s.elections.length ? '<p>Elections: ' + s.elections.map(e => 'Year ' + e.y + ' · ' + e.approval + '% · ' + (e.won ? 'won' : 'lost')).join(' · ') + '</p>' : '';
+  openModal('<section class="budget-sheet"><div class="eyebrow">CITY TREASURY · ' + htmlText(c.name) + '</div><h2>' + (locked ? 'Year ' + Math.min(s.year, c.years) + ' budget' : 'Budget for year ' + (s.year + 1)) + '</h2>' +
+    '<p>The general fund pays for core city services first. By law, bond payments come next. Whatever remains goes to the housing fund that pays for your council’s votes. There is no automatic tax surcharge: if commitments grow, you choose between higher taxes and service cuts.</p>' +
+    (locked ? '' : budgetDeskHtml().replace('<button type="button" class="link" onclick="openBudget()">Budget, credit and approval details ↗</button>', '')) +
+    '<table class="budget-table"><caption>General fund · millions of dollars</caption><tbody>' +
+    '<tr><th scope="row">Property tax (' + b.rate + ' mills on ' + money(c.taxBaseMillions) + ')</th><td>' + money(b.propertyTax) + '</td></tr>' +
+    '<tr><th scope="row">State aid, fees and other revenue</th><td>' + money(b.otherRevenue) + '</td></tr>' +
+    (b.levy ? '<tr><th scope="row">Voter-approved housing levy</th><td>' + money(b.levy) + '</td></tr>' : '') +
+    '<tr class="total"><th scope="row">Total revenue</th><td>' + money(b.revenue) + '</td></tr>' +
+    '<tr><th scope="row">Core services' + (b.cut ? ' (' + Math.round(b.cut * 100) + '% cut)' : '') + '</th><td>−' + money(b.core) + '</td></tr>' +
+    '<tr class="total"><th scope="row">Available for debt service</th><td>' + money(b.available) + '</td></tr>' +
+    '<tr><th scope="row">Debt service on ' + s.bonds.length + ' bond' + (s.bonds.length === 1 ? '' : 's') + '</th><td>−' + money(b.ds) + '</td></tr>' +
+    (b.services ? '<tr><th scope="row">Supportive housing services</th><td>−$1M</td></tr>' : '') +
+    '<tr class="total"><th scope="row">Deposit to housing fund</th><td>' + money(b.deposit) + '</td></tr></tbody></table>' +
+    '<h3>Debt service coverage: ' + coverageText(b.coverage) + '</h3><p>Coverage divides the money available after core services by the year’s bond payments. Rating agencies review it every year, along with reserves: a housing fund below ' + Math.round(RESERVE_FLOOR * 100) + '% of revenue (' + money(round3(RESERVE_FLOOR * b.revenue)) + ') costs one notch. A weak budget means one notch down at year end. An upgrade takes two strong budgets in a row. Issued bonds keep their fixed rate; only new borrowing gets more expensive.</p>' +
+    '<table class="budget-table"><thead><tr><th>Rating</th><th>Coverage floor</th><th>New-bond rate</th><th>Consequence</th></tr></thead><tbody>' + ladder + '</tbody></table>' +
+    '<h3>Approval</h3>' + approvalTable() +
+    (projection ? '<p><b>If you end the year with this budget and proposal:</b> approval about ' + projection.approval + '%, rating ' + projection.rating + (projection.lost ? '. <b>The council would lose the election.</b>' : '.') + '</p>' : '') +
+    '<p>Elections are held after every fourth year. The council needs ' + WIN_APPROVAL + '% approval to stay in office. Residents dislike higher tax bills, service cuts, rush-hour congestion, missed deliveries, renters squeezed at renewal and a growing waiting list. Reactions to recent events fade by half each year.</p>' + history + elections +
+    '<p class="bond-note">All amounts, ratings and reactions are fictional teaching assumptions.</p></section>');
+}
+window.openBudget = openBudget;

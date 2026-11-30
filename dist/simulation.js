@@ -1,9 +1,9 @@
 const cities={
- 1:{name:'Bayfield',years:8,goal:95,cash:5,revenue:2,taxBaseMillions:1000,stock:300,policies:6,
+ 1:{name:'Bayfield',years:8,goal:95,cash:5,revenue:2,taxBaseMillions:1000,baseRate:10,otherRevenue:4,coreServices:12,rating:'A',approval:60,stock:300,policies:6,
  names:['Harbor Point','Maple Heights','Old Town'],need:[42,34,44],risk:[8,10,24],loss:[2,3,6],vacancies:[7,17,12],zoning:[18,0,10],
  details:['A busy waterfront with few vacant rentals. Builders compete for waterfront sites.','This hillside has more rental vacancies, but rents are too low to finance a zoning project.','Older apartments keep rents within reach. Several buildings need expensive repairs.'],
  voices:['“I have a voucher. I still need a landlord with a place I can rent.” — Jada, ferry worker','“My son found a place near school. The deposit and the move are the hard part.” — Luis, parent','“If our building closes for good, where will my neighbors go?” — Ruth, longtime resident']},
- 2:{name:'Grandhaven',years:10,goal:190,cash:9,revenue:3,taxBaseMillions:4000,stock:960,policies:10,
+ 2:{name:'Grandhaven',years:10,goal:190,cash:9,revenue:3,taxBaseMillions:4000,baseRate:10,otherRevenue:14,coreServices:51,rating:'AA',approval:60,stock:960,policies:10,
  names:['Ferry Landing','Market Square','Mill Quarter','North Gardens','Station Hill'],need:[46,53,45,42,54],risk:[8,12,28,12,16],loss:[2,3,6,3,4],vacancies:[7,6,17,16,11],zoning:[24,26,0,10,22],
  details:['A ferry connects waterfront workers to downtown. A tight rental market leaves voucher holders searching.','Jobs and shops bring people downtown. Construction can pay for itself, but few apartments are vacant.','Old mills stand beside worn apartment buildings. Builders need affordable land and extra financing here.','Garden apartments offer more vacancies. Existing renters want to stay as their buildings change hands.','New train service draws builders. Residents also need homes with support close to transit.'],
  voices:['“My ferry leaves at six. I need somewhere to live on this side of the water.” — Dani, deckhand','“I work upstairs from my old apartment. My new commute takes an hour.” — Amari, baker','“That empty lot has been fenced since I was little. What could we put there?” — Ren, student','“A buyer toured our building yesterday. Will my grandma get to stay?” — Luz, neighbor','“An apartment near the train and my support team would change my week.” — Kai, resident']}
@@ -11,7 +11,8 @@ const cities={
 const sum=values=>values.reduce((total,value)=>total+value,0);
 function initial(level=1){
  const c=cities[level], blank=()=>c.names.map(()=>false);
- return {level,year:1,cash:c.cash,stock:c.stock,need:[...c.need],risk:[...c.risk],sites:blank(),land:blank(),landUsed:blank(),acquired:blank(),busThrough:c.names.map(()=>0),priorityLane:blank(),curbVote:c.names.map(()=>null),trafficKnown:blank(),newHomes:c.names.map(()=>0),searchCases:c.names.map(()=>[0,0,0]),rentNeed:c.names.map(()=>0),rentBills:c.names.map(()=>0),listings:[...c.vacancies],queue:[],contracts:[],services:false,levy:false,bonds:[],history:[],research:[],d:0,proposal:null,unlocked:level===2};
+ return {level,year:1,cash:c.cash,stock:c.stock,need:[...c.need],risk:[...c.risk],sites:blank(),land:blank(),landUsed:blank(),acquired:blank(),busThrough:c.names.map(()=>0),priorityLane:blank(),curbVote:c.names.map(()=>null),trafficKnown:blank(),newHomes:c.names.map(()=>0),searchCases:c.names.map(()=>[0,0,0]),rentNeed:c.names.map(()=>0),rentBills:c.names.map(()=>0),listings:[...c.vacancies],queue:[],contracts:[],services:false,levy:false,bonds:[],history:[],research:[],d:0,proposal:null,unlocked:level===2,
+  taxRate:c.baseRate,adoptedRate:c.baseRate,serviceCut:0,rating:c.rating,upgradeWatch:0,approval:c.approval,approvalHistory:[],events:[],elections:[],lost:null,fundedBudget:null};
 }
 const key='civic-blocks-city-v1';
 function loadCity(){
@@ -29,7 +30,12 @@ function loadCity(){
     if(corridor(state,d,state.year).overflow>0)state.trafficKnown[d]=true;
    }
    delete state.bondIssued;delete state.payments;
-   if(state.level===1&&goals(state,Math.min(state.year-1,c.years)).some(g=>g.met))state.unlocked=true;
+   // Budget model migration: price legacy bonds and re-adopt the current budget.
+   state.bonds=state.bonds.map(normalizeBond);
+   if(!Number.isFinite(state.taxRate))state.taxRate=state.adoptedRate=c.baseRate;
+   if(state.year>1&&state.year<=c.years&&!Number.isFinite(state.fundedBudget?.deposit))state.fundedBudget=cityBudget(state,state.year);
+   if(!Number.isFinite(state.fundedBudget?.deposit))state.fundedBudget=null;
+   if(state.level===1&&!state.lost&&goals(state,completedYears(state)).some(g=>g.met))state.unlocked=true;
    return state;
   }
  }catch{}
@@ -38,22 +44,13 @@ function loadCity(){
 let s=loadCity();
 function city(){return cities[s.level]}
 function price(i){if(i===16)return rentQuote(s.d).creditDollars/1000000;return i===1&&s.land[s.d]?2:policies[i].cost}
-// All bond and budget amounts are in millions of dollars. A payment is due in
-// the five budgets after issuance. Budgets through the current playable year
-// have already been funded, including that year's debt service.
-function bondBudget(year,issues=s.bonds){
- const c=city();
- const due=issues.filter(b=>year>b.year&&year<=b.year+5).length;
- const receipts=c.revenue+Number(s.levy&&year<=c.years);
- const service=Number(s.services);
- const extraTax=Math.max(0,due+service-receipts);
- return {due,receipts,service,extraTax,free:receipts+extraTax-service-due};
-}
+// Budget, debt and approval rules live in budget.js.
 // A separate panel of housed, unassisted renters renews once each game year.
 function housingNeed(state){return sum(state.need)+sum(state.rentNeed)}
+// Taxes above the starting rate (plus any levy) in the budget now in force.
 function taxCollected(){
  const b=s.fundedBudget;
- return b?.year===s.year?b.extraTax+b.receipts-city().revenue:0;
+ return b?.year===s.year?b.taxAbove:0;
 }
 function rentQuote(d,tax=taxCollected()){
  const vacancies=city().vacancies[d];
@@ -67,11 +64,12 @@ function rentQuote(d,tax=taxCollected()){
  return {monthly,annualCost,pass,cases:gaps.filter(Boolean).length,creditDollars:12*sum(gaps)};
 }
 function money(millions){
+ if(millions<0)return '−'+money(-millions);
  return !Number.isInteger(millions)?'$'+Math.round(millions*1000000).toLocaleString():'$'+Number(millions.toFixed(6))+'M';
 }
+// Bond principal still owed after the payments funded through this year.
 function remainingDebt(state=s){
- const through=Math.min(state.year,cities[state.level].years);
- return sum(state.bonds.map(b=>Math.min(5,Math.max(0,b.year+5-through))));
+ return outstanding(state,Math.min(state.year,cities[state.level].years));
 }
 function closures(state){
  const c=cities[state.level];
@@ -150,6 +148,7 @@ function reason(i){
  if(s.year>city().years)return 'Your council term is complete.';
  if(price(i)>s.cash)return 'The treasury cannot cover this proposal.';
  if(i===4&&s.levy)return 'The levy is already in effect.';
+ if(i===5&&s.rating==='B')return 'At a B rating, investors will not buy new city bonds. Rebuild coverage first.';
  if(i===2&&s.sites[s.d])return 'This district already voted on its zoning site.';
  if((i===3||i===6)&&!s.risk[s.d])return 'No homes are currently on this district’s inspection list.';
  if(i===7&&(s.land[s.d]||s.landUsed[s.d]))return 'The land bank already secured this district’s parcel.';
@@ -184,14 +183,14 @@ function advanceSimulation(){
  case 1:{const land=s.land[d];schedule(land?42:24,land?30:16,2);if(land){s.land[d]=false;s.landUsed[d]=true}notes.push((land?'Your land bank parcel lowered today’s cost and made room for 42':'Your financing closed the gap for 24')+' apartments. They open in year '+(y+2)+'.');break}
  case 2:{s.sites[d]=true;const n=c.zoning[d];if(n){
    const moves=zoningMoves(s,d);s.stock-=moves;s.risk[d]-=moves;s.need[d]+=moves;
-   if(moves)notes.push('The selected site includes '+moves+' occupied apartments on the inspection list. Redevelopment displaces those households this year.');
+   if(moves){notes.push('The selected site includes '+moves+' occupied apartments on the inspection list. Redevelopment displaces those households this year.');addEvent(s,'Families displaced by redevelopment',-moves*cityScale(s))}
    schedule(n,n,1);
   }notes.push(n?n+' affordable homes are due in year '+(y+1)+'.':'The zoning vote passed. Rents would not cover construction costs here, so no builder broke ground.');break}
  case 3:{const n=Math.min(12,s.risk[d]);s.risk[d]-=n;notes.push(n+' homes received lasting repairs. Their tenants can stay.');break}
- case 15:s.levy=false;notes.push('The levy ends next budget year. Outstanding bond payments still come due. A bond surcharge may take its place.');break;
+ case 15:s.levy=false;notes.push('The levy ends next budget year. Bond payments still come due, so the housing fund shrinks unless council raises the tax rate or cuts services.');break;
  case 16:notes.push('Council pays '+money(cost)+' for one year of renter credits in '+c.names[d]+'. The credit covers the gap after essentials for '+rentQuote(d).cases+' households. Owners still bill the full rent.');break;
  case 4:s.levy=true;notes.push('Voters approved a property-tax levy. Owners contribute an extra $1M to each future city budget.');break;
- case 5:s.bonds.push({year:y,d});schedule(22,20,2);notes.push('Issue '+s.bonds.length+' funded 22 affordable homes in '+c.names[d]+', opening in year '+(y+2)+'. Up to 20 households can leave the urgent list. Investors supplied $4M for construction. Taxpayers repay $5M ($4M principal and $1M interest) in years '+(y+1)+'–'+(y+5)+'.');break;
+ case 5:{const b=newBond(y,d,s.rating);s.bonds.push(b);schedule(BOND.homes,BOND.urgent,2);notes.push('Issue '+s.bonds.length+' funded '+BOND.homes+' affordable homes in '+c.names[d]+', opening in year '+(y+2)+'. Up to '+BOND.urgent+' households can leave the urgent list. Investors lent $'+b.principal+'M at '+rateFor(b.rating)+' ('+b.rating+' rating). The general fund owes '+money(b.payment)+' a year for '+b.term+' years, starting in year '+(y+1)+', before any money reaches housing.');break}
  case 6:{const n=Math.min(22,s.risk[d]);s.risk[d]-=n;s.contracts.push({d,n,end:y+3});notes.push(n+' homes can cover their operating bills. Their protection runs through year '+(y+2)+'.');break}
  case 7:s.land[d]=true;notes.push('The city secured a vacant parcel. Fund tax-credit apartments in '+c.names[d]+' to build on it.');break;
  case 8:s.services=true;schedule(30,26,1);notes.push('A provider signed on for 30 supportive homes. Its $1M annual service budget starts next year.');break;
@@ -205,7 +204,7 @@ function advanceSimulation(){
  }
  for(const contract of s.contracts.filter(x=>x.end===y)){s.risk[contract.d]+=contract.n;notes.push('Operating support expired for '+contract.n+' homes in '+c.names[contract.d]+'. They returned to the inspection list.')}
  s.contracts=s.contracts.filter(x=>x.end>y);
- for(const q of s.queue.filter(q=>q.due===y)){s.stock+=q.n;s.newHomes[q.d]+=q.n;notes.push(q.n+' homes opened in '+c.names[q.d]+'. '+help(q.d,q.help)+' households came off the urgent list.')}
+ for(const q of s.queue.filter(q=>q.due===y)){s.stock+=q.n;s.newHomes[q.d]+=q.n;addEvent(s,'Ribbon cuttings for new homes',0.15*q.n*cityScale(s));notes.push(q.n+' homes opened in '+c.names[q.d]+'. '+help(q.d,q.help)+' households came off the urgent list.')}
  s.queue=s.queue.filter(q=>q.due>y);
  const trafficNews=[];
  for(let k=0;k<c.names.length;k++){
@@ -222,7 +221,7 @@ function advanceSimulation(){
   trafficNews.push(c.names[d]+' curb survey: '+curbReport(s,d)+(curbSurvey(s,d).pending?' A curb hearing is open.':''));
  }
  notes.push(...trafficNews);
- if(y%2===0){const lost=s.risk.map((n,k)=>Math.min(n,c.loss[k]));lost.forEach((n,k)=>{s.risk[k]-=n;s.stock-=n;s.need[k]+=n});if(sum(lost))notes.push('Inspections closed '+sum(lost)+' homes. Their tenants joined the urgent list.')}
+ if(y%2===0){const thin=(s.fundedBudget?.cut||0)>=0.1?1:0;const lost=s.risk.map((n,k)=>Math.min(n,c.loss[k]+thin));lost.forEach((n,k)=>{s.risk[k]-=n;s.stock-=n;s.need[k]+=n});if(sum(lost)){notes.push('Inspections closed '+sum(lost)+' homes. Their tenants joined the urgent list.'+(thin?' Service cuts left fewer code inspectors to catch problems early, so more buildings failed.':''));addEvent(s,'Building closures',-0.4*sum(lost)*cityScale(s))}}
  s.listings=s.listings.map((n,k)=>Math.min(c.vacancies[k],n+Math.ceil(c.vacancies[k]/3)));
  s.need=s.need.map(n=>n+1);notes.push('One more household in each of the '+c.names.length+' districts needed help.');
  const rentTax=taxCollected(),priorRent=sum(s.rentNeed);
@@ -234,15 +233,11 @@ function advanceSimulation(){
  }
  const rentEvent=rentTax||priorRent?'At year '+y+' renewals, citywide taxes above baseline were $'+rentTax+'M. '+sum(s.rentNeed)+' previously stable renter households now need help after credits ('+(sum(rentDelta)>0?'+':'')+sum(rentDelta)+' since last year). They still have their homes.':'';
  if(rentEvent)notes.push(rentEvent);
- if(y<c.years){
-  const budget=bondBudget(y+1);
-  s.fundedBudget={year:y+1,...budget};
-  s.cash=Number((s.cash+budget.free).toFixed(6));
-  notes.push('Treasury opened at '+money(start)+'. Council spent '+money(cost)+'. Year '+(y+1)+' brings $'+budget.receipts+'M in regular housing revenue and $'+budget.extraTax+'M in additional property tax. Bond payments use $'+budget.due+'M and services use $'+budget.service+'M. Available balance: '+money(s.cash)+'.');
- }else{
-  notes.push('The term closes with $'+s.cash+'M available. The next council inherits $'+bondBudget(y+1).due+'M of bond payments in year '+(y+1)+'.');
- }
- if(s.level===1&&goals(s,y).some(g=>g.met))s.unlocked=true;
- const record={y,i,rentEvent,rentDelta,trafficNews,title:i===null?'Carry funds forward':policies[i].name,place:i===4||i===15||i===null?c.name:c.names[d],notes,needChange:housingNeed(s)-oldNeed,stockChange:s.stock-oldStock};
- s.history.push(record);s.year++;s.proposal=null;return {record,graduated:!hadUnlock&&s.unlocked};
+ const settled=settleBudget(s);
+ notes.push('Treasury opened at '+money(start)+'. Council spent '+money(cost)+'. Available balance: '+money(s.cash)+'.');
+ notes.push(...settled.notes);
+ if(y>=c.years&&!s.lost)notes.push('The term closes with '+money(s.cash)+' in the housing fund. The next council inherits '+money(debtService(y+1,s.bonds))+' of debt service in year '+(y+1)+' and '+money(outstanding(s,y))+' of bond principal.');
+ if(s.level===1&&!s.lost&&goals(s,y).some(g=>g.met))s.unlocked=true;
+ const record={y,i,rentEvent,rentDelta,trafficNews,approval:s.approval,rating:s.rating,election:s.elections.find(e=>e.y===y)||null,title:i===null?'Carry funds forward':policies[i].name,place:i===4||i===15||i===null?c.name:c.names[d],notes,needChange:housingNeed(s)-oldNeed,stockChange:s.stock-oldStock};
+ s.history.push(record);s.year=s.lost?c.years+1:s.year+1;s.proposal=null;return {record,graduated:!hadUnlock&&s.unlocked};
 }
