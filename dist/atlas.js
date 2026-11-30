@@ -4,8 +4,13 @@ function renderAtlas(){
  const port=by('atlasPort'),scene=by('atlasScene'),pins=by('atlasPins');
  port.hidden=model;by('citymap').hidden=!model;by('atlasZoom').hidden=model;
  const image=by('atlasImage'),src='art/map-'+(s.level===1?'bayfield':'grandhaven')+'.webp';
- if(image.getAttribute('src')!==src){image.src=src;image.alt='Painted aerial view of '+c.name;scene.classList.remove('zoomed')}
- updateAtlasLife(s,model);
+ if(image.getAttribute('src')!==src){
+  scene.classList.remove('zoomed','art-missing');image.hidden=false;
+  image.onload=()=>{if(image.naturalWidth)return;image.onerror()};
+  image.onerror=()=>{if(image.getAttribute('src')!==src)return;image.hidden=true;scene.classList.add('art-missing');updateAtlasLife(s,by('atlasLayer').value==='construction',true)};
+  image.alt='Painted aerial view of '+c.name;image.src=src;
+ }
+ updateAtlasLife(s,model,scene.classList.contains('art-missing'));
  const zoomed=scene.classList.contains('zoomed');
  by('atlasZoom').textContent=zoomed?'Zoom out':'Zoom in';
  by('atlasZoom').setAttribute('aria-pressed',String(zoomed));

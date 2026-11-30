@@ -38,6 +38,26 @@ const cityMotion = (() => {
   }
   return '<defs><image id="water-art" href="art/map-'+id+'.webp" width="900" height="450"/><clipPath id="harbor-water"><path d="'+water[Number(metro)]+'"/></clipPath></defs><g clip-path="url(#harbor-water)">'+strips+'</g>';
  }
+ // Drawn stand-in for a painting that fails to load. It reuses the surveyed
+ // shoreline and road geometry so pins, vehicles and walkers still line up.
+ function drawnBackdrop(metro){
+  const shore=water[Number(metro)],blocks=(metro?[[16,72],[27,34],[54,62],[77,23],[85,54]]:[[19,69],[46,28],[76,62]]);
+  const hue=metro?['#e9d9c4','#d8b9a0','#b9877a','#8f7a9a']:['#efe0bd','#e3a35c','#c8653f','#7f9a63'];
+  let art='<rect width="900" height="450" fill="'+hue[0]+'"/>';
+  art+='<path d="M0 0 H900 V'+(metro?120:150)+' Q640 '+(metro?95:120)+' 420 '+(metro?130:170)+' T0 '+(metro?110:140)+'Z" fill="'+(metro?'#cdb7c9':'#a9c27f')+'" opacity=".55"/>';
+  blocks.forEach(([x,y],k)=>{
+   const cx=x*9,cy=y*4.5;
+   for(let j=0;j<7;j++){
+    const bx=cx-60+((j*37+k*13)%110),by=cy-34+((j*23+k*7)%52),w=18+(j*7%14),h=14+(j*11%22);
+    art+='<rect x="'+bx+'" y="'+(by-h)+'" width="'+w+'" height="'+h+'" rx="1.5" fill="'+hue[1+j%3]+'" opacity=".9"/><rect x="'+bx+'" y="'+(by-h)+'" width="'+w+'" height="3" fill="#00000022"/>';
+   }
+   for(let j=0;j<5;j++)art+='<circle cx="'+(cx-70+j*34)+'" cy="'+(cy+22+(j%2)*6)+'" r="'+(7+j%3*2)+'" fill="'+(metro?'#7f9a6a':'#d9772f')+'" opacity=".85"/>';
+  });
+  Object.values(roads).forEach(d=>{art+='<path d="'+d+'" fill="none" stroke="#f8f1df" stroke-width="9" stroke-linecap="round"/><path d="'+d+'" fill="none" stroke="#9c9486" stroke-width="1.2" stroke-dasharray="6 7"/>'});
+  art+='<path d="'+shore+'" fill="#5f9fb0"/>';
+  for(let y=360;y<450;y+=11)art+='<path d="M-20 '+y+' q30 -4 60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0" fill="none" stroke="#e6f3ef" stroke-width="1.3" opacity=".5" clip-path="url(#drawn-water)"><animateTransform attributeName="transform" type="translate" values="0 0;30 0;0 0" dur="6s" repeatCount="indefinite"/></path>';
+  return '<defs><clipPath id="drawn-water"><path d="'+shore+'"/></clipPath></defs>'+art;
+ }
  function paintedSprite(name,w,h){
   return '<image href="art/'+name+'.webp" x="'+(-w/2)+'" y="'+(-h+3)+'" width="'+w+'" height="'+h+'"/>';
  }
@@ -52,15 +72,15 @@ const cityMotion = (() => {
   }
   return plume;
  }
- return (state,isModel)=>{
+ return (state,isModel,missing=false)=>{
   model=isModel;const metro=state.level===2,yr=Math.min(state.year,metro?10:8);
   const service=state.priorityLane.some(Boolean)||state.busThrough.some(end=>end>=yr);
-  const key=state.level+'-'+service;
+  const key=state.level+'-'+service+'-'+missing;
   if(key!==last){
    last=key;svg.setAttribute('viewBox','0 0 900 450');
    const ferry=paintedSprite('harbor-ferry',72,43);
    const wake='<g stroke="#fff7e7" stroke-width="1.7" fill="none"><path d="M-28 0 Q-44 3 -58 8 M-24 4 Q-43 10 -56 12"><animate attributeName="opacity" values=".4;.95;.4" dur="1.4s" repeatCount="indefinite"/></path></g>';
-   let art=paintedWater(metro)+travel(wake+ferry,metro?'M-45 422 Q80 411 174 428 L283 459':'M-44 425 Q98 408 199 418 T417 449',26,8);
+   let art=(missing?drawnBackdrop(metro):paintedWater(metro))+travel(wake+ferry,metro?'M-45 422 Q80 411 174 428 L283 459':'M-44 425 Q98 408 199 418 T417 449',26,8);
    const route=metro?roads.mill:roads.harbor;
    art+=travel(paintedSprite('delivery-truck',30,20),route,21,5);
    art+=travel(paintedSprite('market-bus',34,21),metro?roads.market:route,24,15);
@@ -74,4 +94,4 @@ const cityMotion = (() => {
   sync();
  };
 })();
-function updateAtlasLife(state,model){cityMotion(state,model)}
+function updateAtlasLife(state,model,missing){cityMotion(state,model,missing)}
