@@ -77,12 +77,13 @@ function paintAdvisorFace(ctx, id, t, speaking) {
     ctx.beginPath(); ctx.ellipse(60, 38, 24, 13, 0, Math.PI, 0); ctx.fill();
     ctx.beginPath(); ctx.moveTo(38, 40); ctx.lineTo(60, 30); ctx.lineTo(60, 38); ctx.closePath(); ctx.fill();
   }
-  // Beard.
+  // Beard: jaw beard with a skin patch cleared for the mouth, so the
+  // mouth reads as ink on skin, not ink lost in the beard.
   if (f.beard) {
     ctx.fillStyle = f.hair;
     ctx.beginPath(); ctx.ellipse(60, 74, 18, 12, 0, 0, Math.PI); ctx.fill();
     ctx.fillStyle = f.skin;
-    ctx.beginPath(); ctx.ellipse(60, 72, 11, 5, 0, 0, Math.PI); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(60, 76, 10, 5.5, 0, 0, Math.PI * 2); ctx.fill();
   }
   // Eyebrows.
   ctx.strokeStyle = f.hair; ctx.lineWidth = 2;
