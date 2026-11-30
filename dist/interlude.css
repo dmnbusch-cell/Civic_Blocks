@@ -1,0 +1,14 @@
+street-newsreel {
+  display: block;
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2.9;
+  min-height: 125px;
+  max-height: 245px;
+  background: #d6d5ad;
+  border-radius: 12px;
+  isolation: isolate;
+}
+street-newsreel canvas {display: block; width: 100%; height: 100%;}
+@media (max-width: 500px) {street-newsreel {aspect-ratio: 2.45; min-height: 118px;}}

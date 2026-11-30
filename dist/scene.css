@@ -1,0 +1,30 @@
+canvas[data-policy], canvas[data-graduation] {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 12 / 7;
+  border-radius: 9px;
+  background: #d8e7da;
+}
+.card canvas[data-policy] { margin: 0 0 12px; }
+.card:has(canvas[data-policy]) .arrow {
+  background: #fff9e8;
+  color: #204638;
+  border: 1px solid #74917b;
+  border-radius: 50%;
+  width: 23px;
+  height: 23px;
+  line-height: 21px;
+  text-align: center;
+  top: 20px;
+  right: 20px;
+}
+dialog canvas[data-policy], dialog canvas[data-graduation] {
+  margin: 0 0 16px;
+  max-height: 230px;
+  object-fit: cover;
+}
+@media (prefers-reduced-motion:reduce) {
+  .card:has(canvas[data-policy]) { transition:none; }
+  .card:has(canvas[data-policy]):hover { transform:none; }
+}

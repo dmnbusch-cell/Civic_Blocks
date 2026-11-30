@@ -1,0 +1,47 @@
+const atlasPoints={1:[[19,69],[46,28],[76,62]],2:[[16,72],[27,34],[54,62],[77,23],[85,54]]};
+function renderAtlas(){
+ const c=city(),layer=by('atlasLayer').value,model=layer==='construction';
+ const port=by('atlasPort'),scene=by('atlasScene'),pins=by('atlasPins');
+ port.hidden=model;by('citymap').hidden=!model;by('atlasZoom').hidden=model;
+ const image=by('atlasImage'),src='art/map-'+(s.level===1?'bayfield':'grandhaven')+'.webp';
+ if(image.getAttribute('src')!==src){image.src=src;image.alt='Painted aerial view of '+c.name;scene.classList.remove('zoomed')}
+ updateAtlasLife(s,model);
+ const zoomed=scene.classList.contains('zoomed');
+ by('atlasZoom').textContent=zoomed?'Zoom out':'Zoom in';
+ by('atlasZoom').setAttribute('aria-pressed',String(zoomed));
+ if(pins.children.length!==c.names.length){
+  pins.replaceChildren();
+  c.names.forEach((name,d)=>{
+   const pin=document.createElement('button');pin.type='button';pin.className='atlas-pin';
+   const [x,y]=atlasPoints[s.level][d];pin.style.left=x+'%';pin.style.top=y+'%';
+   pin.onclick=()=>selectDistrict(d);pins.append(pin);
+  });
+ }
+ const details=c.names.map((name,d)=>{
+  const waiting=s.need[d]+s.rentNeed[d],projects=s.queue.filter(q=>q.d===d);
+  const pipeline=sum(projects.map(q=>q.n)),opened=s.newHomes[d];
+  const travel=corridor(s,d,Math.min(s.year,c.years)),curb=curbSurvey(s,d);
+  const pin=pins.children[d];pin.setAttribute('aria-pressed',String(d===s.d));
+  let badge='',facts=c.details[d]+' '+waiting+' households need housing help.';
+  if(layer==='housing'){
+   badge=pipeline+' funded · '+opened+' open';
+   facts=opened+' new homes have opened. '+(projects.length?projects.map(q=>q.n+' homes scheduled for year '+q.due).join(' · ')+'.':'No funded homes are awaiting completion.')+' '+s.risk[d]+' existing homes are on the inspection list.';
+  }else if(layer==='travel'){
+   badge=travel.overflow+' over capacity';
+   facts=travel.trips+' additional peak trips, '+travel.shift+' shifted to buses, '+travel.overflow+' over road capacity. '+(s.priorityLane[d]?curbReport(s,d):'No permanent bus lane on this block.');
+  }
+  pin.textContent=name;
+  if(badge){const small=document.createElement('small');small.textContent=badge;pin.append(small)}
+  pin.setAttribute('aria-label',name+(badge?', '+badge:''));
+  return facts;
+ });
+ by('atlasName').textContent=c.names[s.d];by('atlasFacts').textContent=details[s.d];
+ if(zoomed&&!model){
+  const [x,y]=atlasPoints[s.level][s.d];port.scrollLeft=scene.offsetWidth*x/100-port.clientWidth/2;
+  port.scrollTop=scene.offsetHeight*y/100-port.clientHeight/2;
+ }
+}
+document.getElementById('atlasLayer').onchange=()=>render();
+document.getElementById('atlasZoom').onclick=()=>{
+ document.getElementById('atlasScene').classList.toggle('zoomed');renderAtlas();
+};
