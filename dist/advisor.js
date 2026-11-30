@@ -4,7 +4,9 @@
 // The player picks one of five advisors. The advisor frames each choice in
 // their own terms — consistent with their history and politics — but never
 // makes the choice: both options stay open and the forecast table stays
-// neutral. The advisor choice lives in its own localStorage key so it
+// neutral. Lines carry each advisor's bias as a plausible belief, never a
+// certain outcome, and must not contradict what the game shows on screen.
+// The advisor choice lives in its own localStorage key so it
 // survives replays and carries into Grandhaven.
 
 const ADVISORS = [
@@ -21,20 +23,20 @@ const ADVISORS = [
       hearingBuild: "The tax-credit building is the expensive choice, but it's an asset — 24 homes that stand for decades. Just remember: the money you spend here is money you can't spend next year.",
       hearingLease: "Vouchers are the cheap choice today — families housed this week, no construction, no debt. But the homes don't exist yet. You're renting a solution, not building one.",
       afterBuild: "You bought the building. It opens in year 3. Until then, those families are still waiting — and your treasury is lighter. Spend the next two years carefully.",
-      afterLease: "Families housed this week, treasury intact. That's a good first vote. But remember — a lease is a year. Next year, those families may need you again.",
+      afterLease: "Families housed this week, treasury intact. That's a good first vote. But leases come up for renewal, and in my experience some of those families end up back at the counter.",
       afterSave: "You saved the money. A budget director respects that — but a waiting list doesn't shrink on savings alone. Have a plan for it.",
       afterVote: "You voted. Now watch the numbers — the next budget will tell you what it really cost.",
       bond: "A bond is rent on the future: $4M now, $1M a year for five years. It only makes sense if the homes are worth more than the votes it eats later.",
       save: "Saving is a vote too. Just don't save your way to a full treasury and an empty conscience.",
       motto: "Count the cost before you vote.",
-      lowCash: "Treasury is nearly empty. From here, every vote is a choice between homes — there is no more room for both.",
+      lowCash: "Treasury is nearly empty. From here, most votes are a choice between homes — I doubt there's room left for both.",
       rentSpike: "Renewals just pushed families onto the list. That's the cost of the taxes we raised — count it before you raise them again.",
       closures: "Inspections closed homes this year. Every closure is a family back on the list and an asset we let rot.",
       displacement: "The zoning vote moved families out of their homes. New homes don't cancel that — the displaced are still waiting.",
       homesOpen: "New homes opened. That's the return on money spent two years ago — remember the lag next time you vote.",
-      traffic: "New homes mean new trips, and this corridor is over capacity. Transit is a cost of building — budget for it, or the neighborhood pays in traffic.",
+      traffic: "New homes mean new trips, and this corridor is over capacity. Transit is a cost of building — budget for it, or I expect the neighborhood will pay in traffic.",
       searchBarrier: "Voucher families are stuck — not for lack of money, but for lack of landlords, deposits, or a home near work. Fix the barrier, not the budget.",
-      curb: "The curb is a fight over inches, but it decides whether shops can take deliveries. Settle it before it becomes a bigger bill."
+      curb: "The curb is a fight over inches, but it decides whether shops can take deliveries. Settle it before it turns into a bigger bill — they usually do."
     }
   },
   {
@@ -48,17 +50,17 @@ const ADVISORS = [
     lines: {
       welcome: "I'm Dana. I grew up on the waiting list — my mother waited four years for our apartment. Your job is to move names off that list. Start with the people, not the buildings.",
       hearingBuild: "A new building is real, but it opens in year 3 — and the families with vouchers need a landlord this week. Ask yourself who you're helping first.",
-      hearingLease: "This is the vote that gets keys into hands now. Voucher holders have a deadline — if they don't find a landlord, the help expires. Don't let paperwork beat people.",
+      hearingLease: "This is the vote that gets keys into hands now. Vouchers come with search deadlines — wait too long and some families could lose theirs. Don't let paperwork beat people.",
       afterBuild: "The building will come. But for two years, the families on that list are still waiting. Make sure the next votes help them too.",
-      afterLease: "Keys in hands. That's what this job is for. But a lease is one year — keep an eye on those families when renewal comes.",
+      afterLease: "Keys in hands. That's what this job is for. But leases come up for renewal — keep an eye on those families when they do.",
       afterSave: "You saved the money. I understand caution — but every year you wait is a year a family stays on the list. Spend it on people.",
       afterVote: "You voted. Now check who it helped — the list will tell you, if you look at the names and not just the numbers.",
       bond: "Borrowing can build homes fast — but the repayments come out of future housing money. If you borrow, make sure the homes are worth the squeeze.",
       save: "Money in the bank doesn't house anyone. Save for a reason, not out of habit.",
       motto: "Start with the people on the list.",
       lowCash: "The treasury is thin, and the list isn't. When money is short, spend it on people, not on process.",
-      rentSpike: "Families who were stable last year just joined the list because their rent went up. That's not a housing shortage — that's a tax landing on the wrong people.",
-      closures: "Homes closed this year, and every closure is a family with nowhere to go. Repairs are cheaper than a new crisis.",
+      rentSpike: "Families who were stable last year just joined the list because their rent went up. To me that's not a housing shortage — that's a tax landing on the wrong people.",
+      closures: "Homes closed this year, and every closure is a family with nowhere to go. Repairs are almost always cheaper than a new crisis.",
       displacement: "Redevelopment moved people out of their own homes. If they can't come back, we didn't build housing — we built displacement.",
       homesOpen: "Doors opened. Go meet the families who moved in — they're the reason any of this matters.",
       traffic: "Buses are full because people moved in — that's a good problem. But a full bus that never comes is a broken promise. Fund the service.",
@@ -75,23 +77,23 @@ const ADVISORS = [
     bio: "Housing economist who used to build the apartments he now studies. He has run the numbers on every stalled project in the region and reached the same conclusion each time: the city doesn't have a money problem, it has a homes problem.",
     alignment: "Market liberal · Democrat (YIMBY)",
     lines: {
-      welcome: "I'm Theo. I built apartments before I studied them. Here is the whole game: there are not enough homes. Everything else — vouchers, repairs, bonds — is how you cope with that fact.",
-      hearingBuild: "Build. Every home you add is a family off the list permanently, and 24 homes change the math for years. The wait is the price — pay it.",
+      welcome: "I'm Theo. I built apartments before I studied them. The way I see it, there's one problem: not enough homes. Everything else — vouchers, repairs, bonds — is how you cope with it.",
+      hearingBuild: "Build. Most of those 24 homes should go to families on the list, and they'll keep housing people for decades. The wait is the price — I'd pay it.",
       hearingLease: "Leasing helps this week, and I won't pretend it doesn't matter. But you're paying rent on homes that already exist while the shortage stays exactly the same size.",
       afterBuild: "Good — 24 homes are coming. Now protect the pipeline. A city that builds once and stops is a city that falls behind again.",
-      afterLease: "Families housed, and fast. But notice what didn't change: the number of homes. If you want the list to shrink for good, you'll have to build.",
+      afterLease: "Families housed, and fast. But notice what didn't change: the number of homes. I don't think the list shrinks for good unless you build.",
       afterSave: "Saving is fine — if you're saving for a building. Cash doesn't house anyone. Put it to work.",
-      afterVote: "You voted. Now ask the only question that matters: did the number of homes go up? Everything else is commentary.",
+      afterVote: "You voted. Now ask the question I care about most: did the number of homes go up? To me, everything else is commentary.",
       bond: "Borrowing to build is the oldest trick in the book, and it works: $4M now becomes 22 homes in two years. Debt for an asset that lasts decades is good debt.",
       save: "A full treasury and a growing waiting list is a failure dressed as prudence.",
       motto: "You can't voucher your way out of a shortage.",
       lowCash: "Cash is low, but the shortage is the same size it was. Don't stop building because the budget is tight — that's when building matters most.",
-      rentSpike: "Rents went up because there aren't enough homes. Every unit you add is the only thing that ever brings rents down.",
-      closures: "We lost homes to inspections. The stock shrinks from both ends when you don't build — closures take homes, and nothing replaces them.",
+      rentSpike: "The taxes started it, but landlords could only pass them on because vacancies are so tight. Build more and I'd bet the next increase is smaller.",
+      closures: "We lost homes to inspections. The stock shrinks from both ends when you don't build — closures take homes, and nothing replaces them unless you build.",
       displacement: "Yes, the zoning vote displaced people — that's the real cost of building on occupied sites. The answer isn't to stop building, it's to build enough that nobody has to move for it.",
       homesOpen: "Homes opened — the pipeline works. Keep it full: a city that builds once and stops is a city that falls behind again.",
       traffic: "Traffic overflow means the homes worked — people live there now. The fix is buses and lanes, not fewer homes.",
-      searchBarrier: "Voucher holders can't find landlords because landlords have ten applicants for every apartment. More homes is the only fix that scales.",
+      searchBarrier: "My guess? Landlords have more applicants than apartments, so they can pass on voucher holders. More homes is the fix I'd bet on.",
       curb: "The curb is a street-design problem, not a housing problem. Solve it fast and get back to building."
     }
   },
@@ -105,17 +107,17 @@ const ADVISORS = [
     alignment: "Neighborhood preservationist · Democrat",
     lines: {
       welcome: "I'm Rosa. I've lived on the same block for forty years and chaired its community board for fourteen. A neighborhood is not a site — it's people. Keep them housed, and keep them together.",
-      hearingBuild: "A new building is welcome — but watch the site. Construction displaces people, and a family moved out for two years doesn't always come back. Build, but build with a return.",
-      hearingLease: "This keeps families in the neighborhood they already live in, near their schools and their jobs. That matters more than any ribbon-cutting.",
-      afterBuild: "The building is coming. Now make sure the people who live on that site today have a home to return to — that's the part councils forget.",
+      hearingBuild: "A new building is welcome — but watch the site. Construction can displace people, and a family moved out for two years doesn't always come back. Build, but build with a return.",
+      hearingLease: "This can keep families in the neighborhood they already know, near their schools and their jobs. That matters more than any ribbon-cutting.",
+      afterBuild: "The building is coming. If anyone lives on that site today, make sure they have a home to return to — that's the part councils tend to forget.",
       afterLease: "Families stayed where they belong — near school, near work, near each other. That's a win no spreadsheet measures.",
       afterSave: "You held the money. Sometimes patience is right — but a family waiting doesn't feel patient. Have a plan for the next vote.",
       afterVote: "You voted. Now go walk the block and see what actually changed — the street tells the truth before the numbers do.",
       bond: "Debt is a promise your neighbors will pay. If you borrow, borrow for homes that keep this neighborhood whole — not for a project that scatters it.",
       save: "Saving has its place. But a neighborhood doesn't wait — buildings age whether you vote or not.",
       motto: "A neighborhood is people, not parcels.",
-      lowCash: "Money is tight. Spend what's left on keeping people in the homes they already have — that's the cheapest housing there is.",
-      rentSpike: "Neighbors who paid their rent for years just joined the list. A tax that pushes a family out of their home is a tax that failed.",
+      lowCash: "Money is tight. Spend what's left on keeping people in the homes they already have — that's usually the cheapest housing there is.",
+      rentSpike: "Neighbors who paid their rent for years just joined the list. They still have their homes, for now. A tax that puts them on the list after years of paying on time has a cost I won't ignore.",
       closures: "Buildings closed on our watch. Those were people's homes — not numbers. Repairs keep neighbors housed; closures scatter them.",
       displacement: "Families were moved out for redevelopment. I want their names, and I want a date they come home. A promise to return is not a plan.",
       homesOpen: "New neighbors moved in. Welcome them — a neighborhood grows by the people, not by the ribbon-cutting.",
@@ -135,9 +137,9 @@ const ADVISORS = [
     lines: {
       welcome: "I'm Sam. I managed a city for twelve years and got fired by both parties for telling them the truth. The truth here: every choice costs something. My job is to show you the bill before you sign it.",
       hearingBuild: "The building is the long play — real homes, real delay. Two years is a long time to ask a family to wait, but it's a short time for a building that stands for fifty.",
-      hearingLease: "Leasing is the fast play — keys this week, no debt, no delay. The catch is that it's temporary. You're buying time, not homes. Sometimes buying time is exactly right.",
+      hearingLease: "Leasing is the fast play — keys this week, no debt, no delay. The catch: you're buying time, not homes. Sometimes buying time is exactly right.",
       afterBuild: "You chose the long play. Two years until those doors open — use them to protect the homes you already have, so you aren't losing ground while you wait.",
-      afterLease: "You chose the fast play. Good — but mark the calendar. A lease ends, and the shortage will still be there. Start thinking about what comes next.",
+      afterLease: "You chose the fast play. Good — but mark the calendar. Leases come up for renewal, and the shortage will likely still be there. Start thinking about what comes next.",
       afterSave: "You kept your powder dry. That's a legitimate move — but only if you know what you're saving for. An unspent budget is an undecided council.",
       afterVote: "You voted. The forecast table is your friend now — check what it said against what actually happened, and adjust.",
       bond: "A bond trades future flexibility for homes today. Sometimes that's the right trade. Just read the five-year repayment table before you vote — that's where the trade lives.",
@@ -150,7 +152,7 @@ const ADVISORS = [
       homesOpen: "Homes opened on schedule. That's the system working — funding, delay, opening. Protect the pipeline and it keeps working.",
       traffic: "Overflow on the corridor is the predictable consequence of homes opening. Transit votes are part of housing votes — treat them that way.",
       searchBarrier: "The search cases tell you exactly what's stuck: landlords, deposits, or distance. Pick the barrier with the most families behind it.",
-      curb: "The curb decision is small, visible, and reversible — the kind of vote that teaches you how this council actually works."
+      curb: "The curb decision is small and visible, but it's permanent — the kind of vote that teaches you how this council actually works."
     }
   }
 ];
@@ -204,14 +206,19 @@ function trafficOverflowing() {
 }
 function advisorTrigger() {
   const r = lastRecord();
-  if (r && r.rentEvent) return "rentSpike";
+  // Fresh news from last year's minutes comes first, so ongoing conditions
+  // don't pin one line to the card for the rest of the term.
+  if (r && r.rentDelta && r.rentDelta.some((n) => n > 0)) return "rentSpike";
+  if (recordHas(r, "Redevelopment displaces")) return "displacement";
+  if (r && r.trafficNews && r.trafficNews.some((n) => n.indexOf("exceed capacity") !== -1)) return "traffic";
+  if (recordHas(r, "Inspections closed")) return "closures";
+  if (recordHas(r, "homes opened")) return "homesOpen";
   if (curbPending()) return "curb";
+  if (r && r.i === 0 && searchOpen()) return "searchBarrier";
+  if (s.cash < 2) return "lowCash";
+  if (r && r.i === null) return "";
   if (searchOpen()) return "searchBarrier";
   if (trafficOverflowing()) return "traffic";
-  if (recordHas(r, "Redevelopment displaces")) return "displacement";
-  if (recordHas(r, "Inspections closed")) return "closures";
-  if (s.cash < 2) return "lowCash";
-  if (recordHas(r, "homes opened")) return "homesOpen";
   return "";
 }
 
@@ -223,7 +230,8 @@ function advisorCardLine() {
   if (s.proposal === 5) return advisorLine("bond");
   const key = advisorTrigger();
   if (key) return advisorLine(key);
-  if (s.proposal === null && s.year > 1 && s.history.length) return advisorLine("save");
+  const r = lastRecord();
+  if (s.proposal === null && r && r.i === null) return advisorLine("save");
   return a.lines.motto;
 }
 
@@ -242,7 +250,7 @@ function renderAdvisorCard() {
 // --- Advisor picker ---
 
 function openAdvisorPicker() {
-  openModal('<div class="eyebrow">MEET YOUR ADVISORS</div><h2>Who is briefing you?</h2><p>Your advisor frames each choice in their own terms — consistent with their history and politics. You always make the final call.</p><div class="pick">' + ADVISORS.map((a) =>
+  openModal('<div class="eyebrow">MEET YOUR ADVISORS</div><h2>Who is briefing you?</h2><p>Your advisor frames each choice in their own terms — consistent with their history and politics. Their reads are plausible, not guaranteed: check them against the forecast table. You always make the final call.</p><div class="pick">' + ADVISORS.map((a) =>
     '<button type="button" onclick="chooseAdvisor(\'' + a.id + '\')"><div class="advisor-head">' + advisorFaceTag(a.id, 56) + '<div><h3>' + advisorEsc(a.name) + '</h3><div class="who">' + advisorEsc(a.role) + '</div></div></div><span class="align">' + advisorEsc(a.alignment) + '</span><p>' + advisorEsc(a.bio) + '</p></button>'
   ).join("") + "</div>");
   mountAdvisorFaces(by("modal"));
