@@ -57,7 +57,7 @@ function budgetDeskHtml() {
   else if (!locked && b.ds > 0 && indicated !== s.rating && RATINGS.indexOf(indicated) > RATINGS.indexOf(s.rating)) warn = '<p class="budget-warn warn">Coverage of ' + coverageText(b.coverage) + ' is below the ' + s.rating + ' floor of ' + RATING_FLOOR[s.rating] + '×. Expect a downgrade to ' + RATINGS[RATINGS.indexOf(s.rating) + 1] + ' at year end.</p>';
   return '<div class="budget-desk"><div class="eyebrow">CITY BUDGET · ' + (locked ? 'YEAR ' + s.year + ' (FINAL)' : 'ADOPT FOR YEAR ' + (s.year + 1)) + '</div>' +
     '<div class="budget-row"><span>Property tax</span><span class="stepper"><button type="button" aria-label="Lower the tax rate" onclick="adjustTax(-' + TAX_STEP + ')"' + (locked || s.taxRate <= lim.lo ? ' disabled' : '') + '>−</button><b>' + s.taxRate.toFixed(2) + ' mills</b><button type="button" aria-label="Raise the tax rate" onclick="adjustTax(' + TAX_STEP + ')"' + (locked || s.taxRate >= lim.hi ? ' disabled' : '') + '>+</button></span></div>' +
-    '<p class="budget-sub">Bills ' + billText(b.billChange) + ' vs. year 1' + (b.levy ? ' (includes levy)' : '') + ' · ' + money(c.taxBaseMillions / 1000 * TAX_STEP) + ' per ' + TAX_STEP + ' mill</p>' +
+    '<p class="budget-sub">Bills ' + billText(b.billChange) + ' vs. year 1' + (b.bondTax ? ' · includes '+money(b.bondTax)+' dedicated bond tax' : '') + (b.levy ? ' (includes levy)' : '') + ' · ' + money(c.taxBaseMillions / 1000 * TAX_STEP) + ' per ' + TAX_STEP + ' mill</p>' +
     '<div class="budget-row"><span>City services</span><span class="seg" role="group" aria-label="Service level">' + cutButtons + '</span></div>' +
     '<table class="budget-mini"><tr><th>Revenue</th><td>' + money(b.revenue) + '</td></tr><tr><th>Core services</th><td>−' + money(b.core) + '</td></tr><tr><th>Debt service</th><td>−' + money(b.ds) + '</td></tr>' + (b.transit ? '<tr><th>Transit contracts</th><td>−'+money(b.transit)+'</td></tr>' : '') + (b.services ? '<tr><th>Supportive services</th><td>−$1M</td></tr>' : '') + '<tr class="total"><th>To housing fund</th><td>' + money(b.deposit) + '</td></tr></table>' +
     '<p class="budget-sub">Coverage <b>' + coverageText(b.coverage) + '</b> · Rating ' + ratingBadge(s.rating) + (indicated !== s.rating ? ' → ' + ratingBadge(indicated) + ' indicated' : '') + ' · New bonds ' + rateFor(s.rating) + '</p>' +
@@ -90,6 +90,7 @@ function openBudget() {
     (locked ? '' : budgetDeskHtml().replace('<button type="button" class="link" onclick="openBudget()">Budget, credit and approval details ↗</button>', '')) +
     '<table class="budget-table"><caption>General fund · millions of dollars</caption><tbody>' +
     '<tr><th scope="row">Property tax (' + b.rate + ' mills on ' + money(c.taxBaseMillions) + ')</th><td>' + money(b.propertyTax) + '</td></tr>' +
+    (b.bondTax ? '<tr><th>Dedicated bond property tax</th><td>'+money(b.bondTax)+'</td></tr>' : '') +
     '<tr><th scope="row">State aid, fees and other revenue</th><td>' + money(b.otherRevenue) + '</td></tr>' +
     (b.levy ? '<tr><th scope="row">Voter-approved housing levy</th><td>' + money(b.levy) + '</td></tr>' : '') +
     '<tr class="total"><th scope="row">Total revenue</th><td>' + money(b.revenue) + '</td></tr>' +

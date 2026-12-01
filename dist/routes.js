@@ -3,7 +3,7 @@
 const decisionRoutes=[
  [1,2,'Finance new homes','After move-in','District','Extra peak trips after transit shifts exceed spare road capacity.','Enough road or transit capacity absorbs the trips.'],
  [1,3,'Repair occupied homes','At work scheduling','Building','An occupied unit loses a usable kitchen or bathroom during the work.','Exterior work leaves essential rooms available.'],
- [1,8,'Borrow for housing','Next budget forecast','City','Annual debt payments plus service commitments exceed recurring revenue unless the council raises taxes or cuts services.','Existing revenue covers the commitments.'],
+ [1,8,'Borrow for housing','Next budget forecast','City','A bond has just been issued and the city can still borrow for another project.','The city has not issued a bond or has lost market access.'],
  [1,9,'Finance a development','At utility connection review','Feeder','Project peak demand exceeds spare feeder capacity.','The feeder can serve the project.'],
  [1,17,'Open family apartments','At school enrollment','School catchment','Expected pupils exceed available seats in the assigned catchment.','Local enrollment stays within capacity.'],
  [1,18,'Finance tax-credit apartments','At initial leasing','Household','An eligible applicant cannot afford the restricted rent after essentials.','Eligible applicants can afford the offered units.'],
@@ -16,7 +16,7 @@ const decisionRoutes=[
  [3,7,'Keep an aging building occupied','At heating inspection','Building','Winter heat output falls below required output.','The system meets winter demand.'],
  [4,10,'Lease a shared garage','At the walking-route audit','Crossing','Residents cannot finish the crossing within the signal phase.','The garage is on an accessible same-block route.'],
  [4,11,'Price curb parking','At the next evening survey','Adjacent blocks','Occupancy on an adjoining unpriced block rises above its target.','Neighboring occupancy stays within target.'],
- [5,8,'Sign a recurring transit contract','Next budget forecast','City','Operating commitments and debt payments exceed recurring revenue.','The contract fits the recurring budget.'],
+ [5,8,'Sign a recurring transit contract','Next budget forecast','City','A paid bus agreement leaves less than $1M for the next housing deposit and the city can borrow.','The deposit remains at least $1M, or the employer pays for the shuttle.'],
  [5,12,'Fund a shift shuttle','After ridership is observed','Two cities','Workers board across the boundary and one city bears the operating bill.','The route serves a single city.'],
  [6,13,'Install an elevator','First full operating budget','Building','Rents and available reserves cannot cover maintenance.','A funded reserve covers the contract.'],
  [7,9,'Switch to electric heat','At utility connection review','Feeder','Added peak demand exceeds spare feeder capacity.','Weatherization or spare capacity covers the load.'],

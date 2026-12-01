@@ -7,7 +7,7 @@
 //   − debt service on housing bonds (paid first, by law)
 //   − committed supportive services
 //   = deposit to the housing fund (the treasury the council spends from)
-// There is no automatic surcharge. If commitments outgrow revenue, the
+// An additional overlapping issue carries a dedicated property tax. If commitments outgrow revenue, the
 // council must raise the tax rate or cut services before the year can end.
 //
 // Debt service coverage = net revenue available / debt service. Rating
@@ -39,9 +39,10 @@ const round3 = n => Math.round(n * 1000) / 1000;
 function levelPayment(principal, rate, term) {
   return round3(principal * rate / (1 - Math.pow(1 + rate, -term)));
 }
-function newBond(year, d, rating) {
+function newBond(year, d, rating, issues = []) {
   const rate = RATING_RATE[rating];
-  return { year, d, principal: BOND.principal, rate, term: BOND.term, payment: levelPayment(BOND.principal, rate, BOND.term), rating };
+  const dedicatedTax = issues.some(issue => year + 1 > issue.year && year + 1 <= issue.year + issue.term);
+  return { year, d, dedicatedTax, principal: BOND.principal, rate, term: BOND.term, payment: levelPayment(BOND.principal, rate, BOND.term), rating };
 }
 // Saves from before this model used five $1M payments on each $4M issue.
 function normalizeBond(b) {
@@ -70,7 +71,8 @@ function cityBudget(state, year, over = {}) {
   const levyOn = over.levy ?? state.levy, issues = over.bonds ?? state.bonds, servicesOn = over.services ?? state.services;
   const propertyTax = round3(rate * c.taxBaseMillions / 1000);
   const levy = levyOn && year <= c.years ? 1 : 0;
-  const revenue = round3(propertyTax + c.otherRevenue + levy);
+  const bondTax = debtService(year, issues.filter(issue => issue.dedicatedTax));
+  const revenue = round3(propertyTax + c.otherRevenue + levy + bondTax);
   const core = round3(c.coreServices * (1 - cut));
   const ds = debtService(year, issues);
   const services = servicesOn ? 1 : 0;
@@ -80,9 +82,9 @@ function cityBudget(state, year, over = {}) {
   const coverage = ds > 0 ? available / ds : Infinity;
   const base = baseTax(c);
   return {
-    year, rate, cut, propertyTax, otherRevenue: c.otherRevenue, levy, revenue, core, ds, services, transit, available, deposit, coverage,
-    taxAbove: round3(Math.max(0, propertyTax - base) + levy),
-    billChange: (propertyTax + levy) / base - 1
+    year, rate, cut, propertyTax, otherRevenue: c.otherRevenue, levy, bondTax, revenue, core, ds, services, transit, available, deposit, coverage,
+    taxAbove: round3(Math.max(0, propertyTax + bondTax - base) + levy),
+    billChange: (propertyTax + levy + bondTax) / base - 1
   };
 }
 // The next budget if the pending proposal passes.
@@ -92,7 +94,7 @@ function proposalOverrides(state, i) {
   if (i === 4) over.levy = true;
   if (i === 15) over.levy = false;
   if (i === 8) over.services = true;
-  if (i === 5) over.bonds = [...state.bonds, newBond(state.year, state.d, state.rating)];
+  if (i === 5) over.bonds = [...state.bonds, newBond(state.year, state.d, state.rating, state.bonds)];
   return over;
 }
 function nextBudget(state = s, i = state.proposal) {
@@ -139,6 +141,8 @@ function approvalParts(state, year = Math.min(state.year - 1, cities[state.level
   const parts = [];
   const base = baseTax(c), council = (budget.propertyTax / base - 1) * 100, levyPct = budget.levy / base * 100;
   parts.push(['Property-tax rate (' + billText(budget.propertyTax / base - 1) + ' vs. start)', council > 0 ? -0.4 * council : -0.2 * council]);
+  const pledgedTax = debtService(year + 1, state.bonds.filter(issue => issue.dedicatedTax));
+  if (pledgedTax) parts.push(['Additional bond property tax (' + money(pledgedTax) + ' annually)', -Math.max(1, 40 * pledgedTax / base)]);
   if (levyPct) parts.push(['Voter-approved housing levy (+' + Math.round(levyPct * 10) / 10 + '% on bills)', -0.2 * levyPct]);
   parts.push(['City services' + (budget.cut ? ' (' + Math.round(budget.cut * 100) + '% cut)' : ''), -90 * budget.cut]);
   const overflow = sum(c.names.map((_, d) => corridor(state, d, Math.max(1, year)).overflow));
