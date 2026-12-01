@@ -33,3 +33,10 @@ policies.push(
  {name:'Move four deliveries off peak',tag:'DELIVERY HOURS',cost:0,timing:'Recurring delivery agreement',summary:'Arrange earlier or later windows with local shops.',desc:'Four suppliers and receiving shops agree to change their schedules. The physical curb layout stays the same.',trade:'Receiving staff must cover different hours. This scenario uses existing city staff and charges no additional city appropriation.',url:'https://www.nyc.gov/html/dot/downloads/pdf/truck-smart-guide.pdf'},
  {name:'Keep the current curb',tag:'EXISTING ALLOCATION',cost:0,timing:'Retain current layout',summary:'Keep parking and receiving schedules as they are.',desc:'Leave the bus lane, general parking and accessible pickup space in place.',trade:'Excess delivery stops still lack a legal peak slot. Shops and drivers must wait or find another place to unload.',url:'https://www.nyc.gov/html/dot/downloads/pdf/truck-smart-guide.pdf'}
 );
+
+policies.push(
+ {name:'Keep the full bus timetable',cost:1,summary:'Run frequent buses and a late return trip.',desc:'The city pays $1M every year. The route can shift 14 peak trips and take four late-shift riders home.',trade:'The next housing budget has $1M less unless the council finds more revenue.'},
+ {name:'Accept a workplace shuttle',cost:0,summary:'Let the employer pay for a smaller route.',desc:'The employer covers six peak trips and two late rides for employees on its roster.',trade:'Neighbors working elsewhere cannot board the shuttle.'},
+ {name:'Keep only the busiest runs',cost:0.5,summary:'Pay $500,000 annually for peak buses.',desc:'The timetable shifts ten peak trips. The last bus leaves before the late shift ends.',trade:'Late workers must arrange their own ride home.'}
+);
+for(const policy of policies.slice(20))Object.assign(policy,{tag:'TRANSIT OPERATIONS',timing:'Every year, starting now',icon:'▣',color:'#b6ddda',url:'https://trimet.org/schedules/frequentservice.htm'});

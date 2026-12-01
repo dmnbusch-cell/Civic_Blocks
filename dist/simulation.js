@@ -11,7 +11,7 @@ const cities={
 const sum=values=>values.reduce((total,value)=>total+value,0);
 function initial(level=1){
  const c=cities[level], blank=()=>c.names.map(()=>false);
- return {level,year:1,cash:c.cash,stock:c.stock,need:[...c.need],risk:[...c.risk],sites:blank(),land:blank(),landUsed:blank(),acquired:blank(),busThrough:c.names.map(()=>0),priorityLane:blank(),curbVote:c.names.map(()=>null),trafficKnown:blank(),newHomes:c.names.map(()=>0),searchCases:c.names.map(()=>[0,0,0]),rentNeed:c.names.map(()=>0),rentBills:c.names.map(()=>0),listings:[...c.vacancies],queue:[],contracts:[],services:false,levy:false,bonds:[],history:[],research:[],d:0,proposal:null,unlocked:level===2,
+ return {level,year:1,cash:c.cash,stock:c.stock,need:[...c.need],risk:[...c.risk],sites:blank(),land:blank(),landUsed:blank(),acquired:blank(),busThrough:c.names.map(()=>0),pilotGap:blank(),busPlan:c.names.map(()=>null),priorityLane:blank(),curbVote:c.names.map(()=>null),trafficKnown:blank(),newHomes:c.names.map(()=>0),searchCases:c.names.map(()=>[0,0,0]),rentNeed:c.names.map(()=>0),rentBills:c.names.map(()=>0),listings:[...c.vacancies],queue:[],contracts:[],services:false,levy:false,bonds:[],history:[],research:[],d:0,proposal:null,unlocked:level===2,
   taxRate:c.baseRate,adoptedRate:c.baseRate,serviceCut:0,rating:c.rating,upgradeWatch:0,approval:c.approval,approvalHistory:[],events:[],elections:[],lost:null,fundedBudget:null};
 }
 const key='civic-blocks-city-v1';
@@ -27,6 +27,8 @@ function loadCity(){
     state.bonds=[{year:issued,d:Math.max(0,c.names.indexOf(vote?.place))}];
    }
    for(let d=0;d<c.names.length;d++){
+    if(!old.pilotGap && state.busThrough[d]>0 && state.busThrough[d]===state.year-1)
+     state.pilotGap[d]=corridor(state,d,state.year).overflow>0;
     if(corridor(state,d,state.year).overflow>0)state.trafficKnown[d]=true;
    }
    delete state.bondIssued;delete state.payments;
@@ -91,11 +93,18 @@ function zoningMoves(state,d){
 }
 // Incremental peak trips relative to the original neighborhood. A financing
 // source never changes these assumptions; only opened homes add travel demand.
+// Fictional district service agreements. Costs are in millions per year.
+function pilotPending(state,d){
+ return state.pilotGap[d] && state.busPlan[d]===null && corridor(state,d,state.year).overflow>0;
+}
 function corridor(state,d,year){
  const spare=(state.level===1?[8,22,12]:[10,8,24,20,12])[d];
  const trips=Math.ceil(state.newHomes[d]*0.75);
- const shift=Math.min(trips,(state.busThrough[d]>=year&&year>0?14:0)+(state.priorityLane[d]?8:0));
- return {spare,trips,shift,overflow:Math.max(0,trips-shift-spare),loadingLost:state.priorityLane[d]?2:0};
+ const plan=state.busPlan[d];
+ const nightDemand=Math.min(4,Math.ceil(trips/5));
+ const nightServed=Math.min(nightDemand,plan===20?4:plan===21?2:0);
+ const shift=Math.min(trips,(plan===20?14:plan===21?6:plan===22?10:0)+(state.busThrough[d]>=year&&year>0?14:0)+(state.priorityLane[d]?8:0));
+ return {spare,trips,shift,nightDemand,nightServed,overflow:Math.max(0,trips-shift-spare),loadingLost:state.priorityLane[d]?2:0};
 }
 // Morning survey counts are fictional. The accessible pickup bay is reserved
 // separately from loading and general parking in every design.
@@ -128,7 +137,8 @@ function searchCapacity(i,d){
 }
 function availablePolicies(){
  const base=Array.from({length:city().policies},(_,i)=>i);
- if(s.trafficKnown[s.d])base.push(10,11);
+ if(s.trafficKnown[s.d]){if(!pilotPending(s,s.d)&&s.busPlan[s.d]===null)base.push(10);base.push(11)}
+ if(pilotPending(s,s.d))base.push(20,21,22);
  if(sum(s.searchCases[s.d]))base.push(12,13,14);
  if(s.levy)base.push(15);
  if(rentQuote(s.d).cases)base.push(16);
@@ -137,6 +147,8 @@ function availablePolicies(){
 }
 function reason(i){
  if((i===10||i===11)&&!s.trafficKnown[s.d])return 'Transit proposals unlock when this corridor first exceeds capacity.';
+ if(i>=20&&i<=22&&!pilotPending(s,s.d))return "No pilot renewal is pending here.";
+ if(i===10&&(pilotPending(s,s.d)||s.busPlan[s.d]!==null))return "This district has reached its pilot renewal decision.";
  if(i===10&&s.busThrough[s.d]>=s.year)return 'The extra buses are already running.';
  if(i===11&&s.priorityLane[s.d])return 'This corridor already has a priority lane.';
  if(i>=12&&i<=14&&!searchCapacity(i,s.d))return "No active voucher cases here need this help.";
@@ -144,7 +156,7 @@ function reason(i){
  if(i===15&&!s.levy)return "The housing levy is already off.";
  if(i===16&&!rentQuote(s.d).cases)return "No renewal gaps to cover here this year.";
  if(i>=17&&i<=19&&!curbSurvey(s,s.d).pending)return "This block has no pending curb decision.";
- if(i<0||(i>=city().policies&&(i<10||i>19)))return 'Graduate to Grandhaven to unlock this policy.';
+ if(i<0||(i>=city().policies&&(i<10||i>22)))return 'Graduate to Grandhaven to unlock this policy.';
  if(s.year>city().years)return 'Your council term is complete.';
  if(price(i)>s.cash)return 'The treasury cannot cover this proposal.';
  if(i===4&&s.levy)return 'The levy is already in effect.';
@@ -196,6 +208,11 @@ function advanceSimulation(){
  case 8:s.services=true;schedule(30,26,1);notes.push('A provider signed on for 30 supportive homes. Its $1M annual service budget starts next year.');break;
  case 9:s.acquired[d]=true;s.stock+=20;notes.push('The nonprofit secured 20 occupied apartments at affordable rents. '+help(d,20)+' existing households left the urgent list. No new building was needed.');break;
  case 10:s.busThrough[d]=y+2;notes.push('Extra peak buses run in '+c.names[d]+' through year '+(y+2)+'. The $3M operating cost is paid up front.');break;
+ case 20:case 21:case 22:{
+  s.busPlan[d]=i;s.pilotGap[d]=false;
+  const travel=corridor(s,d,y);
+  notes.push(policies[i].name+' in '+c.names[d]+': '+travel.overflow+' peak trips still exceed capacity. '+travel.nightServed+' of '+travel.nightDemand+' late-shift riders can get home. City cost: '+money(cost)+' this year and each year after.');
+  break}
  case 17:case 18:case 19:
   s.curbVote[d]=i;
   notes.push(policies[i].name+' in '+c.names[d]+'. '+curbReport(s,d));break;
@@ -215,6 +232,7 @@ function advanceSimulation(){
   }else if(k===d&&(i===10||i===11)){
    trafficNews.push('In '+c.names[k]+', '+t.shift+' trips shift to buses and '+t.overflow+' still exceed corridor capacity.');
   }
+  if(s.busThrough[k]===y)s.pilotGap[k]=corridor(s,k,y+1).overflow>0;
   if(s.busThrough[k]===y)trafficNews.push('The bus pilot in '+c.names[k]+' ends this year. With current buildings, '+corridor(s,k,y+1).overflow+' trips will exceed capacity next year unless council acts.');
  }
  if(i===11||(i>=17&&i<=19)){
