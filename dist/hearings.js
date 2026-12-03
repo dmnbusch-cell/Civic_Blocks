@@ -10,6 +10,7 @@ const agendas=[
  {title:'Fund support services or build with tax credits?',a:[8,4],b:[1,4],voices:['“A home near my support team would help me stay housed.”','“We need more homes, and we still need room in next year’s budget.”']}
 ];
 function hearingAgenda(){
+ if(preservationOpen(s)&&!s.preservationIntroduced)return {preservation:true,title:'How should the city preserve affordable homes?',candidates:[[null,s.d]]};
  const districtAccess=city().names.findIndex((_,d)=>accessChoices(s,d).length);
  if(districtAccess>=0){
   const d=districtAccess,choices=accessChoices(s,d).filter(i=>policies[i].cost<=s.cash);
@@ -105,10 +106,11 @@ function forecast(i,d,focus=d){
   }
  }finally{s=live}
 }
-function motionTitle(i,d){return i===null?'Carry funds forward':policies[i].name+' · '+((i===4||i===15)?city().name:city().names[d])}
+function motionTitle(i,d){return i===null?'Carry funds forward':policies[i].name+' · '+((citywideGrant(i)||i===4||i===15)?city().name:city().names[d])}
 function hearing(){
  if(s.year>city().years)return;
  const agenda=hearingAgenda(),choices=agenda.candidates;
+ if(agenda.preservation){preservationHearing();return;}
  const forecasts=choices.map(([i,d])=>forecast(i,d,agenda.district??d));
  const row=(label,values)=>'<tr><th scope="row">'+label+'</th>'+values.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
  const buttons=choices.map(([i,d],idx)=>'<button class="primary" onclick="pickMotion('+i+','+d+','+idx+')">Propose '+'ABC'[idx]+' →</button>');

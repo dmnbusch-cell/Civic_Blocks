@@ -1,0 +1,21 @@
+.heat-game .heat-room {
+ position:relative;overflow:hidden;isolation:isolate;height:clamp(185px,33vw,300px);
+ border:4px solid #29384b;border-radius:10px;
+ background:linear-gradient(90deg,transparent 67%,#ffffff15 67%),linear-gradient(#648097,#9aaab2 71%,#574f61 71%,#746076);
+}
+.heat-room.heated {background:linear-gradient(115deg,#b88264,#f6cc8c 71%,#886557 71%,#65505a)}
+.heat-window {position:absolute;top:8%;left:9%;width:33%;height:48%;overflow:hidden;border:7px solid #423d51;background:radial-gradient(circle at 24% 25%,#fff8d6 0 7%,transparent 8%),linear-gradient(#283b69,#788fb0)}
+.heat-window::after {content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 47%,#534659 47% 52%,transparent 52%),linear-gradient(transparent 47%,#534659 47% 53%,transparent 53%)}
+.heat-window i {position:absolute;height:4px;width:4px;border-radius:50%;background:white;box-shadow:18px -13px white,38px 9px white,60px -5px white;animation:field-snow 4s linear infinite}
+.heat-window i:nth-child(2){left:43%;animation-delay:-2s}.heat-window i:nth-child(3){left:70%;animation-delay:-1s}
+.heat-bed {position:absolute;bottom:13%;left:4%;width:48%;height:22%;border:4px solid #494252;border-radius:18px 17px 3px 3px;background:repeating-linear-gradient(45deg,#779a9a 0 12px,#9abfb7 12px 24px);box-shadow:0 8px #524553}
+.heat-bed::before {content:'';position:absolute;top:-22%;left:2%;width:29%;height:46%;border-radius:45%;background:#f9e9c7;border:2px solid #554858}
+.heat-radiator {position:absolute;right:12%;bottom:22%;width:21%;height:27%;border:4px solid #544d54;border-radius:7px;background:repeating-linear-gradient(90deg,#f6d5ae 0 8%,#ad9386 9% 14%)}
+.heat-radiator i {position:absolute;bottom:95%;left:32%;color:#fff9dd;font-size:2.3rem;opacity:.4}
+.heated .heat-radiator i {animation:field-heat 1.5s ease-in-out infinite}
+.heat-game .heat-pin {position:absolute;background:#fff2d6;color:#302a3d;border:2px solid #45354a;border-radius:8px;padding:.42em .65em;font-weight:bold;box-shadow:2px 3px #45354a}
+.room-pin {left:12%;bottom:4%}.meter-pin {right:6%;top:12%}
+.heat-readout {padding:.8rem 1rem;margin-top:1rem;background:#edf1e7;border-left:5px solid #48766c}
+@keyframes field-snow {from{top:-20%;transform:translateX(0)}to{top:110%;transform:translateX(-14px)}}
+@keyframes field-heat {50%{transform:translateY(-7px);opacity:1}}
+@media(prefers-reduced-motion:reduce){.heat-game *{animation:none!important}}

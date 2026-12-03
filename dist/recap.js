@@ -23,6 +23,10 @@ function showYearScene(page=0){
   const d=city().names.indexOf(r.place);
   if(d>=0&&sum(s.searchCases[d]))caption+='<div class="bond-panel"><b>Families still looking in '+r.place+'</b><p>'+searchSummary(d)+'.</p><p>These households are already counted on the urgent list.</p></div>';
  }
+ if(page===1&&r.grantReport){
+  const g=r.grantReport;
+  caption+='<h3>Preservation this year</h3><p>'+g.protectedHomes+' affordable homes repaired. '+g.retained+' original households stayed or returned; '+g.relocated+' relocated. '+money(g.reserved)+' remains committed.</p><table class="compare"><tr><th>District</th><th>Repaired</th><th>Still at risk</th></tr>'+city().names.map((n,d)=>'<tr><th>'+n+'</th><td>'+g.awards[d]+'</td><td>'+g.risk[d]+'</td></tr>').join('')+'</table>';
+ }
  if(page===1&&r.accessNotes?.length)caption+='<div class="bond-panel"><b>Resident access report</b>'+r.accessNotes.map(line=>'<p>'+line+'</p>').join('')+'</div>';
  if(page===1&&r.rentEvent){
   caption+='<div class="bond-panel"><b>At the kitchen table</b><p>'+r.rentEvent+'</p>'+city().names.map((n,k)=>'<p>'+n+' · +$'+s.rentBills[k]+'/month on the lease · '+s.rentNeed[k]+' families still short</p>').join('')+'</div>';
