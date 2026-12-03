@@ -47,25 +47,49 @@ function previewAwards(i){
  const round=allocateGrant(draft);
  return city().names.map((name,d)=>round.awards[d]?name+' '+round.awards[d]:'').filter(Boolean).join(' · ')+'. '+round.retained+' original households expected to stay or return.';
 }
-function boilerCase(option,adopt=false){
- const d=caseDistrict(),name=city().names[d];
- const cards=[
- ['Seal drafts','8 warm hours this winter; 24 next winter. The sample electric bill stays at $55.'],
- ['Install electric heat','24 warm hours this winter. Peak electrical load rises by 36 kW against 25 kW of headroom. The sample bill rises to $95, above Rae’s $80 budget.'],
- ['Connect to district heat','8 warm hours this winter; 24 next winter. The owner pays the heat supplier. Local pumps add 2 kW and the sample electric bill stays at $55.']
- ];
- if(adopt&&Number.isInteger(option)&&cards[option]&&s.boilerChoice==null&&s.year<=city().years){
-  s.boilerChoice=option;save();
- }
- const chosen=cards[s.boilerChoice],trial=cards[option];
- openModal('<img class="council-still" src="art/family.webp" alt=""><div class="eyebrow">BUILDING CASE · '+name+'</div><h2>The cold bedroom</h2><p>At this demonstration property, the boiler supplies 72 kW on a day that needs 100. The building has a separate rehabilitation grant for one heating intervention.</p><blockquote>“At bedtime my daughter carries her quilt to the couch. Heat is included in our rent. I have $80 a month set aside for electricity.” — Rae</blockquote><p>'+sum(s.risk)+' homes citywide are on the inspection list. This survey describes one property.</p>'+
- (chosen?'<h3>'+chosen[0]+'</h3><p>'+chosen[1]+'</p>':cards.map(([label],i)=>'<button class="secondary" onclick="boilerCase('+i+')">Try '+label.toLowerCase()+'</button>').join(' ')+(trial?'<section class="bond-panel"><h3>'+trial[0]+'</h3><p>'+trial[1]+'</p><meter min="0" max="24" value="'+(option===1?24:8)+'" aria-label="Warm hours this winter"></meter><p><button class="primary" onclick="boilerCase('+option+',true)">Choose this for Rae’s building</button></p></section>':''))+
- '<p><button class="primary" onclick="preservationHearing()">Return to City Hall</button></p>');
+const heatTrials=[
+ {name:'Seal the drafts',hours:8,bill:55,peak:0,detail:'Insulation cuts heat loss next winter. Rae still needs a warm place to sleep tonight.'},
+ {name:'Install electric heat',hours:24,bill:95,peak:36,detail:'The bedroom warms up now. The new load exceeds the feeder’s 25 kW of spare capacity.'},
+ {name:'Connect district heat',hours:8,bill:55,peak:2,detail:'The owner pays for heat from the main. The connection will be ready next winter.'}
+];
+function caseComplete(){return Number.isInteger(s.boilerChoice)&&!!heatTrials[s.boilerChoice];}
+function caseRequired(){return !caseComplete()&&preservationOpen(s);}
+function inspectBoiler(bit){
+ if(caseComplete()||![1,2].includes(bit))return;
+ s.boilerClues=(s.boilerClues||0)|bit;save();boilerCase();
+}
+function chooseHeatTrial(i){
+ if(caseComplete()||s.boilerClues!==3||!heatTrials[i])return;
+ s.boilerTrial=i;save();boilerCase();
+}
+function readHeatBill(over){
+ const trial=heatTrials[s.boilerTrial];
+ if(caseComplete()||s.boilerClues!==3||!trial)return;
+ if(over!==(trial.bill>80)){boilerCase('Compare the meter reading with the $80 Rae has available. Try again.');return;}
+ s.boilerChoice=s.boilerTrial;save();render();boilerCase();
+}
+function boilerCase(hint=''){
+ const done=caseComplete(),bits=s.boilerClues||0;
+ const trial=heatTrials[done?s.boilerChoice:s.boilerTrial];
+ const roomWarm=trial?.hours===24;
+ const bill=trial?.bill??55;
+ const marked=bit=>(bits&bit)?' ✓':'';
+ openModal('<section class="heat-game"><div class="eyebrow">FIELD VISIT · '+city().names[caseDistrict()]+'</div><h2>One winter night at Rae’s</h2>'+
+ '<div class="heat-room '+(roomWarm?'heated':'')+'"><div class="heat-window" aria-hidden="true"><i></i><i></i><i></i></div><div class="heat-bed" aria-hidden="true"></div><div class="heat-radiator" aria-hidden="true"><i>≈</i></div>'+
+ '<button class="heat-pin room-pin" onclick="inspectBoiler(1)" '+(done?'disabled':'')+'>Bedroom'+marked(1)+'</button><button class="heat-pin meter-pin" onclick="inspectBoiler(2)" '+(done?'disabled':'')+'>Meter box'+marked(2)+'</button></div>'+
+ (!done&&bits!==3?'<p>Inspect the bedroom and the meter box to find out what Rae needs.</p>':'')+
+ (bits&1?'<p><b>Bedroom thermometer</b> · The apartment stays warm for only 8 of the 24 hours on the coldest day. “By bedtime my daughter brings her quilt to the couch,” says Rae.</p>':'')+
+ (bits&2?'<p><b>Meter box</b> · The electric bill is $55. Rae has $80 a month for electricity. The street feeder has 25 kW to spare.</p>':'')+
+ (!done&&bits===3?'<p>Try a heating plan using the building’s separate grant.</p>'+heatTrials.map((t,i)=>'<button class="secondary" aria-pressed="'+(t===trial)+'" onclick="chooseHeatTrial('+i+')">'+t.name+'</button>').join(' '):'')+
+ (trial?'<div class="heat-readout"><b>'+trial.name+'</b><p>Warm hours this winter: '+trial.hours+'/24 <meter min="0" max="24" value="'+trial.hours+'"></meter></p><p>Winter electric bill: <strong>$'+bill+'</strong> · Extra peak load: '+trial.peak+' kW</p><p>'+trial.detail+'</p></div>':'')+
+ (!done&&trial?'<p>Before signing off, does this bill exceed Rae’s budget?</p><button class="secondary" onclick="readHeatBill(false)">It fits</button> <button class="secondary" onclick="readHeatBill(true)">It goes over</button><p role="status">'+hint+'</p>':'')+
+ (done?'<p>Field visit complete. The city survey lists '+sum(s.risk)+' homes at risk. Where should the council direct its grant money?</p><button class="primary" onclick="preservationHearing()">Return to City Hall</button>':'')+'</section>');
 }
 function preservationHearing(){
+ if(caseRequired()){boilerCase();return;}
  openModal('<div class="eyebrow">CITYWIDE PRESERVATION</div><h2>Can we keep homes faster than we lose them?</h2>'+preservationTable()+
  '<p>Each grant reserves two years of funding now. Construction limits how many homes crews can repair each year. In this scenario, some residents move during repairs. A funded return plan helps them come back.</p>'+
- '<button class="secondary" onclick="boilerCase()">Investigate one building</button>'+
+ '<button class="secondary" onclick="boilerCase()">'+(caseComplete()?'Revisit Rae’s building':'Visit Rae’s building')+'</button>'+
  (s.boilerChoice!=null?'<p>Your building case is recorded. Compare whether a citywide grant should emphasize deep repairs, geographic reach, or tenant protections.</p>':'')+
  (preservationOpen(s)?preservationPlans.map((p,k)=>'<div class="motion"><b>'+p.name+' · '+money(p.cost)+'</b><p>'+p.summary+'</p><p>First-round awards: '+previewAwards(28+k)+'</p><button class="primary" '+(s.cash<p.cost?'disabled':'')+' onclick="proposeGrant('+(28+k)+')">'+(s.cash<p.cost?'Insufficient housing funds':'Propose this program')+'</button></div>').join('')+'<button class="secondary" onclick="proposeGrant(null)">Defer and carry funds forward</button>':lastPreservationStatus()));
 }
@@ -74,6 +98,7 @@ function lastPreservationStatus(){
  return '<p>A citywide grant vote opens from year two when projected closures across multiple districts exceed openings due this year and next, with two budget years available.</p>';
 }
 function proposeGrant(i){
+ if(caseRequired()){boilerCase();return;}
  if(!preservationOpen(s)||(i!==null&&(!citywideGrant(i)||reason(i))))return;
  s.proposal=i;s.alternative=null;by('dialog').close();render();
 }

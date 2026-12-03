@@ -49,7 +49,7 @@ function render(){
  renderBudgetDesk();
  by('plan').textContent=s.lost?'Voters replaced this council after year '+s.lost.y+'.':finished?'Your council term is complete.':i===null?'Compare the town-hall proposals, bring your own, or save this year’s funds.':policies[i].name+' · '+((citywideGrant(i)||i===4||i===15)?c.name:c.names[s.d])+(i===5?' · borrow $'+BOND.principal+'M at '+rateFor(s.rating):' · '+money(price(i)));
  const gap=finished?0:budgetGap();
- by('advance').textContent=finished?'Read term report':gap<0?'Balance next year’s budget first':i===null?'Save funds & end year →':i===5?'Issue bond & end year →':'Fund proposal & end year →';
+ by('advance').textContent=finished?'Read term report':caseRequired()?'Visit Rae’s building →':gap<0?'Balance next year’s budget first':i===null?'Save funds & end year →':i===5?'Issue bond & end year →':'Fund proposal & end year →';
  by('cards').innerHTML=availablePolicies().map(i=>{const p=policies[i];return '<button class="card" onclick="card('+i+')">'+art(i)+'<span class="tag">'+p.tag+(i===5?' · $'+BOND.principal+'M issue':' · '+money(price(i)))+'</span><h3>'+p.name+'</h3><p>'+p.summary+'</p></button>'}).join('');
  renderAtlas();window.paintScenes?.();window.drawCity?.(s.d,s.newHomes,{level:s.level,names:c.names,queue:s.queue});save();
 }
@@ -107,6 +107,7 @@ function card(i){
 }
 function graduation(){
  if(s.level!==1||!s.unlocked)return;
+ if(caseRequired()){boilerCase();return;}
  openModal(parade+'<div class="eyebrow">CITY 2 UNLOCKED</div><h2>Grandhaven elected you!</h2><p>You earned a housing goal in Bayfield. A bigger city now needs your housing council.</p><p><b>Five neighborhoods · $9M opening budget · Four new policies</b></p><p>Secure vacant land, buy occupied apartments, fund building operations, or pair homes with support services. Your Bayfield record travels with you. Grandhaven has its own budget.</p><button class="primary" id="enter">Take office in Grandhaven →</button>');
  by('enter').onclick=()=>{
   if(s.level!==1||!s.unlocked)return;
@@ -120,6 +121,7 @@ function campaign(){
  openModal(parade+'<div class="eyebrow">YOUR CAMPAIGN</div><h2>Bayfield graduate</h2>'+(b?'<p>You left Bayfield with '+b.stock+' affordable homes and '+b.need+' households needing help after '+(b.year-1)+' years.'+(Number.isFinite(b.debt)?' Bayfield’s taxpayers still owed $'+b.debt+'M in scheduled bond payments.':'')+'</p><details><summary>Bayfield council record</summary>'+b.history.map(entry).join('')+researchList(b.research)+'</details>':'')+'<p>Your new assignment is to finish Grandhaven’s ten-year term with any one housing goal met.</p>');
 }
 function yearEnd(){
+ if(caseRequired()){boilerCase();return;}
  if(s.year>city().years){report();return}
  if(budgetGap()<0){openBudget();return}
  const other=s.alternative,comparison=other?forecast(other[0],other[1]).immediate:null;
