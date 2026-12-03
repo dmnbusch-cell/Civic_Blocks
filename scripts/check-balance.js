@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const dist = path.join(__dirname, '..', 'dist');
 const ctx = { localStorage: { getItem: () => null, setItem: () => {} }, console };
 vm.createContext(ctx);
-vm.runInContext(['policies.js', 'preservation.js', 'budget.js', 'simulation.js', 'hearings.js'].map(f => fs.readFileSync(path.join(dist, f), 'utf8')).join('\n') + `
+vm.runInContext(['policies.js', 'preservation.js', 'grid.js', 'budget.js', 'simulation.js', 'hearings.js'].map(f => fs.readFileSync(path.join(dist, f), 'utf8')).join('\n') + `
 function step(v){return Math.round(v*100)/100}
 // Keep next year's budget fundable: raise taxes within legal limits, then cut services.
 function balance(){let k=0;while(budgetGap()<0&&k++<40){const c=city();

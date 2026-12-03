@@ -11,7 +11,7 @@ const cities={
 const sum=values=>values.reduce((total,value)=>total+value,0);
 function initial(level=1){
  const c=cities[level], blank=()=>c.names.map(()=>false);
- return {level,year:1,cash:c.cash,stock:c.stock,need:[...c.need],risk:[...c.risk],preservation:null,preservationIntroduced:false,boilerChoice:null,access:c.names.map(()=>null),repairProjects:c.names.map(()=>null),sites:blank(),land:blank(),landUsed:blank(),acquired:blank(),busThrough:c.names.map(()=>0),pilotGap:blank(),busPlan:c.names.map(()=>null),priorityLane:blank(),curbVote:c.names.map(()=>null),trafficKnown:blank(),newHomes:c.names.map(()=>0),searchCases:c.names.map(()=>[0,0,0]),rentNeed:c.names.map(()=>0),rentBills:c.names.map(()=>0),listings:[...c.vacancies],queue:[],contracts:[],services:false,levy:false,bonds:[],history:[],research:[],d:0,proposal:null,unlocked:level===2,
+ return {level,year:1,cash:c.cash,stock:c.stock,need:[...c.need],risk:[...c.risk],feeders:c.names.map(()=>({legacy:0,converted:0,retrofit:0,storageEnd:0,upgrades:[]})),dispatch:[0,0,0],dispatchDone:false,preservation:null,preservationIntroduced:false,boilerChoice:null,access:c.names.map(()=>null),repairProjects:c.names.map(()=>null),sites:blank(),land:blank(),landUsed:blank(),acquired:blank(),busThrough:c.names.map(()=>0),pilotGap:blank(),busPlan:c.names.map(()=>null),priorityLane:blank(),curbVote:c.names.map(()=>null),trafficKnown:blank(),newHomes:c.names.map(()=>0),searchCases:c.names.map(()=>[0,0,0]),rentNeed:c.names.map(()=>0),rentBills:c.names.map(()=>0),listings:[...c.vacancies],queue:[],contracts:[],services:false,levy:false,bonds:[],history:[],research:[],d:0,proposal:null,unlocked:level===2,
   taxRate:c.baseRate,adoptedRate:c.baseRate,serviceCut:0,rating:c.rating,upgradeWatch:0,approval:c.approval,approvalHistory:[],events:[],elections:[],lost:null,fundedBudget:null};
 }
 const key='civic-blocks-city-v1';
@@ -20,6 +20,7 @@ function loadCity(){
   const old=JSON.parse(localStorage.getItem(key)), c=cities[old?.level||1];
   if(c&&old?.need?.length===c.names.length&&Array.isArray(old.history)){
    const state={...initial(old.level||1),...old};
+   if(!old.feeders)state.feeders.forEach((g,d)=>g.legacy=state.newHomes[d]);
    if(!Array.isArray(old.bonds)&&old.bondIssued){
     const vote=old.history.find(h=>h.i===5||h.title==='Housing capital bond');
     const lastBudget=Math.min(old.year,c.years);
@@ -158,6 +159,8 @@ function availablePolicies(){
  if(repairHouseholds(s,s.d))base.push(23,24);
  base.push(...accessChoices(s,s.d));
  if(preservationOpen(s))base.push(28,29,30);
+ if(gridBottleneck(s))base.push(31,32,33);
+ if(preservedBatch(s).count)base.push(34);
  return base;
 }
 function reason(i){
@@ -175,7 +178,8 @@ function reason(i){
  if((i===23||i===24)&&!repairHouseholds(s,s.d))return 'No occupied repair project needs a tenant plan here.';
  if(i>=25&&i<=27&&!accessChoices(s,s.d).includes(i))return 'This access plan is unavailable here.';
  if(citywideGrant(i)&&!preservationOpen(s))return 'A two-year preservation vote is not available.';
- if(i<0||(i>=city().policies&&(i<10||i>30)))return 'Graduate to Grandhaven to unlock this policy.';
+ if(gridPolicy(i)&&gridReason(i))return gridReason(i);
+ if(i<0||(i>=city().policies&&(i<10||i>34)))return 'Graduate to Grandhaven to unlock this policy.';
  if(s.year>city().years)return 'Your council term is complete.';
  if(price(i)>s.cash)return 'The treasury cannot cover this proposal.';
  if(i===4&&s.levy)return 'The levy is already in effect.';
@@ -227,6 +231,7 @@ function advanceSimulation(){
    s.risk[d]-=homes;notes.push('Exterior repairs protected '+homes+' homes. Residents kept their kitchens and bathrooms.');
   }
   break}
+ case 31:case 32:case 33:case 34:applyGridVote(i,y,notes);break;
  case 28:case 29:case 30:
   s.preservation={i,rounds:0};notes.push('Council set aside '+money(cost)+' for two annual rounds of '+policies[i].name.toLowerCase()+'.');break;
  case 25:case 26:case 27:{
@@ -276,8 +281,23 @@ function advanceSimulation(){
  }
  for(const contract of s.contracts.filter(x=>x.end===y)){s.risk[contract.d]+=contract.n;notes.push('Operating support expired for '+contract.n+' homes in '+c.names[contract.d]+'. They returned to the inspection list.')}
  s.contracts=s.contracts.filter(x=>x.end>y);
- for(const q of s.queue.filter(q=>q.due===y)){s.stock+=q.n;s.newHomes[q.d]+=q.n;addEvent(s,'Ribbon cuttings for new homes',0.15*q.n*cityScale(s));notes.push(q.n+' homes opened in '+c.names[q.d]+'. '+help(q.d,q.help)+' households came off the urgent list.')}
+ const gridNotes=[];
+ for(const q of s.queue.filter(q=>q.due<=y)){
+  if(gridSurvey(s,y)[q.d].free<2*q.n){
+   q.due=y+1;q.wait=(q.wait||0)+12;
+   gridNotes.push(q.n+' completed homes in '+c.names[q.d]+' are waiting for power. Connection delay: '+q.wait+' months.');continue;
+  }
+  if(q.wait)gridNotes.push(q.n+' homes in '+c.names[q.d]+' connected after '+q.wait+' months of delay.');
+  s.stock+=q.n;s.newHomes[q.d]+=q.n;addEvent(s,'Ribbon cuttings for new homes',0.15*q.n*cityScale(s));notes.push(q.n+' homes opened in '+c.names[q.d]+'. '+help(q.d,q.help)+' households came off the urgent list.')}
  s.queue=s.queue.filter(q=>q.due>y);
+ for(const row of gridSurvey(s,y)){
+  const g=s.feeders[row.d];
+  if(!g.retrofit)continue;
+  if(row.free>=3*g.retrofit){
+   gridNotes.push(g.retrofit+' preserved homes in '+c.names[row.d]+' switched to electric heat.');g.converted+=g.retrofit;g.retrofit=0;
+  }else gridNotes.push(g.retrofit+' homes in '+c.names[row.d]+' keep their old heat while they wait for capacity.');
+ }
+ notes.push(...gridNotes);
  const trafficNews=[];
  for(let k=0;k<c.names.length;k++){
   const t=corridor(s,k,y);
@@ -349,6 +369,6 @@ function advanceSimulation(){
   grantReport.risk=s.risk.slice();
   notes.push(grantReport.protectedHomes+' homes repaired citywide; '+grantReport.retained+' households stayed or returned. '+grantReport.relocated+' relocated. '+sum(s.risk)+' homes remain at risk. '+money(grantReport.reserved)+' reserved for next year.');
  }
- const record={y,i,grantReport,accessNotes,rentEvent,rentDelta,trafficNews,approval:s.approval,rating:s.rating,election:s.elections.find(e=>e.y===y)||null,title:i===null?'Carry funds forward':policies[i].name,place:citywideGrant(i)||i===4||i===15||i===null?c.name:c.names[d],notes,needChange:housingNeed(s)-oldNeed,stockChange:s.stock-oldStock};
+ const record={y,i,gridNotes,grantReport,accessNotes,rentEvent,rentDelta,trafficNews,approval:s.approval,rating:s.rating,election:s.elections.find(e=>e.y===y)||null,title:i===null?'Carry funds forward':policies[i].name,place:gridPolicy(i)||citywideGrant(i)||i===4||i===15||i===null?c.name:c.names[d],notes,needChange:housingNeed(s)-oldNeed,stockChange:s.stock-oldStock};
  s.history.push(record);s.year=s.lost?c.years+1:s.year+1;s.proposal=null;return {record,graduated:!hadUnlock&&s.unlocked};
 }

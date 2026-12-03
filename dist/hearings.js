@@ -11,6 +11,7 @@ const agendas=[
 ];
 function hearingAgenda(){
  if(preservationOpen(s)&&!s.preservationIntroduced)return {preservation:true,title:'How should the city preserve affordable homes?',candidates:[[null,s.d]]};
+ if(gridBottleneck(s))return {grid:true,title:'Can the grid serve the housing pipeline?',candidates:[[null,s.d]]};
  const districtAccess=city().names.findIndex((_,d)=>accessChoices(s,d).length);
  if(districtAccess>=0){
   const d=districtAccess,choices=accessChoices(s,d).filter(i=>policies[i].cost<=s.cash);
@@ -110,6 +111,7 @@ function motionTitle(i,d){return i===null?'Carry funds forward':policies[i].name
 function hearing(){
  if(s.year>city().years)return;
  const agenda=hearingAgenda(),choices=agenda.candidates;
+ if(agenda.grid){gridHearing();return;}
  if(agenda.preservation){preservationHearing();return;}
  const forecasts=choices.map(([i,d])=>forecast(i,d,agenda.district??d));
  const row=(label,values)=>'<tr><th scope="row">'+label+'</th>'+values.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
