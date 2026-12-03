@@ -28,7 +28,9 @@ function renderAtlas(){
   const travel=corridor(s,d,Math.min(s.year,c.years)),curb=curbSurvey(s,d);
   const pin=pins.children[d];pin.setAttribute('aria-pressed',String(d===s.d));
   let badge='',facts=c.details[d]+' '+waiting+' households need housing help.';
-  if(layer==='housing'){
+  if(layer==='preservation'){
+   badge=s.risk[d]+' at risk';facts=lossSurvey(s)[d]+' projected closures at the next inspection. '+s.risk[d]+' homes are on the inspection list.';
+  }else if(layer==='housing'){
    badge=pipeline+' funded · '+opened+' open';
    facts=opened+' new homes have opened. '+(projects.length?projects.map(q=>q.n+' homes scheduled for year '+q.due).join(' · ')+'.':'No funded homes are awaiting completion.')+' '+s.risk[d]+' existing homes are on the inspection list.';
   }else if(layer==='travel'){
@@ -40,6 +42,7 @@ function renderAtlas(){
   pin.setAttribute('aria-label',name+(badge?', '+badge:''));
   return facts;
  });
+ by('buildingCase').hidden=s.d!==caseDistrict()||s.year>c.years;
  by('atlasName').textContent=c.names[s.d];by('atlasFacts').textContent=details[s.d];
  if(zoomed&&!model){
   const [x,y]=atlasPoints[s.level][s.d];port.scrollLeft=scene.offsetWidth*x/100-port.clientWidth/2;

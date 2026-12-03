@@ -47,7 +47,7 @@ function render(){
  const i=s.proposal;
  by('bondVote').innerHTML=!finished&&i===5?bondSummary(s.d):'';
  renderBudgetDesk();
- by('plan').textContent=s.lost?'Voters replaced this council after year '+s.lost.y+'.':finished?'Your council term is complete.':i===null?'Compare the town-hall proposals, bring your own, or save this year’s funds.':policies[i].name+' · '+((i===4||i===15)?c.name:c.names[s.d])+(i===5?' · borrow $'+BOND.principal+'M at '+rateFor(s.rating):' · '+money(price(i)));
+ by('plan').textContent=s.lost?'Voters replaced this council after year '+s.lost.y+'.':finished?'Your council term is complete.':i===null?'Compare the town-hall proposals, bring your own, or save this year’s funds.':policies[i].name+' · '+((citywideGrant(i)||i===4||i===15)?c.name:c.names[s.d])+(i===5?' · borrow $'+BOND.principal+'M at '+rateFor(s.rating):' · '+money(price(i)));
  const gap=finished?0:budgetGap();
  by('advance').textContent=finished?'Read term report':gap<0?'Balance next year’s budget first':i===null?'Save funds & end year →':i===5?'Issue bond & end year →':'Fund proposal & end year →';
  by('cards').innerHTML=availablePolicies().map(i=>{const p=policies[i];return '<button class="card" onclick="card('+i+')">'+art(i)+'<span class="tag">'+p.tag+(i===5?' · $'+BOND.principal+'M issue':' · '+money(price(i)))+'</span><h3>'+p.name+'</h3><p>'+p.summary+'</p></button>'}).join('');
@@ -89,6 +89,7 @@ function ledger(){
  openModal('<div class="eyebrow">CITY TREASURY</div><h2>Housing bond ledger</h2><p>City credit rating: '+ratingBadge(s.rating)+' · New bonds cost '+rateFor(s.rating)+'.</p>'+(issued?'<p>'+issued+' issue'+(issued===1?'':'s')+' · '+money(round3(sum(s.bonds.map(b=>b.principal))))+' borrowed · <b>'+money(outstanding(s,through))+' principal still owed</b>.</p><ul>'+list+'</ul>'+(last>=first?bondSchedule(s.bonds,first,last):'<p>All scheduled payments are complete.</p>'):'<p>The city has issued no housing bonds. Open the housing capital bond card to see what the first project would cost.</p>')+'<p><button class="link" onclick="openBudget()">Open the city budget ↗</button></p>');
 }
 function card(i){
+ if(citywideGrant(i)){preservationHearing();return;}
  const c=city(),p=policies[i],why=reason(i);
  let trade=p.trade;
  if(i===2&&s.level===2)trade='Each district has one candidate site. In '+c.names[s.d]+', '+(c.zoning[s.d]?'the plan is expected to yield '+c.zoning[s.d]+' affordable homes next year.':'the expected rents cannot cover construction. The council can rezone, but the builder will wait.');
@@ -101,7 +102,7 @@ function card(i){
  if(i>=12&&i<=14)trade+=" With current cases in "+c.names[s.d]+", this vote can help "+searchCapacity(i,s.d)+" families sign a lease.";
  if(i===2&&zoningMoves(s,s.d)&&c.zoning[s.d])trade+=' The site includes '+zoningMoves(s,s.d)+' occupied affordable homes. Their households would join the urgent list immediately.';
  if(i===1&&s.land[s.d])trade='Your secured site brings the city cost down to $2M. In two years it delivers 42 homes, with 30 available to households on the urgent list.';
- openModal(art(i)+'<div class="eyebrow">'+p.tag+'</div><h2>'+p.name+'</h2><b>'+(i===5?'$'+BOND.principal+'M borrowed at '+rateFor(s.rating):money(price(i))+' upfront')+' · '+p.timing+'</b><p>'+p.desc+'</p><h3>What could happen?</h3><p>'+trade+'</p>'+(i===5&&s.year<=c.years?bondPreview():'')+'<p><a target="_blank" rel="noopener" href="'+p.url+'">Read the real policy ↗</a></p><button class="primary" id="choose" '+(why?'disabled':'')+'>'+(why||'Propose for '+((i===4||i===15)?c.name:c.names[s.d]))+'</button>');
+ openModal(art(i)+'<div class="eyebrow">'+p.tag+'</div><h2>'+p.name+'</h2><b>'+(i===5?'$'+BOND.principal+'M borrowed at '+rateFor(s.rating):money(price(i))+' upfront')+' · '+p.timing+'</b><p>'+p.desc+'</p><h3>What could happen?</h3><p>'+trade+'</p>'+(i===5&&s.year<=c.years?bondPreview():'')+'<p><a target="_blank" rel="noopener" href="'+p.url+'">Read the real policy ↗</a></p><button class="primary" id="choose" '+(why?'disabled':'')+'>'+(why||'Propose for '+((citywideGrant(i)||i===4||i===15)?c.name:c.names[s.d]))+'</button>');
  by('choose').onclick=()=>{s.proposal=i;s.alternative=null;by('dialog').close();render()};
 }
 function graduation(){

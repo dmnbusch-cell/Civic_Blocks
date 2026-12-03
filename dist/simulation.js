@@ -11,7 +11,7 @@ const cities={
 const sum=values=>values.reduce((total,value)=>total+value,0);
 function initial(level=1){
  const c=cities[level], blank=()=>c.names.map(()=>false);
- return {level,year:1,cash:c.cash,stock:c.stock,need:[...c.need],risk:[...c.risk],heating:c.names.map(()=>null),access:c.names.map(()=>null),repairProjects:c.names.map(()=>null),sites:blank(),land:blank(),landUsed:blank(),acquired:blank(),busThrough:c.names.map(()=>0),pilotGap:blank(),busPlan:c.names.map(()=>null),priorityLane:blank(),curbVote:c.names.map(()=>null),trafficKnown:blank(),newHomes:c.names.map(()=>0),searchCases:c.names.map(()=>[0,0,0]),rentNeed:c.names.map(()=>0),rentBills:c.names.map(()=>0),listings:[...c.vacancies],queue:[],contracts:[],services:false,levy:false,bonds:[],history:[],research:[],d:0,proposal:null,unlocked:level===2,
+ return {level,year:1,cash:c.cash,stock:c.stock,need:[...c.need],risk:[...c.risk],preservation:null,preservationIntroduced:false,boilerChoice:null,access:c.names.map(()=>null),repairProjects:c.names.map(()=>null),sites:blank(),land:blank(),landUsed:blank(),acquired:blank(),busThrough:c.names.map(()=>0),pilotGap:blank(),busPlan:c.names.map(()=>null),priorityLane:blank(),curbVote:c.names.map(()=>null),trafficKnown:blank(),newHomes:c.names.map(()=>0),searchCases:c.names.map(()=>[0,0,0]),rentNeed:c.names.map(()=>0),rentBills:c.names.map(()=>0),listings:[...c.vacancies],queue:[],contracts:[],services:false,levy:false,bonds:[],history:[],research:[],d:0,proposal:null,unlocked:level===2,
   taxRate:c.baseRate,adoptedRate:c.baseRate,serviceCut:0,rating:c.rating,upgradeWatch:0,approval:c.approval,approvalHistory:[],events:[],elections:[],lost:null,fundedBudget:null};
 }
 const key='civic-blocks-city-v1';
@@ -147,19 +147,6 @@ function accessChoices(state,d){
 function accessLines(a){
  return a.people.map(p=>p.name+' · '+p.home+'. '+p.choice+'. '+(p.name==='Mira'?(a.due?'Temporarily away from her sister. ':'Her sister lives across the hall. '):(p.home.startsWith('Nearby')?'Near the shops, away from former neighbors. ':'In his original neighborhood. '))+p.days+' days waiting for permanent access. '+(p.done?'Case resolved.':'Case open.'));
 }
-// Fictional design-day survey: eight hours at each of three heating loads.
-function winterReading(job,year){
- const weatherized=job.insulatedFrom!=null && year>=job.insulatedFrom;
- const network=job.plan===30 && year>job.voteYear;
- const electric=job.plan===29;
- const output=electric?100:network?105:(weatherized && year>=job.insulatedFrom+2?55:job.output);
- const loads=[60,80,100].map(load=>weatherized?load*0.7:load);
- const comfort=8*loads.filter(load=>output>=load).length;
- const peak=electric?(weatherized?25:36):network?2:0;
- const bill=electric?(weatherized?78:95):55;
- return {comfort,peak,bill,gridGap:Math.max(0,peak-25),billGap:Math.max(0,bill-80)};
-}
-function heatingPending(state,d){const job=state.heating[d];return !!job&&(job.plan===null||(job.plan===28&&winterReading(job,state.year).comfort<24&&state.year>=job.insulatedFrom));}
 function availablePolicies(){
  const base=Array.from({length:city().policies},(_,i)=>i);
  if(s.trafficKnown[s.d]){if(!pilotPending(s,s.d)&&s.busPlan[s.d]===null)base.push(10);base.push(11)}
@@ -170,7 +157,7 @@ function availablePolicies(){
  if(curbSurvey(s,s.d).pending)base.push(17,18,19);
  if(repairHouseholds(s,s.d))base.push(23,24);
  base.push(...accessChoices(s,s.d));
- if(heatingPending(s,s.d)){if(!s.heating[s.d].insulatedFrom)base.push(28);base.push(29,30)}
+ if(preservationOpen(s))base.push(28,29,30);
  return base;
 }
 function reason(i){
@@ -187,8 +174,7 @@ function reason(i){
  if(i===3 && s.repairProjects[s.d])return 'Finish the current repair project first.';
  if((i===23||i===24)&&!repairHouseholds(s,s.d))return 'No occupied repair project needs a tenant plan here.';
  if(i>=25&&i<=27&&!accessChoices(s,s.d).includes(i))return 'This access plan is unavailable here.';
- if(i===28&&s.heating[s.d]?.insulatedFrom)return 'The insulation is already installed.';
- if(i>=28&&i<=30&&!heatingPending(s,s.d))return 'There is no open heating inspection here.';
+ if(citywideGrant(i)&&!preservationOpen(s))return 'A two-year preservation vote is not available.';
  if(i<0||(i>=city().policies&&(i<10||i>30)))return 'Graduate to Grandhaven to unlock this policy.';
  if(s.year>city().years)return 'Your council term is complete.';
  if(price(i)>s.cash)return 'The treasury cannot cover this proposal.';
@@ -204,6 +190,7 @@ function reason(i){
 function advanceSimulation(){
  const c=city(),i=s.proposal,d=s.d,y=s.year;
  if(y>c.years||(i!==null&&reason(i)))return null;
+ if(preservationOpen(s))s.preservationIntroduced=true;
  const start=s.cash,oldNeed=housingNeed(s),oldStock=s.stock,hadUnlock=s.unlocked,notes=[];
  const cost=i===null?0:price(i);s.cash=Number((s.cash-cost).toFixed(6));
  const help=(k,n)=>{const amount=Math.min(s.need[k],n);s.need[k]-=amount;
@@ -240,9 +227,8 @@ function advanceSimulation(){
    s.risk[d]-=homes;notes.push('Exterior repairs protected '+homes+' homes. Residents kept their kitchens and bathrooms.');
   }
   break}
- case 28:case 29:case 30:{
-  const job=s.heating[d];job.plan=i;job.voteYear=y;if(i===28)job.insulatedFrom=y+1;
-  notes.push(policies[i].name+' approved in '+c.names[d]+'. '+policies[i].timing+'.');break}
+ case 28:case 29:case 30:
+  s.preservation={i,rounds:0};notes.push('Council set aside '+money(cost)+' for two annual rounds of '+policies[i].name.toLowerCase()+'.');break;
  case 25:case 26:case 27:{
   const a=s.access[d];a.votes.push(i);
   if(i===25)a.due=y+1;
@@ -308,6 +294,8 @@ function advanceSimulation(){
   trafficNews.push(c.names[d]+' curb survey: '+curbReport(s,d)+(curbSurvey(s,d).pending?' A curb hearing is open.':''));
  }
  notes.push(...trafficNews);
+ const grantReport=s.preservation?allocateGrant(s):null;
+ if(grantReport&&s.preservation.rounds===2)s.preservation=null;
  if(y%2===0){const thin=(s.fundedBudget?.cut||0)>=0.1?1:0;const lost=s.risk.map((n,k)=>Math.min(n,c.loss[k]+thin));lost.forEach((n,k)=>{s.risk[k]-=n;s.stock-=n;s.need[k]+=n});if(sum(lost)){notes.push('Inspections closed '+sum(lost)+' homes. Their tenants joined the urgent list.'+(thin?' Service cuts left fewer code inspectors to catch problems early, so more buildings failed.':''));addEvent(s,'Building closures',-0.4*sum(lost)*cityScale(s))}}
  for(let k=0;k<c.names.length;k++){
   const project=s.repairProjects[k];
@@ -320,23 +308,10 @@ function advanceSimulation(){
      people:['Mira','Leo'].slice(0,project.homes).map(name=>({name,home:'Third floor with stairs only',choice:'Awaiting an offer',days:0,done:false}))};
     notes.push('The liaison found residents without step-free access. An access hearing is open.');
    }else if(s.level===2&&k===2)notes.push('The liaison checked the entrance and lift. Residents have a step-free route.');
-   const output=s.level===2?72:105;
-   if(!s.heating[k] && output<100){
-    s.heating[k]={output,plan:null,voteYear:null};
-    notes.push('Winter inspection: the boiler delivers '+output+' kW of heat against a 100 kW peak need. A heating hearing opens.');
-   }else if(output>=100)notes.push('Winter inspection: '+output+' kW available covers the 100 kW peak need.');
    notes.push('Phased repairs finished in '+c.names[k]+'. All '+project.homes+' households remained in their original homes.');
    s.repairProjects[k]=null;
   }
  }
- const heatNotes=[],heatHours=[];
- for(const [district,job] of s.heating.entries()){
-  if(!job)continue;
-  const w=winterReading(job,y);
-  heatHours.push({district:c.names[district],warm:w.comfort});
-  heatNotes.push(c.names[district]+' winter survey: the coldest apartment stays warm for '+w.comfort+' of 24 design-day hours. Extra peak electricity: '+w.peak+' kW. Resident winter electric bill: $'+w.bill+' per month.'+(w.gridGap?' Feeder review: demand exceeds spare capacity by '+w.gridGap+' kW.':'')+(w.billGap?' Energy affordability review: the household is $'+w.billGap+' over its monthly utility budget.':''));
- }
- notes.push(...heatNotes);
  const accessNotes=[];
  for(const a of s.access.filter(Boolean)){
   if(a.due===y){
@@ -370,6 +345,10 @@ function advanceSimulation(){
  notes.push(...settled.notes);
  if(y>=c.years&&!s.lost)notes.push('The term closes with '+money(s.cash)+' in the housing fund. The next council inherits '+money(debtService(y+1,s.bonds))+' of debt service in year '+(y+1)+' and '+money(outstanding(s,y))+' of bond principal.');
  if(s.level===1&&!s.lost&&goals(s,y).some(g=>g.met))s.unlocked=true;
- const record={y,i,heatHours,heatNotes,accessNotes,rentEvent,rentDelta,trafficNews,approval:s.approval,rating:s.rating,election:s.elections.find(e=>e.y===y)||null,title:i===null?'Carry funds forward':policies[i].name,place:i===4||i===15||i===null?c.name:c.names[d],notes,needChange:housingNeed(s)-oldNeed,stockChange:s.stock-oldStock};
+ if(grantReport){
+  grantReport.risk=s.risk.slice();
+  notes.push(grantReport.protectedHomes+' homes repaired citywide; '+grantReport.retained+' households stayed or returned. '+grantReport.relocated+' relocated. '+sum(s.risk)+' homes remain at risk. '+money(grantReport.reserved)+' reserved for next year.');
+ }
+ const record={y,i,grantReport,accessNotes,rentEvent,rentDelta,trafficNews,approval:s.approval,rating:s.rating,election:s.elections.find(e=>e.y===y)||null,title:i===null?'Carry funds forward':policies[i].name,place:citywideGrant(i)||i===4||i===15||i===null?c.name:c.names[d],notes,needChange:housingNeed(s)-oldNeed,stockChange:s.stock-oldStock};
  s.history.push(record);s.year=s.lost?c.years+1:s.year+1;s.proposal=null;return {record,graduated:!hadUnlock&&s.unlocked};
 }
