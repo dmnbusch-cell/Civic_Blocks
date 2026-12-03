@@ -26,3 +26,15 @@ Each year the council adopts next year's budget alongside its policy vote.
 All figures are fictional teaching assumptions.
 
 The cities and numerical outcomes are fictional teaching scenarios. Policy references are linked within the game.
+
+## Campaign design
+
+Each campaign level gives the council a citywide policy or budget decision. A district, building, or household can reveal how that decision affects people. Players can investigate those cases on the map, hear residents, and try an optional mini-game before returning to the same council turn.
+
+- **Trigger the hearing with city evidence.** Define the condition that opens it and the condition that lets the city bypass it. For example, new residents can push trips above corridor capacity after move-in. Funding a development alone does not create those trips.
+- **Give the council a scarce choice.** Competing strategies draw on limited money, staff, time, or borrowing capacity. Show who benefits, who pays, when effects arrive, and what else the city gives up.
+- **Keep cases local.** A case decision changes the affected households or building. Extending an approach across the city takes an explicit program vote with a budget and implementation capacity. Investigations and case decisions fit within the current turn.
+- **Connect testimony to scale.** Pair a resident's account with district or city data showing how many other households face the problem. At year-end show aggregate results, their distribution, and future commitments.
+- **Allow different paths to graduation.** City progression rewards meeting housing goals through different strategies. Mini-games are optional.
+
+For future development, treat curb allocation, occupied repairs, elevator access, and boiler replacement as map cases. The next milestone is citywide preservation: compare projected losses across districts, choose a multiyear strategy, and report homes preserved, homes still at risk, residents able to remain or return, and future dollars committed. Rework the boiler scenario in PR #8 as a case within this structure before merging it.
