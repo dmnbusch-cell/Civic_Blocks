@@ -11,7 +11,7 @@ const cities={
 const sum=values=>values.reduce((total,value)=>total+value,0);
 function initial(level=1){
  const c=cities[level], blank=()=>c.names.map(()=>false);
- return {level,year:1,cash:c.cash,stock:c.stock,need:[...c.need],risk:[...c.risk],repairProjects:c.names.map(()=>null),sites:blank(),land:blank(),landUsed:blank(),acquired:blank(),busThrough:c.names.map(()=>0),pilotGap:blank(),busPlan:c.names.map(()=>null),priorityLane:blank(),curbVote:c.names.map(()=>null),trafficKnown:blank(),newHomes:c.names.map(()=>0),searchCases:c.names.map(()=>[0,0,0]),rentNeed:c.names.map(()=>0),rentBills:c.names.map(()=>0),listings:[...c.vacancies],queue:[],contracts:[],services:false,levy:false,bonds:[],history:[],research:[],d:0,proposal:null,unlocked:level===2,
+ return {level,year:1,cash:c.cash,stock:c.stock,need:[...c.need],risk:[...c.risk],access:c.names.map(()=>null),repairProjects:c.names.map(()=>null),sites:blank(),land:blank(),landUsed:blank(),acquired:blank(),busThrough:c.names.map(()=>0),pilotGap:blank(),busPlan:c.names.map(()=>null),priorityLane:blank(),curbVote:c.names.map(()=>null),trafficKnown:blank(),newHomes:c.names.map(()=>0),searchCases:c.names.map(()=>[0,0,0]),rentNeed:c.names.map(()=>0),rentBills:c.names.map(()=>0),listings:[...c.vacancies],queue:[],contracts:[],services:false,levy:false,bonds:[],history:[],research:[],d:0,proposal:null,unlocked:level===2,
   taxRate:c.baseRate,adoptedRate:c.baseRate,serviceCut:0,rating:c.rating,upgradeWatch:0,approval:c.approval,approvalHistory:[],events:[],elections:[],lost:null,fundedBudget:null};
 }
 const key='civic-blocks-city-v1';
@@ -139,6 +139,14 @@ function repairHouseholds(state,d){
  const project=state.repairProjects[d];
  return project?.stage==='hearing'?Math.min(state.risk[d],project.homes):0;
 }
+function accessChoices(state,d){
+ const a=state.access[d];
+ if(!a||a.due||a.open||a.people.every(p=>p.done))return [];
+ return [25,26,27].filter(i=>!a.votes.includes(i)&&(i!==27||a.people.some(p=>p.name==='Leo'&&!p.done)));
+}
+function accessLines(a){
+ return a.people.map(p=>p.name+' · '+p.home+'. '+p.choice+'. '+(p.name==='Mira'?(a.due?'Temporarily away from her sister. ':'Her sister lives across the hall. '):(p.home.startsWith('Nearby')?'Near the shops, away from former neighbors. ':'In his original neighborhood. '))+p.days+' days waiting for permanent access. '+(p.done?'Case resolved.':'Case open.'));
+}
 function availablePolicies(){
  const base=Array.from({length:city().policies},(_,i)=>i);
  if(s.trafficKnown[s.d]){if(!pilotPending(s,s.d)&&s.busPlan[s.d]===null)base.push(10);base.push(11)}
@@ -148,6 +156,7 @@ function availablePolicies(){
  if(rentQuote(s.d).cases)base.push(16);
  if(curbSurvey(s,s.d).pending)base.push(17,18,19);
  if(repairHouseholds(s,s.d))base.push(23,24);
+ base.push(...accessChoices(s,s.d));
  return base;
 }
 function reason(i){
@@ -163,7 +172,8 @@ function reason(i){
  if(i>=17&&i<=19&&!curbSurvey(s,s.d).pending)return "This block has no pending curb decision.";
  if(i===3 && s.repairProjects[s.d])return 'Finish the current repair project first.';
  if((i===23||i===24)&&!repairHouseholds(s,s.d))return 'No occupied repair project needs a tenant plan here.';
- if(i<0||(i>=city().policies&&(i<10||i>24)))return 'Graduate to Grandhaven to unlock this policy.';
+ if(i>=25&&i<=27&&!accessChoices(s,s.d).includes(i))return 'This access plan is unavailable here.';
+ if(i<0||(i>=city().policies&&(i<10||i>27)))return 'Graduate to Grandhaven to unlock this policy.';
  if(s.year>city().years)return 'Your council term is complete.';
  if(price(i)>s.cash)return 'The treasury cannot cover this proposal.';
  if(i===4&&s.levy)return 'The levy is already in effect.';
@@ -213,6 +223,20 @@ function advanceSimulation(){
   }else{
    s.risk[d]-=homes;notes.push('Exterior repairs protected '+homes+' homes. Residents kept their kitchens and bathrooms.');
   }
+  break}
+ case 25:case 26:case 27:{
+  const a=s.access[d];a.votes.push(i);
+  if(i===25)a.due=y+1;
+  let moved=0;
+  for(const p of a.people.filter(p=>!p.done)){
+   if(i===25){
+    p.home='Nearby accessible apartment during construction';p.choice='Accepted temporary housing with a guaranteed return';p.days+=365;
+   }else if(p.name==='Leo'){
+    p.home=i===26?'Ground floor of original building':'Nearby accessible building at protected rent';
+    p.choice='Accepted the transfer';p.days+=i===26?90:30;p.done=true;moved++;
+   }else p.choice='Declined a permanent move to stay across from her sister';
+  }
+  notes.push(i===25?'Accessible interim accommodation is included. The lift opens in year '+a.due+'.':i===26?'Two existing ground-floor units became accessible. '+(2-moved)+' remain available to other households.':moved+' household accepted a nearby home with protected rent.');
   break}
  case 23:case 24:{
   const homes=repairHouseholds(s,d);
@@ -272,10 +296,32 @@ function advanceSimulation(){
    project.homes=repairHouseholds(s,k);
    if(!project.homes){s.repairProjects[k]=null;notes.push('No occupied homes remain in the scheduled repair group in '+c.names[k]+'.');}
   }else if(project?.due===y){
+   if(s.level===1&&k===2&&!s.access[k]){
+    s.access[k]={year:y,homes:project.homes,votes:[],reserve:8000,due:0,open:false,
+     people:['Mira','Leo'].slice(0,project.homes).map(name=>({name,home:'Third floor with stairs only',choice:'Awaiting an offer',days:0,done:false}))};
+    notes.push('The liaison found residents without step-free access. An access hearing is open.');
+   }else if(s.level===2&&k===2)notes.push('The liaison checked the entrance and lift. Residents have a step-free route.');
    notes.push('Phased repairs finished in '+c.names[k]+'. All '+project.homes+' households remained in their original homes.');
    s.repairProjects[k]=null;
   }
  }
+ const accessNotes=[];
+ for(const a of s.access.filter(Boolean)){
+  if(a.due===y){
+   a.open=true;a.due=0;
+   for(const p of a.people.filter(p=>!p.done)){
+    p.home='Original third-floor apartment with elevator access';p.choice='Returned as agreed';p.done=true;
+   }
+  }
+  if(a.open){
+   const income=a.homes*3500,draw=Math.min(a.reserve,Math.max(0,40000-income));
+   a.reserve-=draw;a.gap=Math.max(0,40000-income-draw);
+   accessNotes.push('Owner maintenance: $40,000 due; $'+income.toLocaleString()+' available from rent after expenses; $'+draw.toLocaleString()+' drawn from reserves.'+(a.gap?' Level 13 operating gap: $'+a.gap.toLocaleString()+' unfunded.':' The contract is funded.'));
+  }
+  if(a.year<y&&!a.due)for(const p of a.people.filter(p=>!p.done))p.days+=365;
+  accessNotes.push(...accessLines(a));
+ }
+ notes.push(...accessNotes);
  s.listings=s.listings.map((n,k)=>Math.min(c.vacancies[k],n+Math.ceil(c.vacancies[k]/3)));
  s.need=s.need.map(n=>n+1);notes.push('One more household in each of the '+c.names.length+' districts needed help.');
  const rentTax=taxCollected(),priorRent=sum(s.rentNeed);
@@ -292,6 +338,6 @@ function advanceSimulation(){
  notes.push(...settled.notes);
  if(y>=c.years&&!s.lost)notes.push('The term closes with '+money(s.cash)+' in the housing fund. The next council inherits '+money(debtService(y+1,s.bonds))+' of debt service in year '+(y+1)+' and '+money(outstanding(s,y))+' of bond principal.');
  if(s.level===1&&!s.lost&&goals(s,y).some(g=>g.met))s.unlocked=true;
- const record={y,i,rentEvent,rentDelta,trafficNews,approval:s.approval,rating:s.rating,election:s.elections.find(e=>e.y===y)||null,title:i===null?'Carry funds forward':policies[i].name,place:i===4||i===15||i===null?c.name:c.names[d],notes,needChange:housingNeed(s)-oldNeed,stockChange:s.stock-oldStock};
+ const record={y,i,accessNotes,rentEvent,rentDelta,trafficNews,approval:s.approval,rating:s.rating,election:s.elections.find(e=>e.y===y)||null,title:i===null?'Carry funds forward':policies[i].name,place:i===4||i===15||i===null?c.name:c.names[d],notes,needChange:housingNeed(s)-oldNeed,stockChange:s.stock-oldStock};
  s.history.push(record);s.year=s.lost?c.years+1:s.year+1;s.proposal=null;return {record,graduated:!hadUnlock&&s.unlocked};
 }
