@@ -20,7 +20,8 @@ function renderLivingCity(state){
   add('rect',{width:1000,height:400,fill:'#cbd8b8'});add('path',{d:'M0 340 Q200 290 400 350 T1000 325 V400 H0Z',fill:'#83b4ba'});
   const road='M0 270 H1000';
   [road,...layout.map(([x,y])=>'M'+x+' '+y+' V270')].forEach(d=>{add('path',{d,stroke:'#e9e1cc','stroke-width':36,fill:'none'});add('path',{d,stroke:'#818782','stroke-width':25,fill:'none'});add('path',{d,stroke:'#eee6cf','stroke-width':1.5,'stroke-dasharray':'8 10',fill:'none'})});
-  const sprite=(name,x,y,w,h,parent=svg)=>add('image',{href:'art/pilot/'+name+'.webp',x,y,width:w,height:h,preserveAspectRatio:'xMidYMax meet'},parent);
+  const expanded=(name,x,y,w,h,parent=svg)=>add('image',{href:'art/expansion/'+name+'.webp',x,y,width:w,height:h,preserveAspectRatio:'xMidYMax meet'},parent);
+ const sprite=(name,x,y,w,h,parent=svg)=>add('image',{href:'art/pilot/'+name+'.webp',x,y,width:w,height:h,preserveAspectRatio:'xMidYMax meet'},parent);
   layout.forEach(([x,y],d)=>{
    const m=livingDistrictMetrics(state,d),g=add('g',{'data-district':d});
    add('rect',{x:x-70,y:y-70,width:140,height:100,rx:12,fill:'#e6dfc6',stroke:'#b2b79a'},g);
@@ -31,7 +32,8 @@ function renderLivingCity(state){
    if(m.opened>0){const b=sprite(m.opened>=30?'tower':m.opened>=12?'apartments':'rowhouses',x-30,y-105,65,100,g);if(old&&m.opened>old.opened&&root.dataset.paused!=='true'&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)add('animate',{attributeName:'opacity',values:'0;1',dur:'1.5s',fill:'freeze'},b)}
    if(m.funded){
     const site=add('g',{},g);add('rect',{x:x+34,y:y-18,width:42,height:17,fill:'#b69b70',stroke:'#8e7659'},site);
-    const crane=sprite('crane',x+35,y-100,50,80,site);
+    const stage=m.due>state.year+1?0:m.due>state.year?1:2;
+    expanded('housing-construction-'+stage,x+25,y-100,76,86,site);
     const hook=add('line',{x1:x+65,y1:y-60,x2:x+65,y2:y-42,stroke:'#635e50','stroke-width':1.5},site);add('animate',{attributeName:'y2',values:(y-42)+';'+(y-25)+';'+(y-42),dur:'3s',repeatCount:'indefinite'},hook);
     const due=add('text',{x:x+55,y:y+9,'text-anchor':'middle','font-size':9,fill:'#263e35'},site);due.textContent='Due Y'+m.due;
    }
@@ -51,7 +53,8 @@ function renderLivingCity(state){
   add('rect',{x:0,y:400,width:1000,height:120,fill:'#eae4d2'},infrastructureBand);
   infrastructure.forEach((m,i)=>{const x=12+i*330,y=408,g=add('g',{'data-infrastructure':m.id,'data-status':m.pending?'building':m.gap?'strained':'within'},infrastructureBand);
    add('rect',{x,y,width:316,height:104,rx:10,fill:m.gap?'#f2d7ba':'#edf0df',stroke:m.gap?'#a56b37':'#83977e'},g);
-   drawInfrastructureSymbol(add,g,m.id,x+12,y+18,m.gap>0);
+   const facilityStage=m.pending?2:m.completed?3:0;
+   expanded(m.id+'-expansion-'+facilityStage,x+3,y+5,80,90,g);
    const label=add('text',{x:x+85,y:y+22,'font-size':14,'font-weight':'bold',fill:'#263e35'},g);label.textContent=m.name;
    const status=add('text',{x:x+85,y:y+43,'font-size':12,fill:m.gap?'#853f22':'#263e35'},g);status.textContent=m.gap?m.gap+' above capacity':'Within capacity';
    const detail=add('text',{x:x+85,y:y+61,'font-size':11,fill:'#263e35'},g);detail.textContent=m.demand+' demand / '+m.capacity+' capacity';
@@ -61,6 +64,7 @@ function renderLivingCity(state){
   });
   const infraControls=document.createElement('div');infraControls.className='living-infrastructure-controls';root.append(infraControls);
   infrastructure.forEach(m=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.dataset.infrastructure=m.id;b.textContent=m.name+' · '+(m.gap?m.gap+' above capacity':'within capacity')+(m.pending?' · due Y'+m.due:'');b.onclick=()=>openLivingInfrastructure(m.id);infraControls.append(b)});
+  const panorama=document.createElement('img');panorama.className='living-panorama';panorama.src='art/expansion/'+(state.level===1?'bayfield':'grandhaven')+'-panorama.webp';panorama.alt=c.name+' illustrated city panorama';root.prepend(panorama);
   const controls=document.createElement('div');controls.className='living-select';root.append(controls);
   c.names.forEach((name,d)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=name;b.onclick=()=>selectDistrict(d);controls.append(b)});
   const motion=document.createElement('button');motion.type='button';motion.className='secondary living-motion';motion.onclick=()=>{root.dataset.paused=root.dataset.paused==='true'?'false':'true';syncLivingMotion(root)};root.append(motion);
@@ -90,7 +94,7 @@ function neighborhoodVoices(state,d){
 function openLivingNeighborhood(d){
  if(!Number.isInteger(d)||d<0||d>=city().names.length)return;
  const m=livingDistrictMetrics(s,d),voices=neighborhoodVoices(s,d);
- openModal('<section class="living-walk"><div class="eyebrow">NEIGHBORHOOD WALK · YEAR '+s.year+'</div><h2>'+city().names[d]+'</h2><div class="traffic-stage"><img class="traffic-backdrop" src="art/pilot/street-scene.webp" alt="Illustrated street, representing this neighborhood"></div><p>Talk with four fictional local stakeholders. Their observations reflect the current district data, not a separate policy decision.</p><div class="living-voices">'+voices.map((v,i)=>'<button class="secondary" type="button" onclick="showLivingVoice('+d+','+i+')"><img src="art/pilot/'+v.sprite+'.webp" alt=""><span>'+v.role+'</span></button>').join('')+'</div><div id="livingVoice" class="heat-readout" aria-live="polite"><p>Select a stakeholder to hear their perspective.</p></div><p>Citywide context: '+sum(s.newHomes)+' new homes opened; '+sum(s.risk)+' homes remain on inspection lists.</p><button class="primary" onclick="by(\'dialog\').close()">Return to city →</button></section>');
+ openModal('<section class="living-walk"><div class="eyebrow">NEIGHBORHOOD WALK · YEAR '+s.year+'</div><h2>'+city().names[d]+'</h2><div class="traffic-stage"><img class="traffic-backdrop" src="art/expansion/'+(s.level===1?'neighborhood-night':'neighborhood-day')+'.webp" alt="Illustrated street, representing this neighborhood"></div><p>Talk with four fictional local stakeholders. Their observations reflect the current district data, not a separate policy decision.</p><div class="living-voices">'+voices.map((v,i)=>'<button class="secondary" type="button" onclick="showLivingVoice('+d+','+i+')"><img src="art/expansion/resident-portraits-'+i+'.webp" alt=""><span>'+v.role+'</span></button>').join('')+'</div><div id="livingVoice" class="heat-readout" aria-live="polite"><p>Select a stakeholder to hear their perspective.</p></div><p>Citywide context: '+sum(s.newHomes)+' new homes opened; '+sum(s.risk)+' homes remain on inspection lists.</p><button class="primary" onclick="by(\'dialog\').close()">Return to city →</button></section>');
 }
 function showLivingVoice(d,i){
  const v=neighborhoodVoices(s,d)[i],root=document.getElementById('livingVoice');
@@ -128,5 +132,5 @@ function drawInfrastructureSymbol(add,g,id,x,y,strained){
 function openLivingInfrastructure(id){
  const m=livingInfrastructureMetrics(s).find(r=>r.id===id);if(!m)return;
  const projects=(s.infrastructureProjects||[]).filter(p=>infrastructurePlans[p.i].id===id);
- openModal('<section class="living-infrastructure-detail"><div class="eyebrow">CITYWIDE INFRASTRUCTURE</div><h2>'+m.name+'</h2><p>This system serves the city as a whole. Its location on the schematic map is illustrative.</p><div class="repair-visual"><img src="art/pilot/'+(m.pending?'crane':'maintained')+'.webp" alt="Illustrative '+(m.pending?'construction':'municipal facility')+'"></div><p>Demand: '+m.demand+' · available capacity: '+m.capacity+' '+m.unit+'.</p><p><b>'+(m.gap?m.gap+' above capacity':'Within capacity')+'</b> · approval impact '+(m.gap?-Math.min(6,6*m.gap/Math.max(1,m.capacity)).toFixed(1):0)+' points.</p><h3>Capital projects</h3>'+(projects.length?'<ul>'+projects.map(p=>'<li>'+infrastructurePlans[p.i].name+' · +'+infrastructurePlans[p.i].capacity+' capacity · '+(p.due<=Math.min(s.year,city().years)?'Operational since Y':'Scheduled Y')+p.due+'</li>').join('')+'</ul>':'<p>No expansions funded.</p>')+'<button class="secondary" onclick="openPlanning()">Review multi-year capital plan</button><button class="primary" onclick="by(\'dialog\').close()">Return to city →</button></section>');
+ openModal('<section class="living-infrastructure-detail"><div class="eyebrow">CITYWIDE INFRASTRUCTURE</div><h2>'+m.name+'</h2><p>This system serves the city as a whole. Its location on the schematic map is illustrative.</p><div class="repair-visual"><img src="art/expansion/'+m.id+'-expansion-'+(m.pending?2:m.completed?3:0)+'.webp" alt="Illustrative '+(m.pending?'construction':'municipal facility')+'"></div><p>Demand: '+m.demand+' · available capacity: '+m.capacity+' '+m.unit+'.</p><p><b>'+(m.gap?m.gap+' above capacity':'Within capacity')+'</b> · approval impact '+(m.gap?-Math.min(6,6*m.gap/Math.max(1,m.capacity)).toFixed(1):0)+' points.</p><h3>Capital projects</h3>'+(projects.length?'<ul>'+projects.map(p=>'<li>'+infrastructurePlans[p.i].name+' · +'+infrastructurePlans[p.i].capacity+' capacity · '+(p.due<=Math.min(s.year,city().years)?'Operational since Y':'Scheduled Y')+p.due+'</li>').join('')+'</ul>':'<p>No expansions funded.</p>')+'<button class="secondary" onclick="openPlanning()">Review multi-year capital plan</button><button class="primary" onclick="by(\'dialog\').close()">Return to city →</button></section>');
 }
