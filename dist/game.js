@@ -132,7 +132,9 @@ function yearEnd(){
  if(infrastructureVisit())return;
  const other=s.alternative,comparison=other?forecast(other[0],other[1]).immediate:null;
  const alternativeName=other?motionTitle(other[0],other[1]):'';
+ const before=yearVisualSnapshot(s,s.year);
  const result=advanceSimulation();if(!result)return;
+ result.record.visual={before,after:yearVisualSnapshot(s,Math.min(result.record.y+1,city().years))};
  s.alternative=null;
  const r=result.record;
  if(comparison)r.notes.push('Had you chosen '+alternativeName+', this year would end with '+comparison.need+' households waiting and '+comparison.homes+' affordable homes. Your vote produced '+housingNeed(s)+' waiting and '+s.stock+' homes.');
