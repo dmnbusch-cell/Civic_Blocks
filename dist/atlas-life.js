@@ -13,12 +13,119 @@ const cityMotion = (() => {
  button.onclick=()=>{manual=!(manual??!reduced.matches);try{localStorage.setItem('civic-atlas-motion',manual?'on':'off')}catch{}sync()};
  reduced.addEventListener('change',sync);document.addEventListener('visibilitychange',sync);
  if('IntersectionObserver' in window)new IntersectionObserver(([e])=>{visible=e.isIntersecting;sync()}).observe(svg);
- const shapes={
-  train:'<path d="M-36 -8 L-5 -9 -2 -6 -2 2 -36 3Z M0 -9 L31 -10 38 -6 38 0 0 2Z" fill="#cb674d"/><path d="M-33 -7 L-6 -8 -4 -5 -33 -3Z M3 -7 L30 -8 34 -5 3 -3Z" fill="#ffe7a9"/><path d="M-35 2 L35 -1" stroke="#344058" stroke-width="2"/>',
-  walker:'<g><animateTransform attributeName="transform" type="translate" values="0 0;0 -0.9;0 0" dur=".65s" repeatCount="indefinite"/><ellipse cx="1" cy="1" rx="3.6" ry="1.4" fill="#32344655"/><path d="M-1 -4 L-2 0 M1 -4 L2 0" stroke="#35435b" stroke-width="1.6"/><path d="M-2 -8 L1 -8 2 -4 -2 -4Z" fill="currentColor"/><circle cy="-10" r="2" fill="#ce916b"/><path d="M-2 -10 Q-2 -14 1 -12 L2 -10Z" fill="#343248"/></g>',
-  gull:'<path fill="none" stroke="#fff8de" stroke-width="2.2" d="M-7 -2 Q-3 -5 0 0 Q3 -4 7 -3"><animate attributeName="d" values="M-7 -2 Q-3 -5 0 0 Q3 -4 7 -3;M-7 1 Q-3 -1 0 0 Q3 -1 7 1;M-7 -2 Q-3 -5 0 0 Q3 -4 7 -3" dur="1.6s" repeatCount="indefinite"/></path>'
- };
- // Motion follows surveyed piers, sidewalks and intersections on the 900 × 450 artwork.
+ // Work in the painting's native pixels. Nothing moves the underlying artwork.
+ function ripples(metro){
+  const patches=metro?
+   [[19,310],[34,333],[12,365],[49,529],[92,548],[147,537],[197,566],[225,544],[70,595],[125,612],[303,609]]:
+   [[30,327],[60,370],[19,429],[1203,122],[1163,163],[82,571],[150,603],[252,580],[288,551],[400,586],[520,567],[557,602]];
+  return patches.map(([x,y],i)=>`
+   <g transform="translate(${x} ${y}) scale(${.6+i%4*.15} 1)" fill="none" stroke="#fff5cd" stroke-linecap="round">
+    <animate attributeName="opacity" values="0;.8;0;0" keyTimes="0;.28;.62;1" dur="${3+i%3*.7}s" begin="-${i*.83}s" repeatCount="indefinite"/>
+    <path d="M-12 0l7 .4 5 -.8 7 .3 M4 3l7 -.3 M-3 -3l5 -.3" stroke-width="1.6">
+     <animateTransform attributeName="transform" type="scale" values=".4 1;1 1;.4 1" dur="${2+i%3*.6}s" begin="-${i*.49}s" repeatCount="indefinite"/>
+    </path>
+   </g>`).join('');
+ }
+
+ function ferry(metro){
+  // The hull slopes down to the right. Enter and leave off-canvas with the
+  // stern clear of the moored ferry and the bow below the painted gulls.
+  const route=metro?'M-80 531 L420 707':'M-80 550 L420 710';
+  return `<g class="harbor-crossing">
+   <animateMotion path="${route}" dur="32s" begin="-10s" repeatCount="indefinite"/>
+   <defs>
+    <linearGradient id="wake-foam">
+     <stop stop-color="#e2f6e5" stop-opacity="0"/>
+     <stop offset="1" stop-color="#fff9dc" stop-opacity=".88"/>
+    </linearGradient>
+   </defs>
+   <g transform="rotate(18)">
+    <ellipse rx="39" ry="5" cy="2" fill="#182c49" opacity=".38"/>
+    <path d="M-27 -2 Q-54 -5 -91 -16 M-26 1 Q-54 5 -85 15 M-17 3 Q-39 4 -65 9 M-28 0 Q-51 0 -76 3" stroke="url(#wake-foam)" stroke-width="2" stroke-dasharray="4 2 1 3 2 5" stroke-linecap="round" fill="none">
+     <animate attributeName="stroke-dashoffset" from="0" to="-17" dur="1.25s" repeatCount="indefinite"/>
+    </path>
+   </g>
+   <image href="art/harbor-ferry.webp" x="-38" y="-36" width="76" height="47.45"/>
+   <path d="M18 8 q12 4 21 -2 M-39 -10 l7 3" fill="none" stroke="#fff9dc" stroke-width="1.7">
+    <animate attributeName="opacity" values=".4;1;.4" dur="1.7s" repeatCount="indefinite"/>
+   </path>
+  </g>`;
+ }
+
+ function gulls(metro){
+  // The pair banks out over the bay. Keep the wing beats independent and
+  // leave long glides between them, like the birds in the painting.
+  const paths=metro?
+   ['M-22 355 C130 311 141 546 -25 554','M-72 415 C100 327 135 494 -43 531']:
+   ['M-22 355 C137 304 125 448 -26 466','M-73 347 C114 294 108 452 -52 434'];
+  return paths.map((path,i)=>`<g>
+   <animateMotion path="${path}" dur="23s" begin="-5s" repeatCount="indefinite"/>
+   <path fill="#fff9e6" stroke="#594752" stroke-width=".5" d="M-13 -4Q-5 -6 0 -1Q6 -6 13 -4Q5 -4 0 2Q-4 -3 -13 -4Z">
+    <animateTransform attributeName="transform" type="scale" values="1 1;1 1;.9 -.45;1 1;1 1" keyTimes="0;.57;.68;.8;1" dur="${3.2+i*.56}s" repeatCount="indefinite"/>
+   </path>
+  </g>`).join('');
+ }
+
+ function station(){
+  // Project the cars onto the near rail. The train eases into the terminal,
+  // waits at the platform, then reverses out along the same track.
+  const cars=[0,74,148].map(x=>`<g transform="translate(${x} 0)">
+   <path fill="#302c3a" d="M0 -6H75V0H0Z"/>
+   <path stroke="#896552" stroke-width="1.4" d="M6 -1h12M54 -1h12"/>
+   <path fill="#9a422f" stroke="#472e38" d="M1 -19H71V-3H1Z"/>
+   <path fill="url(#rail-side)" d="M1 -18H71V-9H1Z"/>
+   <path fill="url(#rail-roof)" stroke="#573945" stroke-width=".65" d="M1 -19Q-1 -25 -8 -26H61Q69 -25 71 -19Z"/>
+   <path fill="#6a5253" stroke="#e4ac73" stroke-width=".5" d="M7 -21L4 -24H54L58 -21Z"/>
+   <path fill="#713439" stroke="#432f3c" d="M1 -19Q-2 -25 -8 -26V-10L1 -3Z"/>
+   <path fill="#ffe7a5" d="M-6 -22L-1 -18V-12L-6 -16Z"/>
+   <path stroke="#ffda8c" d="M1 -6H71M1 -9H71"/>
+   <path stroke="#422f3b" stroke-width="4" d="M8 -17v12M64 -17v12"/>
+   ${Array.from({length:7},(_,i)=>`<rect x="${13+i*7}" y="-16" width="5" height="6" rx="1" fill="${i%3?'#433649':'#ffdf90'}"/>`).join('')}
+   <path stroke="#ffdfa7" stroke-width=".65" d="M1 -14H71"/>
+   <circle cx="-3.5" cy="-11" r="1.25" fill="#ffdc78"/>
+  </g>`).join('');
+  return `<defs>
+   <linearGradient id="rail-roof" x2="0" y2="1">
+    <stop stop-color="#94604c"/><stop offset=".46" stop-color="#f4c184"/><stop offset="1" stop-color="#ad684d"/>
+   </linearGradient>
+   <linearGradient id="rail-side" x2="0" y2="1">
+    <stop stop-color="#7a4646"/><stop offset="1" stop-color="#eca658"/>
+   </linearGradient>
+  </defs>
+  <g transform="matrix(1 -.43 0 .93 1065 382)" opacity=".94"><g>
+   <animateTransform attributeName="transform" type="translate" values="220 0;0 0;0 0;220 0;220 0" keyTimes="0;.29;.52;.81;1" calcMode="spline" keySplines=".28 .58 .58 1;0 0 1 1;.42 0 .72 .42;0 0 1 1" dur="28s" begin="-4s" repeatCount="indefinite"/>
+   ${cars}
+  </g></g>`;
+ }
+
+ function steam(){
+  // Translucent wisps follow the existing plume from the mill chimney.
+  return [0,1,2,3,4].map(i=>{
+   const timing=`dur="7s" begin="-${i*1.4}s" repeatCount="indefinite"`;
+   return `<circle fill="#fff0db">
+    <animateMotion path="M703 150 Q718 121 741 117 T811 106" ${timing}/>
+    <animate attributeName="r" values="2;10;17" ${timing}/>
+    <animate attributeName="opacity" values="0;.36;.12;0" ${timing}/>
+   </circle>`;
+  }).join('');
+ }
+
+ function bayfield(){
+  return `<g transform="translate(1169 20)" fill="#fff8cd">
+   <animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;.55;.62;.72;1" dur="7s" repeatCount="indefinite"/>
+   <circle r="11" opacity=".22"/><circle r="6" opacity=".44"/><circle r="3"/>
+  </g>
+  <g transform="translate(937 407)" fill="none" stroke="#fffce5" stroke-width="1.6" stroke-linecap="round">
+   ${[-1,1].map(x=>`<g transform="scale(${x} 1)">
+    <path d="M2 -7Q13 -14 14 13 M5 3Q19 -6 21 15" opacity=".72" stroke-dasharray="2 3 9 3">
+     <animate attributeName="stroke-dashoffset" from="0" to="-17" dur="1.25s" repeatCount="indefinite"/>
+    </path>
+   </g>`).join('')}
+  </g>`;
+ }
+
+
+ // The simplified fallback uses its own 900 × 450 coordinate system.
  const roads={
   harbor:'M228 244 Q266 259 322 280 L394 303 464 328 528 345 601 363 661 383 725 414 787 455',
   mill:'M304 344 L365 363 424 382 480 401 532 423 591 450',
@@ -28,18 +135,6 @@ const cityMotion = (() => {
   'M0 392 Q48 403 94 384 L97 402 151 407 223 381 272 370 298 398 393 390 Q464 400 542 450 H0Z',
   'M0 368 Q60 377 104 352 L103 367 189 377 226 357 231 377 Q320 411 409 450 H0Z'
  ];
- function paintedWater(metro){
-  const id=metro?'grandhaven':'bayfield';
-  // Offset narrow strips of the actual painted reflections. Clip once to keep docks still.
-  let strips='';
-  for(let y=350;y<450;y+=3){
-   const delay=((y-350)*.13).toFixed(2);
-   strips+='<svg x="-4" y="'+y+'" width="555" height="3.2" viewBox="-4 '+y+' 555 3.2" overflow="hidden"><use href="#water-art"><animateTransform attributeName="transform" type="translate" values="-2.4 0;2.4 0;-2.4 0" dur="3.1s" begin="-'+delay+'s" repeatCount="indefinite"/></use></svg>';
-  }
-  return '<defs><image id="water-art" href="art/map-'+id+'.webp" width="900" height="450"/><clipPath id="harbor-water"><path d="'+water[Number(metro)]+'"/></clipPath></defs><g clip-path="url(#harbor-water)">'+strips+'</g>';
- }
- // Drawn stand-in for a painting that fails to load. It reuses the surveyed
- // shoreline and road geometry so pins, vehicles and walkers still line up.
  function drawnBackdrop(metro){
   const shore=water[Number(metro)],blocks=(metro?[[16,72],[27,34],[54,62],[77,23],[85,54]]:[[19,69],[46,28],[76,62]]);
   const hue=metro?['#e9d9c4','#d8b9a0','#b9877a','#8f7a9a']:['#efe0bd','#e3a35c','#c8653f','#7f9a63'];
@@ -58,38 +153,15 @@ const cityMotion = (() => {
   for(let y=360;y<450;y+=11)art+='<path d="M-20 '+y+' q30 -4 60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0" fill="none" stroke="#e6f3ef" stroke-width="1.3" opacity=".5" clip-path="url(#drawn-water)"><animateTransform attributeName="transform" type="translate" values="0 0;30 0;0 0" dur="6s" repeatCount="indefinite"/></path>';
   return '<defs><clipPath id="drawn-water"><path d="'+shore+'"/></clipPath></defs>'+art;
  }
- function paintedSprite(name,w,h){
-  return '<image href="art/'+name+'.webp" x="'+(-w/2)+'" y="'+(-h+3)+'" width="'+w+'" height="'+h+'"/>';
- }
- function travel(content,path,seconds,phase,rotate=false){
-  return '<g><animateMotion path="'+path+'" dur="'+seconds+'s" begin="-'+phase+'s" repeatCount="indefinite" rotate="'+(rotate?'auto':'0')+'"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.035;.965;1" dur="'+seconds+'s" begin="-'+phase+'s" repeatCount="indefinite"/>'+content+'</g>';
- }
- function steam(){
-  let plume='';
-  for(let i=0;i<9;i++){
-   const timing=' dur="4.8s" begin="-'+(i*.53)+'s" repeatCount="indefinite"';
-   plume+='<ellipse fill="#ede1d6" rx="3" ry="3"><animateMotion path="M508 103 Q516 88 534 86 T566 74"'+timing+'/><animate attributeName="rx" values="2;8;12"'+timing+'/><animate attributeName="ry" values="2;5;7"'+timing+'/><animate attributeName="opacity" values="0;.62;.4;0"'+timing+'/></ellipse>';
-  }
-  return plume;
- }
  return (state,isModel,missing=false)=>{
-  model=isModel;const metro=state.level===2,yr=Math.min(state.year,metro?10:8);
-  const service=state.priorityLane.some(Boolean)||state.busThrough.some(end=>end>=yr);
-  const key=state.level+'-'+service+'-'+missing;
+  model=isModel;
+  const metro=state.level===2,key=state.level+'-'+missing;
   if(key!==last){
-   last=key;svg.setAttribute('viewBox','0 0 900 450');
-   const ferry=paintedSprite('harbor-ferry',72,43);
-   const wake='<g stroke="#fff7e7" stroke-width="1.7" fill="none"><path d="M-28 0 Q-44 3 -58 8 M-24 4 Q-43 10 -56 12"><animate attributeName="opacity" values=".4;.95;.4" dur="1.4s" repeatCount="indefinite"/></path></g>';
-   let art=(missing?drawnBackdrop(metro):paintedWater(metro))+travel(wake+ferry,metro?'M-45 422 Q80 411 174 428 L283 459':'M-44 425 Q98 408 199 418 T417 449',26,8);
-   const route=metro?roads.mill:roads.harbor;
-   art+=travel(paintedSprite('delivery-truck',30,20),route,21,5);
-   art+=travel(paintedSprite('market-bus',34,21),metro?roads.market:route,24,15);
-   if(service)art+=travel(paintedSprite('market-bus',34,21),metro?roads.market:route,24,3);
-   if(metro)art+=steam()+travel('<g transform="scale(.75)">'+shapes.train+'</g>','M795 257 L841 237 909 209',7,4,true);
-   const paths=metro?['M127 321 L168 309 207 306','M145 163 L186 174 208 174','M594 424 L651 398']:['M114 369 L153 354 178 344','M552 319 L612 337 661 344','M675 361 L722 378'];
-   paths.forEach((p,i)=>{art+=travel('<g color="#e8bc70" transform="scale(.64)">'+shapes.walker+'</g>',p,18+i,4+i*3)});
-   for(let i=0;i<3;i++)art+=travel('<g transform="scale(.78)">'+shapes.gull+'</g>','M-20 '+(263+i*8)+' Q60 242 140 266 T310 237',15,4+i*.47);
-   svg.innerHTML=art;svg.setCurrentTime(0);
+   last=key;
+   svg.setAttribute('viewBox',missing?'0 0 900 450':'0 0 1254 627');
+   svg.innerHTML=missing?drawnBackdrop(metro):
+    ripples(metro)+ferry(metro)+gulls(metro)+(metro?steam()+station():bayfield());
+   svg.setCurrentTime(0);
   }
   sync();
  };
