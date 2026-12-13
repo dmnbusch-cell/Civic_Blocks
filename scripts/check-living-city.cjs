@@ -206,6 +206,14 @@ const {spawn}=require('node:child_process');
    assert.match(await page.locator('.living-infrastructure-detail h2').innerText(),/Water and sewer/);
    assert.equal(await page.evaluate(()=>JSON.stringify(s)),visualBefore);
    await page.locator('#close').click();
+   const recapCheck=await page.evaluate(()=>{
+    const st=initial(1);const before=yearVisualSnapshot(st,1);st.newHomes[0]=60;st.infrastructureProjects=[{i:31,due:2}];const after=yearVisualSnapshot(st,2),changes=yearVisualChanges(before,after);
+    return {housing:changes.some(c=>c.title.includes('housing opens')&&c.to===60),water:changes.some(c=>c.title.includes('Water and sewer')&&c.from===48&&c.to===88),empty:yearVisualChanges(before,before).length,legacy:yearVisualHtml({},1)};
+   });
+   assert.deepEqual(recapCheck,{housing:true,water:true,empty:0,legacy:''});
+   const recapState=await page.evaluate(()=>{const old=s;try{s=initial(1);const before=yearVisualSnapshot(s,1);s.proposal=null;const result=advanceSimulation();result.record.visual={before,after:yearVisualSnapshot(s,2)};showYearScene(2);return JSON.stringify(s)}finally{s=old}});
+   assert.equal(await page.locator('.year-change').count(),4);
+   await page.locator('#close').click();
    assert.deepEqual(errors,[]);
    await page.close();
   }
