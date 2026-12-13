@@ -222,7 +222,7 @@ function advanceSimulation(){
    const moves=zoningMoves(s,d);s.stock-=moves;s.risk[d]-=moves;s.need[d]+=moves;
    if(moves){notes.push('The selected site includes '+moves+' occupied apartments on the inspection list. Redevelopment displaces those households this year.');addEvent(s,'Families displaced by redevelopment',-moves*cityScale(s))}
    schedule(n,n,1);s.queue.at(-1).contribution=feasibility.contribution;
-  }notes.push(n?n+' affordable homes are due in year '+(y+1)+'.':'+(c.zoning[d]?'The contribution exceeds modeled project headroom; no builder broke ground.':'Rents would not cover construction costs here, so no builder broke ground.'));break}
+  }notes.push(n?n+' affordable homes are due in year '+(y+1)+'.':(c.zoning[d]?'The contribution exceeds modeled project headroom; no builder broke ground.':'Rents would not cover construction costs here, so no builder broke ground.'));break}
  case 3:{
   const homes=Math.min(12,s.risk[d]);
   if(d===2){
