@@ -50,6 +50,7 @@ function renderLivingCity(state){
   c.names.forEach((name,d)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=name;b.onclick=()=>selectDistrict(d);controls.append(b)});
   const motion=document.createElement('button');motion.type='button';motion.className='secondary living-motion';motion.onclick=()=>{root.dataset.paused=root.dataset.paused==='true'?'false':'true';syncLivingMotion(root)};root.append(motion);
  }
+ let visit=root.querySelector('.living-visit');if(!visit){visit=document.createElement('button');visit.type='button';visit.className='secondary living-visit';root.append(visit)}visit.textContent='Walk through '+c.names[state.d]+' →';visit.onclick=()=>openLivingNeighborhood(state.d);
  root.querySelectorAll('.living-select button').forEach((b,d)=>b.setAttribute('aria-pressed',String(d===state.d)));
  syncLivingMotion(root);
 }
@@ -60,3 +61,24 @@ function syncLivingMotion(root){
  button.textContent=paused?'Resume map motion':'Pause map motion';button.disabled=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 document.addEventListener('visibilitychange',()=>{const root=document.getElementById('livingCity');if(root)syncLivingMotion(root)});
+
+/* Fictional resident perspectives are deterministic and grounded in district metrics. */
+function neighborhoodVoices(state,d){
+ const m=livingDistrictMetrics(state,d),waiting=state.need[d]+state.rentNeed[d];
+ return [
+  {role:'Resident',sprite:'walkers',text:waiting?waiting+' households here still need housing assistance. '+(m.opened?'New homes have opened, but not everyone has found a place.':'We are still waiting for more housing options.'):'The current housing assistance waiting list here is clear.'},
+  {role:'Construction worker',sprite:'crane',text:m.funded?m.funded+' homes are funded, with the next opening scheduled for year '+m.due+'. Funding a project is not the same as opening it.':m.opened?m.opened+' new homes have opened. There are no funded homes in the construction queue today.':'No new homes are currently funded here.'},
+  {role:'Maintenance worker',sprite:m.repair?'renovation':'at-risk',text:m.repair?'Phased repairs are underway. '+m.risk+' homes remain on the inspection list.':m.risk?m.risk+' homes are on the inspection list. The council must weigh preservation against new development.':'No homes are currently on the inspection list; that does not mean every building is newly repaired.'},
+  {role:'Commuter',sprite:m.shift?'bus':'car',text:m.trips?m.trips+' additional peak trips come from opened homes. '+m.shift+' shift to buses; '+m.overflow+' exceed road capacity.':'New housing has not yet added peak trips in this district.'}
+ ];
+}
+function openLivingNeighborhood(d){
+ if(!Number.isInteger(d)||d<0||d>=city().names.length)return;
+ const m=livingDistrictMetrics(s,d),voices=neighborhoodVoices(s,d);
+ openModal('<section class="living-walk"><div class="eyebrow">NEIGHBORHOOD WALK · YEAR '+s.year+'</div><h2>'+city().names[d]+'</h2><div class="traffic-stage"><img class="traffic-backdrop" src="art/pilot/street-scene.webp" alt="Illustrated street, representing this neighborhood"></div><p>Talk with four fictional local stakeholders. Their observations reflect the current district data, not a separate policy decision.</p><div class="living-voices">'+voices.map((v,i)=>'<button class="secondary" type="button" onclick="showLivingVoice('+d+','+i+')"><img src="art/pilot/'+v.sprite+'.webp" alt=""><span>'+v.role+'</span></button>').join('')+'</div><div id="livingVoice" class="heat-readout" aria-live="polite"><p>Select a stakeholder to hear their perspective.</p></div><p>Citywide context: '+sum(s.newHomes)+' new homes opened; '+sum(s.risk)+' homes remain on inspection lists.</p><button class="primary" onclick="by(\'dialog\').close()">Return to city →</button></section>');
+}
+function showLivingVoice(d,i){
+ const v=neighborhoodVoices(s,d)[i],root=document.getElementById('livingVoice');
+ if(!v||!root)return;root.replaceChildren();
+ const b=document.createElement('b'),p=document.createElement('p');b.textContent=v.role;p.textContent=v.text;root.append(b,p);
+}
