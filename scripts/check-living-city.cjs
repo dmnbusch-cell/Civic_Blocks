@@ -1,0 +1,33 @@
+const { chromium }=require('playwright');
+const assert=require('node:assert/strict');
+const {spawn}=require('node:child_process');
+(async()=>{
+ const server=spawn('python',['-m','http.server','8765','--directory','dist'],{stdio:'ignore'});
+ let browser;
+ try{
+  for(let i=0;i<50;i++){try{if((await fetch('http://127.0.0.1:8765')).ok)break}catch{}await new Promise(r=>setTimeout(r,100))}
+  browser=await chromium.launch({headless:true});
+  for(const width of [390,1280]){
+   const page=await browser.newPage({viewport:{width,height:850}});
+   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   await page.goto('http://127.0.0.1:8765');
+   await page.selectOption('#atlasLayer','living');
+   assert.equal(await page.locator('#livingCity svg').count(),1);
+   const before=await page.evaluate(()=>JSON.stringify(s));
+   await page.evaluate(()=>renderLivingCity(s));
+   assert.equal(await page.evaluate(()=>JSON.stringify(s)),before);
+   await page.evaluate(()=>{s.newHomes[0]=40;s.queue.push({d:0,n:12,due:2});render()});
+   assert.equal(await page.locator('#livingCity image[href$="tower.webp"]').count(),1);
+   assert.equal(await page.locator('#livingCity image[href$="crane.webp"]').count(),1);
+   await page.locator('.living-select button').nth(1).click();
+   assert.equal(await page.evaluate(()=>s.d),1);
+   await page.locator('.living-motion').click();
+   assert.equal(await page.evaluate(()=>document.querySelector('#livingCity svg').animationsPaused()),true);
+   await page.selectOption('#atlasLayer','places');
+   assert.equal(await page.locator('#livingCity').isVisible(),false);
+   await page.evaluate(()=>{const old=JSON.stringify(s);trafficExperiment(s,0,1,false);if(old!==JSON.stringify(s))throw Error('Traffic experiment mutated state')});
+   assert.deepEqual(errors,[]);
+   await page.close();
+  }
+ }finally{if(browser)await browser.close();server.kill()}
+})().catch(e=>{console.error(e);process.exitCode=1});
