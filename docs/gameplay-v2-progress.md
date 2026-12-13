@@ -54,3 +54,11 @@ City | Family | Years | Goals | Lost | Approval | Peak $M | End $M | Waiting
 2 | hearing | 8 | — | True | 42 | 18.12 | 18.12 | 277
 2 | distributed | 10 | Grow | False | 46 | 9 | 6 | 238
 2 | balanced | 8 | — | True | 50 | 17 | 17 | 308
+
+## 2026-12-13 · Annual agenda
+Baseline [b51cf0d](https://github.com/dmnbusch-cell/Civic_Blocks/commit/b51cf0d) passed [CI](https://github.com/dmnbusch-cell/Civic_Blocks/actions/runs/49136348611) and merged as e892fb5. gameplay-v2-agenda starts from that baseline head. Production changes held for validation. No paid assets.
+
+- Each entry uses the stable policy ID and district pair. First to last order governs eligibility, spending and benefits. Individual building, curb and access decisions cost zero staff points. Targeted programs cost one. A financed build or large expansion costs two including authorization, so a second issue exceeds capacity. Preventive options consider funded openings within two years. Unrestricted cash is checked before annual deposits. The sandbox and hearing comparisons model separate single proposals, with the council desk showing the full package.
+- Version 2 retains the local storage key and old record.i. Pending legacy proposals migrate once. Preview and adoption share a clone, synchronous global adapter and one annual settlement. Save and reload keep the draft. Legacy single motion simulation remains for historical comparisons.
+- node scripts/check-agenda.cjs passed. node scripts/gameplay-baseline.js matched the pre-refactor trace byte for byte (cmp). CHROMIUM_PATH=/usr/bin/chromium node scripts/check-living-city.cjs passed. CHROMIUM_PATH=/usr/bin/chromium node scripts/check-agenda-browser.cjs passed after using localhost and supplying a favicon. Both cities at widths 390 (emulated touch) and 1280: add across districts, reorder, reload, remove, adopt, recap, reload, no console errors.
+- Next calibration defines family by priority (rental placements, net supply, building protection, mixed capacity, borrowing), success by completing the term with every scheduled election won and at least one goal met. Test fiscal variants separately; do not count them as distinct families. Hold out acquisition and zoning combinations for validation. No human timing, accessibility audit or release signoff yet.

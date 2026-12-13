@@ -100,7 +100,7 @@ function lastPreservationStatus(){
 function proposeGrant(i){
  if(caseRequired()){boilerCase();return;}
  if(!preservationOpen(s)||(i!==null&&(!citywideGrant(i)||reason(i))))return;
- s.proposal=i;s.alternative=null;by('dialog').close();render();
+ proposeAction(i,s.d);
 }
 
 for(const plan of preservationPlans){

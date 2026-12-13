@@ -19,9 +19,9 @@ function showYearScene(page=0){
   const q=[...s.queue].sort((a,b)=>a.due-b.due)[0];
   caption='<p>'+(q?'Next scheduled opening: '+q.n+' homes in '+city().names[q.d]+' in year '+q.due+'.':'There are no funded homes waiting to open.')+'</p><p>Housing fund: '+money(s.cash)+'. Credit rating: '+s.rating+'. Bond principal owed: '+money(remainingDebt())+'.'+(s.fundedBudget&&s.fundedBudget.year===s.year?' Year '+s.year+' budget: '+money(s.fundedBudget.ds)+' debt service, coverage '+coverageText(s.fundedBudget.coverage)+', '+money(s.fundedBudget.deposit)+' to housing.':'')+'</p>'+(finished?'':'<p><button class="link" onclick="openBudget()">Review next year’s tax rate and services ↗</button></p>');
  }
- if(page===2&&(r.i===0||(r.i>=12&&r.i<=14))){
-  const d=city().names.indexOf(r.place);
-  if(d>=0&&sum(s.searchCases[d]))caption+='<div class="bond-panel"><b>Families still looking in '+r.place+'</b><p>'+searchSummary(d)+'.</p><p>These households are already counted on the urgent list.</p></div>';
+ if(page===2)for(const a of (r.actions||[r]).filter(a=>a.i===0||(a.i>=12&&a.i<=14))){
+  const d=a.d??city().names.indexOf(r.place);
+  if(d>=0&&sum(s.searchCases[d]))caption+='<div class="bond-panel"><b>Families still looking in '+city().names[d]+'</b><p>'+searchSummary(d)+'.</p><p>These households are already counted on the urgent list.</p></div>';
  }
  if(page===1&&r.grantReport){
   const g=r.grantReport;

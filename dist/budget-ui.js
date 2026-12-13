@@ -30,24 +30,16 @@ function approvalTone(a) { return a >= 56 ? 'good' : a >= WIN_APPROVAL ? 'warn' 
 
 // Approval if the year ended now with the current levers and proposal.
 function projectedApproval() {
-  try {
-    const live = s;
-    s = JSON.parse(JSON.stringify(live));
-    try {
-      if (s.proposal !== null && reason(s.proposal)) s.proposal = null;
-      if (budgetGap() < 0) return null;
-      const r = advanceSimulation();
-      return r ? { approval: s.approval, rating: s.rating, lost: s.lost } : null;
-    } finally { s = live; }
-  } catch (e) { return null; }
+  const preview=previewAgenda(s);
+  return preview.ok?preview.working:null;
 }
 
 function budgetDeskHtml() {
   const c = city();
   if (s.year > c.years) return '';
   const locked = s.year >= c.years;
-  const b = locked ? (s.fundedBudget || cityBudget(s, s.year)) : nextBudget();
-  const gap = budgetGap();
+  const b = locked ? (s.fundedBudget || cityBudget(s, s.year)) : (validateAgenda(s).budget||nextBudget(s,null));
+  const gap = validateAgenda(s).gap??0;
   const indicated = locked ? s.rating : indicatedRating(b, Math.max(0, gap));
   const lim = taxLimits();
   const el = nextElection();
@@ -80,7 +72,7 @@ function approvalTable(state = s) {
 
 function openBudget() {
   const c = city(), locked = s.year >= c.years;
-  const b = locked ? (s.fundedBudget || cityBudget(s, Math.min(s.year, c.years))) : nextBudget();
+  const b = locked ? (s.fundedBudget || cityBudget(s, Math.min(s.year, c.years))) : (validateAgenda(s).budget||nextBudget(s,null));
   const projection = locked || s.year > c.years ? null : projectedApproval();
   const ladder = RATINGS.map(r => '<tr' + (r === s.rating ? ' class="current"' : '') + '><th scope="row">' + ratingBadge(r) + '</th><td>' + (r === 'B' ? 'below ' + RATING_FLOOR.BB + '×' : '≥ ' + RATING_FLOOR[r] + '×') + '</td><td>' + rateFor(r) + '</td><td>' + (r === 'B' ? 'Market closed · state monitor' : DISTRESS[r] ? DISTRESS[r] + ' approval' : '—') + '</td></tr>').join('');
   const history = s.approvalHistory.length ? '<p>Approval by year: ' + s.approvalHistory.map(a => 'Y' + a.y + ' ' + a.approval + '%').join(' · ') + '</p>' : '';
@@ -102,7 +94,7 @@ function openBudget() {
     '<h3>Debt service coverage: ' + coverageText(b.coverage) + '</h3><p>Coverage divides recurring revenue remaining after core services, supportive housing, transit and infrastructure operating commitments by annual bond payments. Restricted developer receipts are excluded. Rating agencies review it every year, along with reserves: a housing fund below ' + Math.round(RESERVE_FLOOR * 100) + '% of revenue (' + money(round3(RESERVE_FLOOR * b.revenue)) + ') costs one notch. A weak budget means one notch down at year end. An upgrade takes two strong budgets in a row. Issued bonds keep their fixed rate; only new borrowing gets more expensive.</p>' +
     '<table class="budget-table"><thead><tr><th>Rating</th><th>Coverage floor</th><th>New-bond rate</th><th>Consequence</th></tr></thead><tbody>' + ladder + '</tbody></table>' +
     '<h3>Approval</h3>' + approvalTable() +
-    (projection ? '<p><b>If you end the year with this budget and proposal:</b> approval about ' + projection.approval + '%, rating ' + projection.rating + (projection.lost ? '. <b>The council would lose the election.</b>' : '.') + '</p>' : '') +
+    (projection ? '<p><b>If you end the year with this budget and agenda:</b> approval about ' + projection.approval + '%, rating ' + projection.rating + (projection.lost ? '. <b>The council would lose the election.</b>' : '.') + '</p>' : '') +
     '<p>Elections are held after every fourth year. The council needs ' + WIN_APPROVAL + '% approval to stay in office. Residents dislike higher tax bills, service cuts, rush-hour congestion, missed deliveries, renters squeezed at renewal and a growing waiting list. Reactions to recent events fade by half each year.</p>' + history + elections +
     '<p class="bond-note">All amounts, ratings and reactions are fictional teaching assumptions.</p></section>');
 }

@@ -21,7 +21,7 @@ jobs:
       - name: Syntax and simulation checks
         run: |
           for f in dist/*.js; do node --check "$f" || exit 1; done
-          node scripts/check-gameplay.cjs
+          node scripts/check-agenda.cjs
           node scripts/gameplay-baseline.js > gameplay.json
           node scripts/check-balance.js
           node scripts/calibrate-economy.js > calibration.json
@@ -37,3 +37,4 @@ jobs:
           npm install --no-save --package-lock=false playwright
           npx playwright install --with-deps chromium
           node scripts/check-living-city.cjs
+          node scripts/check-agenda-browser.cjs

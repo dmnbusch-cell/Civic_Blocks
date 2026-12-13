@@ -51,5 +51,5 @@ assert.equal(goals(s,0).filter(g=>g.met).length,1);
 advanceSimulation();
 assert.equal(s.unlocked,true);
 `,ctx);
-console.log('Annual timing, construction, saves, credit, restricted cash, elections and goal checks passed');
+if(require.main===module)console.log('Annual timing, construction, saves, credit, restricted cash, elections and goal checks passed');
 module.exports=ctx;
