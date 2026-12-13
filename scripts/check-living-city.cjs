@@ -22,6 +22,12 @@ const {spawn}=require('node:child_process');
    assert.equal(await page.locator('#livingCity image[href$="crane.webp"]').count(),1);
    await page.locator('.living-select button').nth(1).click();
    assert.equal(await page.evaluate(()=>s.d),1);
+   await page.locator('.living-visit').click();
+   assert.equal(await page.locator('.living-voices button').count(),4);
+   const snapshot=await page.evaluate(()=>JSON.stringify(s));
+   for(let i=0;i<4;i++){await page.locator('.living-voices button').nth(i).click();assert.ok((await page.locator('#livingVoice').innerText()).length>30);}
+   assert.equal(await page.evaluate(()=>JSON.stringify(s)),snapshot);
+   await page.getByRole('button',{name:'Return to city →'}).click();
    await page.locator('.living-motion').click();
    assert.equal(await page.evaluate(()=>document.querySelector('#livingCity svg').animationsPaused()),true);
    await page.selectOption('#atlasLayer','places');
