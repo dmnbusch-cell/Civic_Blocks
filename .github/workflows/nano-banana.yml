@@ -1,15 +1,6 @@
-name: Nano Banana asset smoke test
+name: Nano Banana manual smoke test
 on:
   workflow_dispatch:
-    inputs:
-      model:
-        description: Gemini image model ID
-        default: gemini-nano-banana-3
-        required: true
-        type: string
-  push:
-    branches: [feature/nano-banana-assets]
-    paths: ['.github/workflows/nano-banana.yml']
 permissions:
   contents: read
 concurrency:
@@ -17,6 +8,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   generate:
+    if: github.run_attempt == 1 && vars.CIVIC_IMAGE_GENERATION_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -28,7 +20,7 @@ jobs:
       - name: Generate one test asset
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          IMAGE_MODEL: ${{ inputs.model || 'gemini-nano-banana-3' }}
+          IMAGE_MODEL: gemini-nano-banana-3
         run: |
           python - <<'PY'
           import os, json, urllib.request, urllib.error, base64, re, io
