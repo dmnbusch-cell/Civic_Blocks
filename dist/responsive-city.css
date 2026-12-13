@@ -13,3 +13,5 @@
 .search-field .motion select{display:block;width:100%;margin-top:6px;padding:8px;border-radius:5px}.search-field [role=status]{min-height:1.5em}
 
 .construction-field select{display:block;width:100%;padding:8px;margin-top:6px}.construction-field [role=status]{min-height:1.5em}
+
+.access-field select{display:block;width:100%;padding:8px;margin-top:6px}.access-field [role=status]{min-height:1.5em}
