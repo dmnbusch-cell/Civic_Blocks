@@ -7,8 +7,8 @@ const infrastructurePlans={
 };
 function infrastructurePolicy(i){return Number.isInteger(i)&&Object.hasOwn(infrastructurePlans,i)}
 function infrastructureOperating(state,year){return sum((state.infrastructureProjects||[]).filter(p=>p.due<=year).map(p=>infrastructurePlans[p.i].annual))}
-function infrastructureSurvey(state,year=state.year){
- const a=infrastructureAssumptions[state.level],homes=sum(state.newHomes),cut=state.fundedBudget?.cut??0;
+function infrastructureSurvey(state,year=state.year,projected=false){
+ const a=infrastructureAssumptions[state.level],homes=sum(state.newHomes)+(projected?sum(state.queue.filter(q=>q.due<=year).map(q=>q.n)):0),cut=state.fundedBudget?.cut??0;
  const added=id=>sum((state.infrastructureProjects||[]).filter(p=>p.due<=year&&infrastructurePlans[p.i].id===id).map(p=>infrastructurePlans[p.i].capacity));
  const rows=[
  {id:'water',name:'Water and sewer',unit:'additional homes',demand:homes,capacity:a.water+added('water')},
@@ -17,6 +17,7 @@ function infrastructureSurvey(state,year=state.year){
  ];
  return rows.map(r=>({...r,gap:Math.max(0,r.demand-r.capacity)}));
 }
+function infrastructureApproval(state,year){return infrastructureSurvey(state,year).map(r=>[r.name+' capacity ('+r.gap+' unserved)',-Math.min(6,6*r.gap/Math.max(1,r.capacity))]);}
 function infrastructureChoices(state){
  const rows=infrastructureSurvey(state);
  return Object.keys(infrastructurePlans).map(Number).filter(i=>rows.some(r=>r.id===infrastructurePlans[i].id&&r.gap>0)&&!(state.infrastructureProjects||[]).some(p=>p.i===i&&p.due>state.year));
@@ -33,7 +34,7 @@ for(const [id,p] of Object.entries(infrastructurePlans)){
 const contributionRates={34:.02,35:.05,36:0};
 const zoningMargin={1:[.065,0,.03],2:[.07,.08,0,.025,.055]};
 function contributionPolicy(i){return Number.isInteger(i)&&Object.hasOwn(contributionRates,i)}
-function contributionChoices(state){return (state.contributionRate||0)>0||infrastructureSurvey(state).some(r=>r.gap>0)?Object.keys(contributionRates).map(Number).filter(i=>contributionRates[i]!== (state.contributionRate||0)):[]}
+function contributionChoices(state){return (state.contributionRate||0)>0||infrastructureSurvey(state,state.year+2,true).some(r=>r.gap>0)?Object.keys(contributionRates).map(Number).filter(i=>contributionRates[i]!== (state.contributionRate||0)):[]}
 function zoningFeasibility(state,d,rate=state.contributionRate||0){
  const homes=cities[state.level].zoning[d],margin=zoningMargin[state.level][d];
  const feasible=homes>0&&rate<=margin;
