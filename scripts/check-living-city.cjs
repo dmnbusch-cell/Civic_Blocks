@@ -11,6 +11,7 @@ const {spawn}=require('node:child_process');
    const page=await browser.newPage({viewport:{width,height:850}});
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.goto('http://127.0.0.1:8765');
+   if(await page.locator('#dialog').isVisible())await page.locator('#close').click();
    await page.selectOption('#atlasLayer','living');
    assert.equal(await page.locator('#livingCity svg').count(),1);
    const before=await page.evaluate(()=>JSON.stringify(s));
