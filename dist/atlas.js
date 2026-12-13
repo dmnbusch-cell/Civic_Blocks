@@ -7,7 +7,7 @@ function renderAtlas(){
  if(image.getAttribute('src')!==src){
   scene.classList.remove('zoomed','art-missing');image.hidden=false;
   image.onload=()=>{if(image.naturalWidth)return;image.onerror()};
-  image.onerror=()=>{if(image.getAttribute('src')!==src)return;image.hidden=true;scene.classList.add('art-missing');updateAtlasLife(s,by('atlasLayer').value==='construction',true)};
+  image.onerror=()=>{if(image.getAttribute('src')!==src)return;image.hidden=true;scene.classList.add('art-missing');updateAtlasLife(s,port.hidden,true)};
   image.alt='Painted aerial view of '+c.name;image.src=src;
  }
  updateAtlasLife(s,model||responsive||living,scene.classList.contains('art-missing'));
@@ -42,7 +42,16 @@ function renderAtlas(){
   }
   pin.textContent=name;
   if(badge){const small=document.createElement('small');small.textContent=badge;pin.append(small)}
-  pin.setAttribute('aria-label',name+(badge?', '+badge:''));
+  const extra=s.busThrough[d]>=Math.min(s.year,c.years),priority=s.priorityLane[d];
+  const service=[extra&&'Extra buses',priority&&'Bus priority lane'].filter(Boolean).join(', ');
+  if(service){
+   const mark=document.createElement('span');
+   mark.className='bus-marker';mark.title=service;mark.setAttribute('aria-hidden','true');
+   mark.innerHTML='<svg viewBox="0 0 20 20" fill="currentColor"><rect x="4" y="2" width="12" height="14" rx="3"/><path stroke="currentColor" stroke-width="2.6" d="M6 14v4m8-4v4"/><path fill="#224866" d="M6 5h8v5H6z"/><circle fill="#224866" cx="7" cy="13" r="1"/><circle fill="#224866" cx="13" cy="13" r="1"/></svg>';
+   pin.append(mark);
+   facts+=' '+service+'.';
+  }
+  pin.setAttribute('aria-label',[name,badge,service].filter(Boolean).join(', '));
   return facts;
  });
  by('buildingCase').hidden=s.d!==caseDistrict()||s.year>c.years;
