@@ -75,3 +75,43 @@ assert.equal(s.elections.length,1);
 assert.equal(s.bonds.length,1);
 `,ctx);
 console.log('Ordered agenda, preventive policies, savings, case costs, financing, migration and replay checks passed');
+require('node:vm').runInContext(`
+const schedules=[
+ [[0,2],[1,4],[3],[5,6],[7]],
+ [[0,1],[2,3],[4,5],[6],[7]],
+ [[1,2],[0],[3,4],[5,6],[7]]
+];
+for(const [seed,shifts] of schedules.entries()){
+ const status=siteStatus({seed},shifts);
+ assert.ok(status.finished&&!status.delay);
+ assert.equal(status.done.size,8);
+ assert.equal(siteStatus({seed},[[7]]),null);
+ assert.equal(siteStatus({seed},[[8,8]]),null);
+ assert.equal(siteStatus({seed},[[0,1,2]]),null);
+ assert.equal(siteStatus({seed},[[],[],[],[],[]]).delay,1);
+}
+for(const success of [false,true]){
+ s=initial(1);
+ s.queue=[{d:1,n:24,help:16,due:1},{d:0,n:22,help:20,due:3}];
+ const site=constructionCase(s);
+ s.siteDraft={id:site.id,shifts:success?schedules[site.seed]:[[],[],[],[],[]],submitted:true,picks:[]};
+ localStorage.setItem(key,JSON.stringify(s));
+ s=loadCity();
+ const before=JSON.stringify(s);
+ previewAgenda(s);
+ assert.equal(JSON.stringify(s),before);
+ const result=commitAgenda(1);
+ assert.equal(result.record.site.delay,success?0:1);
+ assert.equal(s.newHomes[1],success?24:0);
+ assert.equal(s.queue.at(-1).due,3);
+ assert.equal(s.siteLedger.length,1);
+ assert.equal(commitAgenda(1),null);
+ assert.equal(constructionCase(s),null);
+ localStorage.setItem(key,JSON.stringify(s));s=loadCity();
+ commitAgenda(2);
+ assert.equal(s.newHomes[1],24);
+ assert.equal(s.queue.length,1);
+ assert.equal(s.cash,9);
+}
+`,ctx);
+console.log('Site scenarios, imperfect completion, delayed delivery, save and replay passed');

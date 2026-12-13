@@ -130,8 +130,10 @@ function yearEnd(){
  if(s.year>city().years){report();return}
  const check=validateAgenda(s);
  if(!check.ok){if(check.gap<0)openBudget();else by('plan').focus();return}
- if(constructionVisit())return;
- if(infrastructureVisit())return;
+ if(s.visitYear!==year){
+  if(constructionVisit())return;
+  if(!siteOutcome(s)&&infrastructureVisit())return;
+ }
  const before=yearVisualSnapshot(s,year);
  const result=commitAgenda(year);if(!result)return;
  result.record.visual={before,after:yearVisualSnapshot(s,Math.min(year+1,city().years))};

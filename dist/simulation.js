@@ -399,7 +399,7 @@ function finishYear(turn){
   grantReport.risk=s.risk.slice();
   notes.push(grantReport.protectedHomes+' homes repaired citywide; '+grantReport.retained+' households stayed or returned. '+grantReport.relocated+' relocated. '+sum(s.risk)+' homes remain at risk. '+money(grantReport.reserved)+' reserved for next year.');
  }
- const record={y,i,actions,grantReport,accessNotes,rentEvent,rentDelta,trafficNews,approval:s.approval,rating:s.rating,election:s.elections.find(e=>e.y===y)||null,title:actions.length>1?actions.map(a=>policies[a.i].name+' · '+actionPlace(a)).join(' + '):i===null?'Carry funds forward':policies[i].name,place:actions.length>1||infrastructureBondPolicy(i)||contributionPolicy(i)||infrastructurePolicy(i)||citywideGrant(i)||i===4||i===15||i===null?c.name:c.names[d],notes,needChange:housingNeed(s)-oldNeed,stockChange:s.stock-oldStock};
+ const record={y,i,actions,site:turn.site,grantReport,accessNotes,rentEvent,rentDelta,trafficNews,approval:s.approval,rating:s.rating,election:s.elections.find(e=>e.y===y)||null,title:actions.length>1?actions.map(a=>policies[a.i].name+' · '+actionPlace(a)).join(' + '):i===null?'Carry funds forward':policies[i].name,place:actions.length>1||infrastructureBondPolicy(i)||contributionPolicy(i)||infrastructurePolicy(i)||citywideGrant(i)||i===4||i===15||i===null?c.name:c.names[d],notes,needChange:housingNeed(s)-oldNeed,stockChange:s.stock-oldStock};
  s.agenda=[];s.history.push(record);s.year=s.lost?c.years+1:s.year+1;s.proposal=null;return {record,graduated:!hadUnlock&&s.unlocked};
 }
 
@@ -473,8 +473,12 @@ function previewAgenda(state,agenda=state.agenda,inputs=state){
 }
 function commitAgenda(expectedYear){
  if(expectedYear!==s.year||evaluatingCity)return null;
- const result=previewAgenda(s);
+ const result=validateAgenda(s);
  if(!result.ok)return null;
+ const outcome=inWorkingCity(result.working,()=>{
+  if(typeof settleConstruction==='function')settleConstruction(s,result.turn);
+  return finishYear(result.turn);
+ });
  s=result.working;
- return result.outcome;
+ return outcome;
 }

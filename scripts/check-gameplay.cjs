@@ -4,7 +4,7 @@ let saved=null;
 const ctx=vm.createContext({assert,structuredClone,console,localStorage:{
  getItem:()=>saved,setItem:(key,value)=>{saved=value}
 }});
-for(const file of ['policies','preservation','infrastructure-model','budget','simulation','hearings']){
+for(const file of ['policies','preservation','infrastructure-model','budget','simulation','hearings','construction-field']){
  vm.runInContext(fs.readFileSync(path.join(__dirname,'../dist',file+'.js'),'utf8'),ctx,{filename:file});
 }
 vm.runInContext(`

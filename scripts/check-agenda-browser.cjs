@@ -42,8 +42,34 @@ const {spawn}=require('node:child_process');
    await page.reload();await dismiss();
    assert.equal(await page.evaluate(()=>s.queue.length),1);
    assert.equal(await page.evaluate(()=>s.agenda.length),0);
+   await press('#advance');
+   assert.ok(await page.isVisible('.site-game'));
+   const seed=await page.evaluate(()=>constructionCase(s).seed);
+   const jobs=[
+    [[0,2],[1,4],[3],[5,6],[7]],
+    [[0,1],[2,3],[4,5],[6],[7]],
+    [[1,2],[0],[3,4],[5,6],[7]]
+   ][seed];
+   if(process.env.CIVIC_CAPTURE&&level===1)await page.screenshot({path:'/tmp/site-'+width+'.png'});
+   for(const [k,shift] of jobs.entries()){
+    if(k===1){
+     await page.reload();await dismiss();await press('#advance');
+     assert.match(await page.innerText('.site-progress'),/Shift 2/);
+    }
+    for(const i of shift){
+     if(width===1280)await page.locator('#job'+i).press('Enter');
+     else await press('#job'+i);
+    }
+    await press('.site-game .primary');
+   }
+   assert.match(await page.innerText('.site-game'),/passed inspection/);
+   await press('.site-game .primary');
+   await press('#advance');
+   assert.equal(await page.evaluate(()=>s.year),3);
+   assert.equal(await page.evaluate(()=>s.siteLedger.length),1);
+   assert.equal(await page.evaluate(()=>s.queue[0].due),3);
    assert.deepEqual(errors,[]);
-   console.log({width,level,year:2,errors});
+   console.log({width,level,year:3,errors});
    await page.close();
   }
  }finally{server.kill();await browser.close()}

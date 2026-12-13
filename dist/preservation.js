@@ -66,7 +66,7 @@ function readHeatBill(over){
  const trial=heatTrials[s.boilerTrial];
  if(caseComplete()||s.boilerClues!==3||!trial)return;
  if(over!==(trial.bill>80)){boilerCase('Compare the meter reading with the $80 Rae has available. Try again.');return;}
- s.boilerChoice=s.boilerTrial;save();render();boilerCase();
+ s.visitYear=s.year;s.boilerChoice=s.boilerTrial;save();render();boilerCase();
 }
 function boilerCase(hint=''){
  const done=caseComplete(),bits=s.boilerClues||0;
