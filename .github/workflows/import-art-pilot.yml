@@ -1,0 +1,63 @@
+name: Import approved Civic Blocks artwork
+on:
+  push:
+    branches: [feature/responsive-art-pilot]
+    paths: ['.github/workflows/import-art-pilot.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install Pillow
+      - name: Download approved artifact (no generation)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 49048225982 --name civic-blocks-pilot --dir approved
+      - name: Optimize approved artwork
+        run: |
+          python - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          from collections import deque
+          out=Path('dist/art/pilot');out.mkdir(parents=True,exist_ok=True)
+          sheets={'city-housing':['house','rowhouses','apartments','tower'],'city-condition':['maintained','at-risk','renovation','restored'],'city-activity':['bus','car','walkers','crane'],'boiler-motion':['idle','heating','fault','repaired']}
+          for name,ids in sheets.items():
+              im=Image.open('approved/'+name+'.png').convert('RGBA')
+              w,h=im.size
+              for i,ident in enumerate(ids):
+                  x,y=i%2,i//2
+                  tile=im.crop((x*w//2+5,y*h//2+5,(x+1)*w//2-5,(y+1)*h//2-5))
+                  pix=tile.load(); tw,th=tile.size
+                  q=deque([(a,0) for a in range(tw)]+[(a,th-1) for a in range(tw)]+[(0,b) for b in range(th)]+[(tw-1,b) for b in range(th)])
+                  seen=set()
+                  while q:
+                      a,b=q.popleft()
+                      if not (0<=a<tw and 0<=b<th) or (a,b) in seen:continue
+                      seen.add((a,b))
+                      r,g,bl,alpha=pix[a,b]
+                      if min(r,g,bl)<225 or max(r,g,bl)-min(r,g,bl)>25:continue
+                      pix[a,b]=(r,g,bl,0)
+                      q.extend(((a-1,b),(a+1,b),(a,b-1),(a,b+1)))
+                  bounds=tile.getbbox()
+                  if not bounds:raise ValueError(ident)
+                  tile=tile.crop(bounds);tile.thumbnail((360,360))
+                  tile.save(out/(ident+'.webp'),quality=88,method=6)
+          for name in ('boiler-scene','street-scene'):
+              im=Image.open('approved/'+name+'.png').convert('RGB')
+              im.thumbnail((1280,720));im.save(out/(name+'.webp'),quality=87,method=6)
+          assert len(list(out.glob('*.webp')))==18
+          PY
+      - name: Commit optimized assets to integration branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add dist/art/pilot
+          git diff --cached --quiet || git commit -m 'Import approved Nano Banana pilot artwork'
+          git pull --rebase origin feature/responsive-art-pilot
+          git push origin HEAD:feature/responsive-art-pilot
