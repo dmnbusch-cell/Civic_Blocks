@@ -1,7 +1,7 @@
 name: Living city regression checks
 on:
   push:
-    branches: [feature/continuous-living-city, feature/accessibility-field-visit, feature/infrastructure-capacity, feature/infrastructure-investment, feature/developer-contributions, feature/coverage-infrastructure-bonds, feature/economic-calibration, feature/strategic-planning-calibration, feature/policy-scenario-planning, feature/fiscal-scenario-controls]
+    branches: [feature/continuous-living-city, feature/accessibility-field-visit, feature/infrastructure-capacity, feature/infrastructure-investment, feature/developer-contributions, feature/coverage-infrastructure-bonds, feature/economic-calibration, feature/strategic-planning-calibration, feature/policy-scenario-planning, feature/fiscal-scenario-controls, feature/visual-infrastructure]
   pull_request:
     paths: ['dist/**','scripts/**','.github/workflows/living-city-check.yml']
 permissions:
