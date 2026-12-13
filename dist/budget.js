@@ -39,10 +39,10 @@ const round3 = n => Math.round(n * 1000) / 1000;
 function levelPayment(principal, rate, term) {
   return round3(principal * rate / (1 - Math.pow(1 + rate, -term)));
 }
-function newBond(year, d, rating, issues = []) {
+function newBond(year, d, rating, issues = [], principal = BOND.principal, purpose = 'housing', project = null) {
   const rate = RATING_RATE[rating];
   const dedicatedTax = issues.some(issue => year + 1 > issue.year && year + 1 <= issue.year + issue.term);
-  return { year, d, dedicatedTax, principal: BOND.principal, rate, term: BOND.term, payment: levelPayment(BOND.principal, rate, BOND.term), rating };
+  return { year, d, dedicatedTax, principal, rate, term: BOND.term, payment: levelPayment(principal, rate, BOND.term), rating, purpose, project };
 }
 // Saves from before this model used five $1M payments on each $4M issue.
 function normalizeBond(b) {
@@ -76,10 +76,11 @@ function cityBudget(state, year, over = {}) {
   const core = round3(c.coreServices * (1 - cut));
   const ds = debtService(year, issues);
   const services = servicesOn ? 1 : 0;
-  const available = round3(revenue - core);
+  
   const transit = over.transit ?? sum((state.busPlan || []).map(id => id === null ? 0 : policies[id].cost));
   const infrastructure=over.infrastructure ?? infrastructureOperating(state,year);
-  const deposit = round3(available - ds - services - transit - infrastructure);
+  const available = round3(revenue - core - services - transit - infrastructure);
+  const deposit = round3(available - ds);
   const coverage = ds > 0 ? available / ds : Infinity;
   const base = baseTax(c);
   return {
@@ -91,7 +92,8 @@ function cityBudget(state, year, over = {}) {
 // The next budget if the pending proposal passes.
 function proposalOverrides(state, i) {
   const over = {};
-  if(infrastructurePolicy(i))over.infrastructure=infrastructureOperating(state,state.year+1)+infrastructurePlans[i].annual;
+  if(infrastructurePolicy(i)||infrastructureBondPolicy(i))over.infrastructure=infrastructureOperating(state,state.year+1)+infrastructurePlans[infrastructureBasePolicy(i)].annual;
+  if(infrastructureBondPolicy(i))over.bonds=[...state.bonds,infrastructureBond(state,i)];
   if (i >= 20 && i <= 22) over.transit = cityBudget(state,state.year).transit + policies[i].cost;
   if (i === 4) over.levy = true;
   if (i === 15) over.levy = false;
@@ -114,7 +116,7 @@ function budgetGap(state = s, i = state.proposal) {
   return round3(state.cash - cost + next.deposit);
 }
 function indicatedRating(budget, cash) {
-  let notch = RATINGS.findIndex(r => budget.coverage >= RATING_FLOOR[r]);
+  let notch = budget.available < 0 ? RATINGS.length-1 : RATINGS.findIndex(r => budget.coverage >= RATING_FLOOR[r]);
   if (notch < 0) notch = RATINGS.length - 1;
   if (cash < RESERVE_FLOOR * budget.revenue) notch = Math.min(RATINGS.length - 1, notch + 1);
   return RATINGS[notch];

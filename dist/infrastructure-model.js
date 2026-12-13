@@ -44,3 +44,17 @@ for(const [id,rate] of Object.entries(contributionRates)){
  if(policies.length!==Number(id))throw Error('Contribution policy ID mismatch');
  policies.push({name:rate===0?'Remove developer contributions':rate===.02?'Moderate developer contribution':'Higher developer contribution',tag:'CITYWIDE DEVELOPMENT POLICY',cost:0,timing:'Future zoning projects',summary:rate?'Collect $'+(rate*1000000).toLocaleString()+' per modeled affordable home when private zoning projects open.':'Remove the contribution requirement for future projects.',desc:'Fictional negotiated infrastructure contribution. Tax-credit, bond-financed and supportive projects are exempt. Revenue is restricted to infrastructure capital.',trade:'A project proceeds only if its modeled financial headroom covers the contribution. Approved projects retain their original terms; no receipts before opening.',url:''});
 }
+
+/* Infrastructure bonds fund only the unfunded capital cost, never operating expenses. */
+function infrastructureBondPolicy(i){return Number.isInteger(i)&&i>=37&&i<=39}
+function infrastructureBasePolicy(i){return infrastructureBondPolicy(i)?i-6:i}
+function infrastructureBondChoices(state){return state.rating==='B'?[]:infrastructureChoices(state).filter(i=>infrastructurePlans[i].cost-infrastructureCapitalShare(state,i)>0).map(i=>i+6)}
+function infrastructureBond(state,i){
+ const base=infrastructureBasePolicy(i),p=infrastructurePlans[base],principal=round3(p.cost-infrastructureCapitalShare(state,base));
+ return newBond(state.year,state.d,state.rating,state.bonds,principal,'infrastructure',base);
+}
+for(let i=37;i<=39;i++){
+ const p=infrastructurePlans[i-6];
+ if(policies.length!==i)throw Error('Infrastructure bond policy ID mismatch');
+ policies.push({name:'Bond-finance: '+p.name.toLowerCase(),tag:'CITYWIDE INFRASTRUCTURE BOND',cost:0,timing:'Opens next year; 20-year debt',summary:'Borrow the net capital cost after restricted contributions.',desc:'Issue fixed-rate debt at the city’s earned credit rating. Proceeds pay the infrastructure contractor directly.',trade:'Adds '+p.capacity+' capacity units and commits '+p.annual+'M annually for operations plus debt service. No affordable housing is created directly.',url:''});
+}
