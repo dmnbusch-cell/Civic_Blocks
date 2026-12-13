@@ -134,6 +134,20 @@ const {spawn}=require('node:child_process');
     }finally{s=old}
    });
    assert.deepEqual(feeResults,{blocked:true,scheduled:true,received:true,priceNet:2.64,reserve:0,project:1});
+   const creditCheck=await page.evaluate(()=>{
+    const old=s;try{
+     s=initial(1);s.cash=10;s.newHomes[0]=60;s.infrastructureReserve=.5;s.rating='A';
+     const b=infrastructureBond(s,37),next=nextBudget(s,37);
+     const coverageCorrect=Math.abs(next.coverage-(next.revenue-next.core-next.services-next.transit-next.infrastructure)/next.ds)<.000001;
+     s.proposal=37;advanceSimulation();
+     const funded=s.bonds[0].principal===2.5&&s.infrastructureReserve===0&&s.queue.length===0&&s.infrastructureProjects[0].i===31;
+     const fixed=s.bonds[0].rate;s.rating='BBB';
+     const repriced=infrastructureBond(s,38).rate===.05&&s.bonds[0].rate===fixed;
+     s.rating='B';const closed=infrastructureBondChoices(s).length===0;
+     return {principal:b.principal,rate:b.rate,coverageCorrect,funded,repriced,closed};
+    }finally{s=old}
+   });
+   assert.deepEqual(creditCheck,{principal:2.5,rate:.0425,coverageCorrect:true,funded:true,repriced:true,closed:true});
    assert.deepEqual(errors,[]);
    await page.close();
   }
