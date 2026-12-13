@@ -15,7 +15,10 @@ function infrastructureSurvey(state,year=state.year,projected=false){
  {id:'school',name:'Schools',unit:'additional student places',demand:Math.ceil(homes*.25),capacity:a.school+added('school')},
  {id:'services',name:'Municipal services',unit:'additional household equivalents',demand:homes,capacity:Math.floor(a.services*(1-cut))+added('services')}
  ];
- return rows.map(r=>({...r,gap:Math.max(0,r.demand-r.capacity)}));
+ return rows.map((r,k)=>{
+  const relief=state.relief?.year===year?state.relief.amounts[k]:0;
+  return {...r,relief,gap:Math.max(0,r.demand-r.capacity-relief)};
+ });
 }
 function infrastructureChoices(state,preventive=false){
  const rows=preventive?infrastructureSurvey(state,state.year+2,true):infrastructureSurvey(state);

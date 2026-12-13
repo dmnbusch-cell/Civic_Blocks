@@ -133,7 +133,8 @@ function corridor(state,d,year){
  const plan=state.busPlan[d];
  const nightDemand=Math.min(4,Math.ceil(trips/5));
  const nightServed=Math.min(nightDemand,plan===20?4:plan===21?2:0);
- const shift=Math.min(trips,(plan===20?14:plan===21?6:plan===22?10:0)+(state.busThrough[d]>=year&&year>0?14:0)+(state.priorityLane[d]?8:0));
+ const missed=state.dispatch?.year===year&&state.dispatch.d===d?state.dispatch.missed:0;
+ const shift=Math.max(0,Math.min(trips,(plan===20?14:plan===21?6:plan===22?10:0)+(state.busThrough[d]>=year&&year>0?14:0)+(state.priorityLane[d]?8:0))-missed);
  return {spare,trips,shift,nightDemand,nightServed,overflow:Math.max(0,trips-shift-spare),loadingLost:state.priorityLane[d]?2:0};
 }
 // Morning survey counts are fictional. The accessible pickup bay is reserved
@@ -234,9 +235,10 @@ function placeHouseholds(k,n){const amount=Math.min(s.need[k],n);s.need[k]-=amou
   for(let j=0;j<3&&overlap;j++){const closed=Math.min(s.searchCases[k][j],overlap);s.searchCases[k][j]-=closed;overlap-=closed}
   return amount}
 
-function applyPolicy(i,d,notes){
+function applyPolicy(i,d,notes,field){
  const c=city(),y=s.year,help=placeHouseholds;
  const cost=i===null?0:price(i);s.cash=Number((s.cash-cost).toFixed(6));
+ if(field?.kind==='traffic')s.dispatch={year:y,d,missed:field.missed};
  const schedule=(n,slots,delay)=>s.queue.push({d,n,help:slots,due:y+delay});
  switch(i){
  case 37:case 38:case 39:{const base=infrastructureBasePolicy(i),p=infrastructurePlans[base],b=infrastructureBond(s,i),restricted=infrastructureCapitalShare(s,base);s.infrastructureReserve=round3((s.infrastructureReserve||0)-restricted);s.bonds.push(b);s.infrastructureProjects.push({i:base,due:y+1});notes.push(p.name+' funded by '+money(b.principal)+' bonds and '+money(restricted)+' restricted contributions. Fixed rate '+rateFor(b.rating)+' at issuance; '+money(b.payment)+' annual debt service plus '+money(p.annual)+' operations starting next year. '+(b.dedicatedTax?'Overlapping issue requires a dedicated property tax.':'Existing general revenue funds debt service.'));break;}
@@ -250,7 +252,7 @@ function applyPolicy(i,d,notes){
   notes.push(leased+' of '+applicants+' voucher holders signed leases. '+(applicants-leased)+' still need help from this search round.'+(sum(s.searchCases[d])?' Open cases in '+c.names[d]+': '+searchSummary(d)+'.':''));
   break}
  case 12:case 13:case 14:{
-  const leased=searchCapacity(i,d);
+  const leased=Math.max(0,searchCapacity(i,d)-(field?.unmatched||0));
   s.searchCases[d][i-12]-=leased;help(d,leased);
   notes.push(leased+' voucher households signed existing leases with '+policies[i].name.toLowerCase()+'. '+sum(s.searchCases[d])+' voucher households in '+c.names[d]+' are still searching.');
   break}
@@ -276,6 +278,7 @@ function applyPolicy(i,d,notes){
   if(i===25)a.due=y+1;
   let moved=0;
   for(const p of a.people.filter(p=>!p.done)){
+   if(field?.late?.includes(p.name))p.days+=7;
    if(i===25){
     p.home='Nearby accessible apartment during construction';p.choice='Accepted temporary housing with a guaranteed return';p.days+=365;
    }else if(p.name==='Leo'){
@@ -286,14 +289,15 @@ function applyPolicy(i,d,notes){
   notes.push(i===25?'Accessible interim accommodation is included. The lift opens in year '+a.due+'.':i===26?'Two existing ground-floor units became accessible. '+(2-moved)+' remain available to other households.':moved+' household accepted a nearby home with protected rent.');
   break}
  case 23:case 24:{
-  const homes=repairHouseholds(s,d);
+  const homes=repairHouseholds(s,d),extra=field?.extra||0;
+  if(extra)addEvent(s,'Weekend repair disruption',-homes*extra*.05*cityScale(s));
   s.risk[d]-=homes;
   if(i===23){
    s.repairProjects[d]=null;
-   notes.push(homes+' households each spent seven nights in nearby apartments with kitchens. All '+homes+' returned to their homes this year.');
+   notes.push(homes+' households each spent '+(7+extra)+' nights in nearby apartments with kitchens. All '+homes+' returned to their homes this year.');
   }else{
    s.repairProjects[d]={stage:'phased',homes,due:y+1};
-   notes.push('Crews stabilized '+homes+' homes for inspection. Residents stay on site and use a shared temporary kitchen for ten days per household. Final work is due in year '+(y+1)+'.');
+   notes.push('Crews stabilized '+homes+' homes for inspection. Residents stay on site and use a shared temporary kitchen for '+(10+extra)+' days per household. Final work is due in year '+(y+1)+'.');
   }
   break}
  case 15:s.levy=false;notes.push('The levy ends next budget year. Bond payments still come due, so the housing fund shrinks unless council raises the tax rate or cuts services.');break;
@@ -399,7 +403,7 @@ function finishYear(turn){
   grantReport.risk=s.risk.slice();
   notes.push(grantReport.protectedHomes+' homes repaired citywide; '+grantReport.retained+' households stayed or returned. '+grantReport.relocated+' relocated. '+sum(s.risk)+' homes remain at risk. '+money(grantReport.reserved)+' reserved for next year.');
  }
- const record={y,i,actions,site:turn.site,grantReport,accessNotes,rentEvent,rentDelta,trafficNews,approval:s.approval,rating:s.rating,election:s.elections.find(e=>e.y===y)||null,title:actions.length>1?actions.map(a=>policies[a.i].name+' · '+actionPlace(a)).join(' + '):i===null?'Carry funds forward':policies[i].name,place:actions.length>1||infrastructureBondPolicy(i)||contributionPolicy(i)||infrastructurePolicy(i)||citywideGrant(i)||i===4||i===15||i===null?c.name:c.names[d],notes,needChange:housingNeed(s)-oldNeed,stockChange:s.stock-oldStock};
+ const record={y,i,actions,field:turn.field,site:turn.site,grantReport,accessNotes,rentEvent,rentDelta,trafficNews,approval:s.approval,rating:s.rating,election:s.elections.find(e=>e.y===y)||null,title:actions.length>1?actions.map(a=>policies[a.i].name+' · '+actionPlace(a)).join(' + '):i===null?'Carry funds forward':policies[i].name,place:actions.length>1||infrastructureBondPolicy(i)||contributionPolicy(i)||infrastructurePolicy(i)||citywideGrant(i)||i===4||i===15||i===null?c.name:c.names[d],notes,needChange:housingNeed(s)-oldNeed,stockChange:s.stock-oldStock};
  s.agenda=[];s.history.push(record);s.year=s.lost?c.years+1:s.year+1;s.proposal=null;return {record,graduated:!hadUnlock&&s.unlocked};
 }
 
@@ -412,7 +416,8 @@ function startTurn(){
 function addPolicy(turn,i,d){
  s.d=d;
  const reserve=s.infrastructureReserve,issues=s.bonds.length;
- const cost=applyPolicy(i,d,turn.notes);
+ const field=turn.field;
+ const cost=applyPolicy(i,d,turn.notes,field?.i===i&&field.d===d?field:null);
  if(i!==null)turn.actions.push({i,d,cost,points:actionPoints[i],restricted:round3(reserve-s.infrastructureReserve),borrowed:s.bonds[issues]?.principal||0});
 }
 function advanceSimulation(){
@@ -430,10 +435,14 @@ function inWorkingCity(state,fn){
  evaluatingCity=true;
  try{s=state;return fn()}finally{s=live;evaluatingCity=false}
 }
-function validateAgenda(state,agenda=state.agenda,inputs=state){
+function validateAgenda(state,agenda=state.agenda,inputs=state,settling=false){
  const working=structuredClone(state);
  return inWorkingCity(working,()=>{
   const c=city(),seen=new Set(),turn=startTurn();
+  if(settling&&typeof fieldOutcome==='function'){
+   turn.field=fieldOutcome(s)??undefined;
+   if(turn.field?.kind==='systems')s.relief={year:s.year,amounts:turn.field.relief};
+  }
   const result={ok:false,working,turn,points:0};
   function reject(error,index=null){return {...result,error,index}}
   if(s.year>c.years||s.lost||s.history.some(r=>r.y>=s.year))return reject('This year is already closed.');
@@ -473,9 +482,15 @@ function previewAgenda(state,agenda=state.agenda,inputs=state){
 }
 function commitAgenda(expectedYear){
  if(expectedYear!==s.year||evaluatingCity)return null;
- const result=validateAgenda(s);
+ const result=validateAgenda(s,s.agenda,s,true);
  if(!result.ok)return null;
  const outcome=inWorkingCity(result.working,()=>{
+  const field=result.turn.field;
+  if(field){
+   s.fieldLedger=[...(s.fieldLedger||[]),{id:field.id,kind:field.kind}];
+   result.turn.notes.push(field.report);
+  }
+  delete s.fieldDraft;
   if(typeof settleConstruction==='function')settleConstruction(s,result.turn);
   return finishYear(result.turn);
  });

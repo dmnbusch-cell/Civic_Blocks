@@ -8,6 +8,7 @@ function showYearScene(page=0){
  let caption;
  if(page===0){
   caption='<h3>'+r.title+' · '+r.place+'</h3><p>'+r.notes[0]+'</p>';
+  if(r.field)caption+='<p><b>Field report</b> · '+r.field.report+'</p>';
   if(r.site)caption+='<p><b>Site report</b> · '+r.site.message+'</p>';
   const prev=s.history.at(-2),was=prev?.approval??city().approval;
   if(r.election)caption+='<div class="bond-panel"><b>Election night · '+r.election.approval+'% approval</b><p>'+(r.election.won?'Voters kept this council in office. The next election follows after year '+(r.y+ELECTION_EVERY)+'.':'The council needed '+WIN_APPROVAL+'%. Voters chose new leadership.')+'</p></div>';

@@ -115,3 +115,43 @@ for(const success of [false,true]){
 }
 `,ctx);
 console.log('Site scenarios, imperfect completion, delayed delivery, save and replay passed');
+require('node:vm').runInContext(`
+function submit(kind,picks){
+ const visit=fieldCase(s);
+ assert.equal(visit.kind,kind);
+ s.fieldDraft={id:visit.id,picks,submitted:true};
+ localStorage.setItem(key,JSON.stringify(s));s=loadCity();
+ const before=JSON.stringify(s);
+ assert.ok(fieldOutcome(s));
+ previewAgenda(s);
+ assert.equal(JSON.stringify(s),before);
+ const result=commitAgenda(1);
+ assert.equal(result.record.field.kind,kind);
+ assert.equal(s.fieldLedger.length,1);
+ assert.equal(commitAgenda(1),null);
+ return result.record.field;
+}
+s=initial();s.searchCases[0]=[8,5,4];s.agenda=[act(12)];
+assert.equal(matchModel(s,fieldCase(s),[2,1,0]).outcome.unmatched,0);
+assert.equal(submit('search',[2,2,2]).unmatched,2);
+assert.equal(s.searchCases[0][0],4);
+assert.equal(s.cash,5);
+s=initial();s.repairProjects[2]={stage:'hearing',homes:8};s.agenda=[act(23,2)];
+assert.equal(submit('repair',[2,2,2,2]).extra,2);
+assert.ok(s.events.some(e=>e.label==='Weekend repair disruption'));
+s=initial();s.newHomes[0]=50;
+submit('systems',[0,0,0]);
+assert.equal(infrastructureSurvey(s,1)[0].gap,0);
+assert.equal(infrastructureSurvey(s,2)[0].gap,2);
+assert.equal(s.infrastructureProjects.length,0);
+s=initial();s.newHomes[0]=40;s.trafficKnown[0]=true;s.agenda=[act(10)];
+assert.equal(submit('traffic',[0,0,0]).missed,2);
+assert.equal(corridor(s,0,1).shift,12);
+assert.equal(corridor(s,0,2).shift,14);
+s=initial();s.access[2]={year:1,homes:8,votes:[],reserve:8000,due:0,open:false,people:['Mira','Leo'].map(name=>({name,home:'Third floor',choice:'Waiting',days:0,done:false}))};s.agenda=[act(26,2)];
+submit('access',[0,0]);
+assert.equal(s.access[2].people[0].done,false);
+assert.equal(s.access[2].people[1].days,97);
+assert.ok(s.access[2].people[1].done);
+`,ctx);
+console.log('Field outcomes, partial matching, consent, temporary relief and one-time effects passed');

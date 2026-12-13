@@ -38,3 +38,10 @@
 dialog:has(.site-game){width:min(760px,94vw)}
 .site-jobs button{touch-action:manipulation}
 .site-game>.primary{margin-top:0}
+
+.field-game fieldset{border:1px solid #b3c8bb;border-radius:12px;margin:12px 0;padding:10px;min-width:0}
+.field-game legend{font-weight:700;padding:0 6px}
+.field-game fieldset button{font-size:14px;min-height:44px;margin:3px;white-space:normal}
+.field-game fieldset [aria-pressed=true]{background:#193c36;color:white;box-shadow:inset 0 0 0 2px #efca76}
+.field-game fieldset [aria-pressed=true]:before{content:"✓ "}
+.field-game .primary{width:100%}

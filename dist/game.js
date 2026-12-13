@@ -131,8 +131,12 @@ function yearEnd(){
  const check=validateAgenda(s);
  if(!check.ok){if(check.gap<0)openBudget();else by('plan').focus();return}
  if(s.visitYear!==year){
-  if(constructionVisit())return;
-  if(!siteOutcome(s)&&infrastructureVisit())return;
+  if(s.fieldDraft?.id&&fieldCase(s)){
+   if(fieldVisit())return;
+  }else{
+   if(constructionVisit())return;
+   if(!siteOutcome(s)&&fieldVisit())return;
+  }
  }
  const before=yearVisualSnapshot(s,year);
  const result=commitAgenda(year);if(!result)return;

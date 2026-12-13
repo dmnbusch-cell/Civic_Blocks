@@ -1,10 +1,10 @@
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const assert=require('node:assert/strict');
 let saved=null;
-const ctx=vm.createContext({assert,structuredClone,console,localStorage:{
+const ctx=vm.createContext({htmlText:String,assert,structuredClone,console,localStorage:{
  getItem:()=>saved,setItem:(key,value)=>{saved=value}
 }});
-for(const file of ['policies','preservation','infrastructure-model','budget','simulation','hearings','construction-field']){
+for(const file of ['policies','preservation','infrastructure-model','budget','simulation','hearings','construction-field','search-field','repair-field','access-field','infrastructure-field','responsive-city','expansion-motion','fieldwork']){
  vm.runInContext(fs.readFileSync(path.join(__dirname,'../dist',file+'.js'),'utf8'),ctx,{filename:file});
 }
 vm.runInContext(`
