@@ -158,7 +158,7 @@ function availablePolicies(){
  if(repairHouseholds(s,s.d))base.push(23,24);
  base.push(...accessChoices(s,s.d));
  if(preservationOpen(s))base.push(28,29,30);
- base.push(...infrastructureChoices(s),...contributionChoices(s));
+ base.push(...infrastructureChoices(s),...contributionChoices(s),...infrastructureBondChoices(s));
  return base;
 }
 function reason(i){
@@ -178,7 +178,8 @@ function reason(i){
  if(citywideGrant(i)&&!preservationOpen(s))return 'A two-year preservation vote is not available.';
  if(infrastructurePolicy(i)&&!infrastructureChoices(s).includes(i))return 'No unaddressed capacity shortfall or an expansion is already pending.';
  if(contributionPolicy(i)&&!contributionChoices(s).includes(i))return 'No change to developer contribution policy is available.';
- if(i<0||(i>=city().policies&&(i<10||i>36)))return 'Graduate to Grandhaven to unlock this policy.';
+ if(infrastructureBondPolicy(i)&&!infrastructureBondChoices(s).includes(i))return 'No eligible infrastructure borrowing need or bond market is closed.';
+ if(i<0||(i>=city().policies&&(i<10||i>39)))return 'Graduate to Grandhaven to unlock this policy.';
  if(s.year>city().years)return 'Your council term is complete.';
  if(price(i)>s.cash)return 'The treasury cannot cover this proposal.';
  if(i===4&&s.levy)return 'The levy is already in effect.';
@@ -203,6 +204,7 @@ function advanceSimulation(){
   return amount};
  const schedule=(n,slots,delay)=>s.queue.push({d,n,help:slots,due:y+delay});
  switch(i){
+ case 37:case 38:case 39:{const base=infrastructureBasePolicy(i),p=infrastructurePlans[base],b=infrastructureBond(s,i),restricted=infrastructureCapitalShare(s,base);s.infrastructureReserve=round3((s.infrastructureReserve||0)-restricted);s.bonds.push(b);s.infrastructureProjects.push({i:base,due:y+1});notes.push(p.name+' funded by '+money(b.principal)+' bonds and '+money(restricted)+' restricted contributions. Fixed rate '+rateFor(b.rating)+' at issuance; '+money(b.payment)+' annual debt service plus '+money(p.annual)+' operations starting next year. '+(b.dedicatedTax?'Overlapping issue requires a dedicated property tax.':'Existing general revenue funds debt service.'));break;}
  case 34:case 35:case 36:s.contributionRate=contributionRates[i];notes.push('Future private zoning projects use a contribution of '+money(s.contributionRate)+' per modeled affordable home. Public affordable projects are exempt.');break;
  case 31:case 32:case 33:{const p=infrastructurePlans[i];const restricted=infrastructureCapitalShare(s,i);s.infrastructureReserve=round3((s.infrastructureReserve||0)-restricted);if(restricted)notes.push(money(restricted)+' from restricted developer receipts pays infrastructure capital.');s.infrastructureProjects.push({i,due:y+1});notes.push(p.name+' funded; adds '+p.capacity+' capacity units in year '+(y+1)+'. Annual operating commitment '+money(p.annual)+' starts next year.');break;}
  case 0:{
@@ -354,6 +356,6 @@ function advanceSimulation(){
   grantReport.risk=s.risk.slice();
   notes.push(grantReport.protectedHomes+' homes repaired citywide; '+grantReport.retained+' households stayed or returned. '+grantReport.relocated+' relocated. '+sum(s.risk)+' homes remain at risk. '+money(grantReport.reserved)+' reserved for next year.');
  }
- const record={y,i,grantReport,accessNotes,rentEvent,rentDelta,trafficNews,approval:s.approval,rating:s.rating,election:s.elections.find(e=>e.y===y)||null,title:i===null?'Carry funds forward':policies[i].name,place:contributionPolicy(i)||infrastructurePolicy(i)||citywideGrant(i)||i===4||i===15||i===null?c.name:c.names[d],notes,needChange:housingNeed(s)-oldNeed,stockChange:s.stock-oldStock};
+ const record={y,i,grantReport,accessNotes,rentEvent,rentDelta,trafficNews,approval:s.approval,rating:s.rating,election:s.elections.find(e=>e.y===y)||null,title:i===null?'Carry funds forward':policies[i].name,place:infrastructureBondPolicy(i)||contributionPolicy(i)||infrastructurePolicy(i)||citywideGrant(i)||i===4||i===15||i===null?c.name:c.names[d],notes,needChange:housingNeed(s)-oldNeed,stockChange:s.stock-oldStock};
  s.history.push(record);s.year=s.lost?c.years+1:s.year+1;s.proposal=null;return {record,graduated:!hadUnlock&&s.unlocked};
 }
