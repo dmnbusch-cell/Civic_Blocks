@@ -84,6 +84,17 @@ const {spawn}=require('node:child_process');
    assert.equal(await page.locator('#dialog').isVisible(),false);
    assert.equal(await page.evaluate(()=>{const current=JSON.parse(JSON.stringify(s));delete current.constructionFieldVisits;return JSON.stringify(current)}),constructionState);
    assert.equal(await page.evaluate(()=>constructionVisit()),false);
+   await page.evaluate(()=>{s.access[2]={year:s.year,homes:8,votes:[],reserve:8000,due:0,open:false,people:['Mira','Leo'].map(name=>({name,home:'Third floor with stairs only',choice:'Awaiting an offer',days:0,done:false}))};accessFieldVisit({district:2})});
+   const accessState=await page.evaluate(()=>JSON.stringify(s));
+   for(const [name,answers] of [['Install an elevator',['accept','accept']],['Retrofit two ground-floor apartments',['decline','accept']],['Partner with a nearby accessible building',['decline','accept']]]){
+    await page.getByRole('button',{name,exact:true}).click();
+    for(let i=0;i<2;i++)await page.locator('.access-field select').nth(i).selectOption(answers[i]);
+    await page.getByRole('button',{name:'Check resident responses'}).click();
+    assert.match(await page.locator('.access-field [role=status]').innerText(),/Correct/);
+   }
+   assert.equal(await page.getByRole('button',{name:'Return to council proposals →'}).isEnabled(),true);
+   assert.equal(await page.evaluate(()=>JSON.stringify(s)),accessState);
+   await page.locator('#close').click();
    assert.deepEqual(errors,[]);
    await page.close();
   }
