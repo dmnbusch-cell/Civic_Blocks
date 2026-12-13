@@ -202,7 +202,7 @@ function advanceSimulation(){
   return amount};
  const schedule=(n,slots,delay)=>s.queue.push({d,n,help:slots,due:y+delay});
  switch(i){
- case 31:case 32:case 33:{const p=infrastructurePlans[i];s.infrastructureProjects.push({i,due:y+1});notes.push(p.name+' funded; adds '+p.capacity+' capacity units after year '+(y+1)+'. Annual operating commitment '+money(p.annual)+' starts next year.');break;}
+ case 31:case 32:case 33:{const p=infrastructurePlans[i];s.infrastructureProjects.push({i,due:y+1});notes.push(p.name+' funded; adds '+p.capacity+' capacity units in year '+(y+1)+'. Annual operating commitment '+money(p.annual)+' starts next year.');break;}
  case 0:{
   const applicants=Math.min(20,s.need[d]-sum(s.searchCases[d]));
   const leased=help(d,Math.min(applicants,s.listings[d]));
