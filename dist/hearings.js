@@ -111,6 +111,7 @@ function hearing(returnFromTraffic=false){
  if(s.year>city().years)return;
  const agenda=hearingAgenda(),choices=agenda.candidates;
  if(agenda.preservation){preservationHearing();return;}
+ if(agenda.access&&accessFieldVisit(agenda))return;
  if(agenda.repair&&repairVisit(agenda))return;
  if(agenda.search&&searchVisit(agenda))return;
  if((agenda.curb||agenda.pilot||choices.some(([i])=>i===10||i===11))&&trafficVisit(agenda,returnFromTraffic===true))return;
