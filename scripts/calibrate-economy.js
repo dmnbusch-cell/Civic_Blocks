@@ -1,0 +1,53 @@
+// Deterministic policy stress test using production simulation, no UI or API costs.
+const fs=require('fs'),path=require('path'),vm=require('vm');
+const ctx={localStorage:{getItem:()=>null,setItem:()=>{}},console};
+vm.createContext(ctx);
+vm.runInContext(['policies.js','preservation.js','infrastructure-model.js','budget.js','simulation.js','hearings.js'].map(f=>fs.readFileSync(path.join(__dirname,'../dist',f),'utf8')).join('\n')+`
+function legal(i,d){s.d=d;return i===null||!reason(i)}
+function candidates(ids){for(const i of ids){for(const d of city().names.keys())if(legal(i,d))return [i,d]}return [null,0]}
+function growth(){return candidates([1,2,5,0])}
+function infrastructure(borrow){const ids=infrastructureChoices(s);return candidates(borrow?ids.map(i=>i+6):ids)}
+function strategy(name){
+ if(name==='save')return [null,0];
+ if(name==='bonds')return candidates([5]);
+ if(name==='credits')return candidates([1,0]);
+ if(name==='preserve')return candidates([3,24,23,9,0]);
+ if(name==='zoning')return candidates([2,1,0]);
+ if(name==='growth-only')return growth();
+ if(name==='cash-infrastructure'||name==='bond-infrastructure'||name==='contributions'){
+  if(name==='contributions'&&infrastructureSurvey(s).some(r=>r.gap)&&!s.contributionRate&&contributionChoices(s).includes(34))return [34,0];
+  if(name==='contributions'&&s.contributionRate){const z=candidates([2]);if(z[0]!==null&&zoningFeasibility(s,z[1]).feasible)return z}
+  const p=infrastructure(name==='bond-infrastructure');if(p[0]!==null)return p;
+  return growth();
+ }
+ return hearingAgenda().candidates[0];
+}
+function simulate(level,name,fiscal){
+ s=initial(level);let peakGap=0,emergency=0,actions=[],minCoverage=Infinity;
+ while(s.year<=city().years){
+  const [i,d]=strategy(name);s.d=d;s.proposal=legal(i,d)?i:null;
+  if(s.year<city().years){
+   if(fiscal==='defend'){
+    const c=city(),m=millsForCoverage(s,nextBudget(),1.75);
+    if(m>0)s.taxRate=round3(Math.min(c.baseRate+TAX_MAX,s.adoptedRate+TAX_MOVE,s.taxRate+m));
+   }
+   for(let k=0;k<40&&budgetGap()<0;k++){
+    const c=city(),limit=Math.min(c.baseRate+TAX_MAX,s.adoptedRate+TAX_MOVE);
+    if(fiscal==='cuts-first'&&s.serviceCut<.15){s.serviceCut=SERVICE_CUTS[SERVICE_CUTS.indexOf(s.serviceCut)+1];continue}
+    if(s.taxRate+TAX_STEP<=limit){s.taxRate=round3(s.taxRate+TAX_STEP);continue}
+    if(s.serviceCut<.15){s.serviceCut=SERVICE_CUTS[SERVICE_CUTS.indexOf(s.serviceCut)+1];continue}break;
+   }
+  }
+  const r=advanceSimulation();if(!r)throw Error('Simulation stalled '+level+' '+name+' '+s.year);
+  actions.push(r.record.i);emergency+=r.record.notes.filter(n=>n.includes('emergency tax increase')).length;
+  peakGap=Math.max(peakGap,...infrastructureSurvey(s).map(r=>r.gap));
+  if(s.fundedBudget?.ds>0)minCoverage=Math.min(minCoverage,s.fundedBudget.coverage);
+ }
+ const completed=completedYears(s),goalsMet=goals(s,completed).filter(g=>g.met).length;
+ return {level,name,fiscal,completed,goalsMet,lost:!!s.lost,approval:s.approval,rating:s.rating,tax:s.taxRate,cuts:s.serviceCut,cash:round3(s.cash),homes:sum(s.newHomes),need:housingNeed(s),debt:outstanding(s,completed),minCoverage:Number.isFinite(minCoverage)?round3(minCoverage):null,peakGap,endGaps:infrastructureSurvey(s).map(r=>r.gap),infrastructure:s.infrastructureProjects.length,restricted:round3(s.infrastructureReserve),emergency,actions};
+}
+this.simulate=simulate;`,ctx);
+const results=[];
+for(const level of [1,2])for(const name of ['save','bonds','credits','preserve','zoning','growth-only','cash-infrastructure','bond-infrastructure','contributions','hearing'])for(const fiscal of ['tax-first','cuts-first','defend'])results.push(ctx.simulate(level,name,fiscal));
+for(const r of results){if(!Number.isFinite(r.cash)||r.cash<-.001||r.restricted<0)throw Error('Invalid fiscal result '+JSON.stringify(r))}
+console.log(JSON.stringify(results,null,2));
