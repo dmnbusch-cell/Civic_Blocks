@@ -42,7 +42,11 @@ const {spawn}=require('node:child_process');
     if(await page.locator('.bus-stop-panel').count()){
      for(const [label,frame] of [['Stop at curb',1],['Open doors',2],['Depart safely',3],['Replay arrival',0]]){
       await page.getByRole('button',{name:label,exact:true}).click();
-      assert.match(await page.locator('.bus-stop-scene img').getAttribute('src'),new RegExp('bus-motion-'+frame+'\\.webp(s,0,trafficPreview,false).travel;return Math.min(t.spare,t.trips-t.shift)});
+      assert.equal(await page.locator('.bus-stop-scene img').getAttribute('src'),'art/expansion/bus-motion-'+frame+'.webp');
+     }
+     assert.equal(await page.evaluate(()=>JSON.stringify(s)),trafficState);
+    }
+    const target=await page.evaluate(()=>{const t=trafficExperiment(s,0,trafficPreview,false).travel;return Math.min(t.spare,t.trips-t.shift)});
     for(let i=0;i<target;i++)await page.getByRole('button',{name:'Assign slot',exact:true}).click();
     await page.getByRole('button',{name:'Check allocation'}).click();
     assert.match(await page.locator('.street-allocation [role=status]').innerText(),/Correct/);
