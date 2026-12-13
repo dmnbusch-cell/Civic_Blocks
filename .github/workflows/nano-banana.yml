@@ -1,0 +1,73 @@
+name: Nano Banana asset smoke test
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Gemini image model ID
+        default: gemini-nano-banana-3
+        required: true
+        type: string
+  push:
+    branches: [feature/nano-banana-assets]
+    paths: ['.github/workflows/nano-banana.yml']
+permissions:
+  contents: read
+concurrency:
+  group: civic-blocks-image-test
+  cancel-in-progress: false
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install image validator
+        run: pip install Pillow
+      - name: Generate one test asset
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          IMAGE_MODEL: ${{ inputs.model || 'gemini-nano-banana-3' }}
+        run: |
+          python - <<'PY'
+          import os, json, urllib.request, urllib.error, base64, re, io
+          from pathlib import Path
+          from PIL import Image
+          key = os.environ.get('GEMINI_API_KEY')
+          model = os.environ['IMAGE_MODEL']
+          if not key:
+              raise SystemExit('Missing GEMINI_API_KEY repository secret')
+          if not re.fullmatch(r'gemini-[a-z0-9.\-]+', model):
+              raise SystemExit('Invalid model ID')
+          root = 'https://generativelanguage.googleapis.com/v1beta/models/'
+          def request(url, payload=None):
+              req = urllib.request.Request(url, data=None if payload is None else json.dumps(payload).encode(), headers={'x-goog-api-key': key, 'Content-Type': 'application/json'})
+              try:
+                  with urllib.request.urlopen(req, timeout=150) as response:
+                      return json.load(response)
+              except urllib.error.HTTPError as e:
+                  raise SystemExit(f'Gemini API HTTP {e.code}; check model access, billing and API key restrictions') from None
+          info = request(root + model)
+          print('Model verified:', info.get('name', model))
+          prompt = 'Create a square illustrated educational city-building game asset: a modest four-story brick affordable apartment building with street trees, isometric three-quarter view, clean readable forms, warm muted colors, plain neutral background, no text or logos.'
+          result = request(root + model + ':generateContent', {'contents':[{'parts':[{'text':prompt}]}], 'generationConfig':{'responseModalities':['IMAGE'], 'imageConfig':{'aspectRatio':'1:1','imageSize':'1K'}}})
+          parts = [p for c in result.get('candidates',[]) for p in c.get('content',{}).get('parts',[]) if p.get('inlineData',{}).get('mimeType','').startswith('image/')]
+          if not parts:
+              raise SystemExit('No image returned by Gemini')
+          out = Path('generated'); out.mkdir(exist_ok=True)
+          data = base64.b64decode(parts[0]['inlineData']['data'], validate=True)
+          with Image.open(io.BytesIO(data)) as image:
+              image.load()
+              if min(image.size) < 256:
+                  raise SystemExit('Image too small')
+              image.save(out/'apartment-smoke-test.png')
+              print('Validated image dimensions:', image.size)
+          (out/'manifest.json').write_text(json.dumps({'model':model,'prompt':prompt,'file':'apartment-smoke-test.png'},indent=2))
+          PY
+      - uses: actions/upload-artifact@v6
+        with:
+          name: civic-blocks-nano-banana-test
+          path: generated/
+          if-no-files-found: error
+          retention-days: 14
