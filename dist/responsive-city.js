@@ -21,3 +21,28 @@ function pilotBoilerArt(trial,done){
  const state=trial?(trial.hours===24?'heating':'idle'):'fault';
  return '<div class="pilot-boiler"><img src="art/pilot/boiler-scene.webp" alt="Illustrated basement mechanical room"><div class="pilot-boiler-status"><img class="'+(state==='heating'?'working':'')+'" src="art/pilot/'+state+'.webp" alt=""><span>'+(done?'Assessment complete':trial?(trial.hours===24?'Electric heat operating':'Existing heat remains limited'):'Heating fault under investigation')+'</span></div></div>';
 }
+
+/* The field visit is observational: experiments never commit a policy or spend city funds. */
+let trafficVisitKey='',trafficVisited=new Set(),trafficPreview=0;
+function trafficVisit(agenda,returnToCouncil=false){
+ const d=agenda.district;
+ if(!Number.isInteger(d))return false;
+ const key=[s.level,s.year,d,agenda.curb?'curb':agenda.pilot?'pilot':'traffic'].join(':');
+ if(key!==trafficVisitKey){trafficVisitKey=key;trafficVisited=new Set();trafficPreview=0}
+ if(returnToCouncil){trafficVisited.add(key);return false}
+ if(trafficVisited.has(key))return false;
+ openTrafficField(d,Boolean(agenda.curb));return true;
+}
+function trafficExperiment(state,d,mode,isCurb){
+ const draft={...state,priorityLane:state.priorityLane.slice(),busThrough:state.busThrough.slice(),curbVote:state.curbVote.slice()};
+ if(isCurb){if(mode===1)draft.curbVote[d]=17;if(mode===2)draft.curbVote[d]=18}
+ else {if(mode===1)draft.busThrough[d]=state.year+2;if(mode===2)draft.priorityLane[d]=true}
+ return {travel:corridor(draft,d,state.year),curb:curbSurvey(draft,d)};
+}
+function openTrafficField(d,isCurb){
+ const now=trafficExperiment(s,d,trafficPreview,isCurb),t=now.travel,c=now.curb;
+ const options=isCurb?['Current curb','Timed loading bay','Off-peak deliveries']:['Current service','Peak bus pilot','Priority bus lane'];
+ const carCount=Math.min(6,Math.ceil(Math.max(0,t.trips-t.shift)/5));
+ const cars=Array.from({length:carCount},(_,i)=>'<img class="traffic-car" alt="" src="art/pilot/car.webp" style="--delay:'+(-i*2.4)+'s;--speed:'+(t.overflow?17:9)+'s">').join('');
+ openModal('<section class="traffic-field"><div class="eyebrow">FIELD VISIT · '+city().names[d]+'</div><h2>Observe the morning rush</h2><p>Try two street layouts before returning to council. These experiments do not adopt a policy or spend city funds.</p><div class="traffic-stage"><img class="traffic-backdrop" src="art/pilot/street-scene.webp" alt="Illustrated urban intersection"><div class="traffic-overlay" aria-hidden="true">'+cars+(t.shift?'<img class="traffic-bus" src="art/pilot/bus.webp" alt="">':'')+'</div></div><div class="traffic-controls">'+options.map((name,i)=>'<button class="secondary" aria-pressed="'+(i===trafficPreview)+'" onclick="trafficPreview='+i+';openTrafficField('+d+','+isCurb+')">'+name+'</button>').join(' ')+'</div><div class="heat-readout"><p>Additional peak trips: '+t.trips+' · shifted to buses: '+t.shift+' · <b>'+t.overflow+' over road capacity</b></p><p>Peak delivery slots: '+c.capacity+' · <b>'+c.shortfall+' stops without a slot</b> · '+c.offPeak+' off peak. Accessible pickup bays: '+c.pickupBays+'.</p></div><p>Which approach helps commuters, and what does it cost local shops?</p><button class="primary" onclick="hearing(true)">Return to council proposals →</button></section>');
+}
