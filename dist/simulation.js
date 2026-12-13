@@ -11,7 +11,7 @@ const cities={
 const sum=values=>values.reduce((total,value)=>total+value,0);
 function initial(level=1){
  const c=cities[level], blank=()=>c.names.map(()=>false);
- return {level,year:1,cash:c.cash,stock:c.stock,need:[...c.need],risk:[...c.risk],preservation:null,preservationIntroduced:false,boilerChoice:null,access:c.names.map(()=>null),repairProjects:c.names.map(()=>null),sites:blank(),land:blank(),landUsed:blank(),acquired:blank(),busThrough:c.names.map(()=>0),pilotGap:blank(),busPlan:c.names.map(()=>null),priorityLane:blank(),curbVote:c.names.map(()=>null),trafficKnown:blank(),newHomes:c.names.map(()=>0),searchCases:c.names.map(()=>[0,0,0]),rentNeed:c.names.map(()=>0),rentBills:c.names.map(()=>0),listings:[...c.vacancies],queue:[],infrastructureProjects:[],contracts:[],services:false,levy:false,bonds:[],history:[],research:[],d:0,proposal:null,unlocked:level===2,
+ return {level,year:1,cash:c.cash,stock:c.stock,need:[...c.need],risk:[...c.risk],preservation:null,preservationIntroduced:false,boilerChoice:null,access:c.names.map(()=>null),repairProjects:c.names.map(()=>null),sites:blank(),land:blank(),landUsed:blank(),acquired:blank(),busThrough:c.names.map(()=>0),pilotGap:blank(),busPlan:c.names.map(()=>null),priorityLane:blank(),curbVote:c.names.map(()=>null),trafficKnown:blank(),newHomes:c.names.map(()=>0),searchCases:c.names.map(()=>[0,0,0]),rentNeed:c.names.map(()=>0),rentBills:c.names.map(()=>0),listings:[...c.vacancies],queue:[],infrastructureProjects:[],infrastructureReserve:0,contributionRate:0,contracts:[],services:false,levy:false,bonds:[],history:[],research:[],d:0,proposal:null,unlocked:level===2,
   taxRate:c.baseRate,adoptedRate:c.baseRate,serviceCut:0,rating:c.rating,upgradeWatch:0,approval:c.approval,approvalHistory:[],events:[],elections:[],lost:null,fundedBudget:null};
 }
 const key='civic-blocks-city-v1';
@@ -45,7 +45,7 @@ function loadCity(){
 }
 let s=loadCity();
 function city(){return cities[s.level]}
-function price(i){if(i===16)return rentQuote(s.d).creditDollars/1000000;return i===1&&s.land[s.d]?2:policies[i].cost}
+function price(i){if(infrastructurePolicy(i))return round3(policies[i].cost-infrastructureCapitalShare(s,i));if(i===16)return rentQuote(s.d).creditDollars/1000000;return i===1&&s.land[s.d]?2:policies[i].cost}
 // Budget, debt and approval rules live in budget.js.
 // A separate panel of housed, unassisted renters renews once each game year.
 function housingNeed(state){return sum(state.need)+sum(state.rentNeed)}
@@ -158,7 +158,7 @@ function availablePolicies(){
  if(repairHouseholds(s,s.d))base.push(23,24);
  base.push(...accessChoices(s,s.d));
  if(preservationOpen(s))base.push(28,29,30);
- base.push(...infrastructureChoices(s));
+ base.push(...infrastructureChoices(s),...contributionChoices(s));
  return base;
 }
 function reason(i){
@@ -177,7 +177,8 @@ function reason(i){
  if(i>=25&&i<=27&&!accessChoices(s,s.d).includes(i))return 'This access plan is unavailable here.';
  if(citywideGrant(i)&&!preservationOpen(s))return 'A two-year preservation vote is not available.';
  if(infrastructurePolicy(i)&&!infrastructureChoices(s).includes(i))return 'No unaddressed capacity shortfall or an expansion is already pending.';
- if(i<0||(i>=city().policies&&(i<10||i>33)))return 'Graduate to Grandhaven to unlock this policy.';
+ if(contributionPolicy(i)&&!contributionChoices(s).includes(i))return 'No change to developer contribution policy is available.';
+ if(i<0||(i>=city().policies&&(i<10||i>36)))return 'Graduate to Grandhaven to unlock this policy.';
  if(s.year>city().years)return 'Your council term is complete.';
  if(price(i)>s.cash)return 'The treasury cannot cover this proposal.';
  if(i===4&&s.levy)return 'The levy is already in effect.';
@@ -202,7 +203,8 @@ function advanceSimulation(){
   return amount};
  const schedule=(n,slots,delay)=>s.queue.push({d,n,help:slots,due:y+delay});
  switch(i){
- case 31:case 32:case 33:{const p=infrastructurePlans[i];s.infrastructureProjects.push({i,due:y+1});notes.push(p.name+' funded; adds '+p.capacity+' capacity units in year '+(y+1)+'. Annual operating commitment '+money(p.annual)+' starts next year.');break;}
+ case 34:case 35:case 36:s.contributionRate=contributionRates[i];notes.push('Future private zoning projects use a contribution of '+money(s.contributionRate)+' per modeled affordable home. Public affordable projects are exempt.');break;
+ case 31:case 32:case 33:{const p=infrastructurePlans[i];const restricted=infrastructureCapitalShare(s,i);s.infrastructureReserve=round3((s.infrastructureReserve||0)-restricted);if(restricted)notes.push(money(restricted)+' from restricted developer receipts pays infrastructure capital.');s.infrastructureProjects.push({i,due:y+1});notes.push(p.name+' funded; adds '+p.capacity+' capacity units in year '+(y+1)+'. Annual operating commitment '+money(p.annual)+' starts next year.');break;}
  case 0:{
   const applicants=Math.min(20,s.need[d]-sum(s.searchCases[d]));
   const leased=help(d,Math.min(applicants,s.listings[d]));
@@ -216,11 +218,11 @@ function advanceSimulation(){
   notes.push(leased+' voucher households signed existing leases with '+policies[i].name.toLowerCase()+'. '+sum(s.searchCases[d])+' voucher households in '+c.names[d]+' are still searching.');
   break}
  case 1:{const land=s.land[d];schedule(land?42:24,land?30:16,2);if(land){s.land[d]=false;s.landUsed[d]=true}notes.push((land?'Your land bank parcel lowered today’s cost and made room for 42':'Your financing closed the gap for 24')+' apartments. They open in year '+(y+2)+'.');break}
- case 2:{s.sites[d]=true;const n=c.zoning[d];if(n){
+ case 2:{s.sites[d]=true;const feasibility=zoningFeasibility(s,d),n=feasibility.homes;if(n){
    const moves=zoningMoves(s,d);s.stock-=moves;s.risk[d]-=moves;s.need[d]+=moves;
    if(moves){notes.push('The selected site includes '+moves+' occupied apartments on the inspection list. Redevelopment displaces those households this year.');addEvent(s,'Families displaced by redevelopment',-moves*cityScale(s))}
-   schedule(n,n,1);
-  }notes.push(n?n+' affordable homes are due in year '+(y+1)+'.':'The zoning vote passed. Rents would not cover construction costs here, so no builder broke ground.');break}
+   schedule(n,n,1);s.queue.at(-1).contribution=feasibility.contribution;
+  }notes.push(n?n+' affordable homes are due in year '+(y+1)+'.':'+(c.zoning[d]?'The contribution exceeds modeled project headroom; no builder broke ground.':'Rents would not cover construction costs here, so no builder broke ground.'));break}
  case 3:{
   const homes=Math.min(12,s.risk[d]);
   if(d===2){
@@ -279,7 +281,7 @@ function advanceSimulation(){
  }
  for(const contract of s.contracts.filter(x=>x.end===y)){s.risk[contract.d]+=contract.n;notes.push('Operating support expired for '+contract.n+' homes in '+c.names[contract.d]+'. They returned to the inspection list.')}
  s.contracts=s.contracts.filter(x=>x.end>y);
- for(const q of s.queue.filter(q=>q.due===y)){s.stock+=q.n;s.newHomes[q.d]+=q.n;addEvent(s,'Ribbon cuttings for new homes',0.15*q.n*cityScale(s));notes.push(q.n+' homes opened in '+c.names[q.d]+'. '+help(q.d,q.help)+' households came off the urgent list.')}
+ for(const q of s.queue.filter(q=>q.due===y)){if(q.contribution){s.infrastructureReserve=round3((s.infrastructureReserve||0)+q.contribution);notes.push(money(q.contribution)+' developer contribution received for infrastructure capital only.');}s.stock+=q.n;s.newHomes[q.d]+=q.n;addEvent(s,'Ribbon cuttings for new homes',0.15*q.n*cityScale(s));notes.push(q.n+' homes opened in '+c.names[q.d]+'. '+help(q.d,q.help)+' households came off the urgent list.')}
  s.queue=s.queue.filter(q=>q.due>y);
  const trafficNews=[];
  for(let k=0;k<c.names.length;k++){
@@ -352,6 +354,6 @@ function advanceSimulation(){
   grantReport.risk=s.risk.slice();
   notes.push(grantReport.protectedHomes+' homes repaired citywide; '+grantReport.retained+' households stayed or returned. '+grantReport.relocated+' relocated. '+sum(s.risk)+' homes remain at risk. '+money(grantReport.reserved)+' reserved for next year.');
  }
- const record={y,i,grantReport,accessNotes,rentEvent,rentDelta,trafficNews,approval:s.approval,rating:s.rating,election:s.elections.find(e=>e.y===y)||null,title:i===null?'Carry funds forward':policies[i].name,place:infrastructurePolicy(i)||citywideGrant(i)||i===4||i===15||i===null?c.name:c.names[d],notes,needChange:housingNeed(s)-oldNeed,stockChange:s.stock-oldStock};
+ const record={y,i,grantReport,accessNotes,rentEvent,rentDelta,trafficNews,approval:s.approval,rating:s.rating,election:s.elections.find(e=>e.y===y)||null,title:i===null?'Carry funds forward':policies[i].name,place:contributionPolicy(i)||infrastructurePolicy(i)||citywideGrant(i)||i===4||i===15||i===null?c.name:c.names[d],notes,needChange:housingNeed(s)-oldNeed,stockChange:s.stock-oldStock};
  s.history.push(record);s.year=s.lost?c.years+1:s.year+1;s.proposal=null;return {record,graduated:!hadUnlock&&s.unlocked};
 }
