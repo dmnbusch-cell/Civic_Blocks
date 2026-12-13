@@ -1,0 +1,122 @@
+[
+  {
+    "id": "housing-construction",
+    "kind": "sheet",
+    "prompt": "Civic Blocks city-building game, warm muted sage greens, terracotta, cream and dusty teal, charming hand-painted architectural illustration, clean silhouettes, consistent elevated three-quarter isometric camera, soft daylight, no text, no logos. Exactly 2 by 2 equally sized cells, same apartment building footprint and fixed camera, sequential stages top left excavated lot, top right foundation, bottom left exposed framing with crane, bottom right completed occupied four-story apartment. White backgrounds, identical placement and scale, generous margins."
+  },
+  {
+    "id": "water-expansion",
+    "kind": "sheet",
+    "prompt": "Civic Blocks city-building game, warm muted sage greens, terracotta, cream and dusty teal, charming hand-painted architectural illustration, clean silhouettes, consistent elevated three-quarter isometric camera, soft daylight, no text, no logos. Exactly 2 by 2 isolated equally sized cells, same municipal water treatment facility, top left original compact tanks, top right fenced excavation, bottom left additional tank under construction, bottom right expanded operational facility. White backgrounds, same fixed camera and baseline."
+  },
+  {
+    "id": "school-expansion",
+    "kind": "sheet",
+    "prompt": "Civic Blocks city-building game, warm muted sage greens, terracotta, cream and dusty teal, charming hand-painted architectural illustration, clean silhouettes, consistent elevated three-quarter isometric camera, soft daylight, no text, no logos. Exactly 2 by 2 isolated equally sized cells, same brick neighborhood school, original school, fenced extension excavation, addition under construction, completed school wing, reading order. White backgrounds, matching baseline and fixed camera."
+  },
+  {
+    "id": "services-expansion",
+    "kind": "sheet",
+    "prompt": "Civic Blocks city-building game, warm muted sage greens, terracotta, cream and dusty teal, charming hand-painted architectural illustration, clean silhouettes, consistent elevated three-quarter isometric camera, soft daylight, no text, no logos. Exactly 2 by 2 equally sized isolated cells, same municipal public works depot with garage doors, original depot, preparation for extension, extension under construction, expanded operating depot. White background, matching placement and perspective."
+  },
+  {
+    "id": "election-hall",
+    "kind": "scene",
+    "prompt": "Civic Blocks city-building game, warm muted sage greens, terracotta, cream and dusty teal, charming hand-painted architectural illustration, clean silhouettes, consistent elevated three-quarter isometric camera, soft daylight, no text, no logos. Wide cinematic town hall interior on election night, empty podium, large blank tally board, ballot boxes and warm lamps, clear foreground space for overlaying characters, no writing or numerals."
+  },
+  {
+    "id": "election-reactions",
+    "kind": "sheet",
+    "prompt": "Civic Blocks city-building game, warm muted sage greens, terracotta, cream and dusty teal, charming hand-painted architectural illustration, clean silhouettes, consistent elevated three-quarter isometric camera, soft daylight, no text, no logos. Exactly 2 by 2 equal cells of same diverse group of three adult fictional residents, neutral anticipation, pleased applause, concerned disappointment, reflective conversation, reading order. Full-body figures isolated on white with consistent clothing and camera."
+  },
+  {
+    "id": "bayfield-panorama",
+    "kind": "scene",
+    "prompt": "Civic Blocks city-building game, warm muted sage greens, terracotta, cream and dusty teal, charming hand-painted architectural illustration, clean silhouettes, consistent elevated three-quarter isometric camera, soft daylight, no text, no logos. Wide coastal harbor town panorama with brick rowhouses, low-rise apartments, waterfront, trees and municipal buildings, clear streets, inviting coherent cityscape, no people close up."
+  },
+  {
+    "id": "grandhaven-panorama",
+    "kind": "scene",
+    "prompt": "Civic Blocks city-building game, warm muted sage greens, terracotta, cream and dusty teal, charming hand-painted architectural illustration, clean silhouettes, consistent elevated three-quarter isometric camera, soft daylight, no text, no logos. Wide dense metropolitan cityscape, mid-rise brick and taller apartment buildings, transit avenues, parks and civic buildings, distinct skyline, no lettering."
+  },
+  {
+    "id": "resident-portraits",
+    "kind": "sheet",
+    "prompt": "Civic Blocks city-building game, warm muted sage greens, terracotta, cream and dusty teal, charming hand-painted architectural illustration, clean silhouettes, consistent elevated three-quarter isometric camera, soft daylight, no text, no logos. Precisely aligned 2 by 2 equal cells, four distinct fictional adult resident portraits, tenant, construction worker, maintenance technician, commuter, head and shoulders, friendly expressive faces, isolated white background, consistent scale."
+  },
+  {
+    "id": "repair-interior",
+    "kind": "scene",
+    "prompt": "Civic Blocks city-building game, warm muted sage greens, terracotta, cream and dusty teal, charming hand-painted architectural illustration, clean silhouettes, consistent elevated three-quarter isometric camera, soft daylight, no text, no logos. Wide illustrated cutaway occupied apartment kitchen and adjacent plumbing service shaft under repair, safe orderly worksite, clear interactive zones, no characters, no labels."
+  },
+  {
+    "id": "housing-search",
+    "kind": "scene",
+    "prompt": "Civic Blocks city-building game, warm muted sage greens, terracotta, cream and dusty teal, charming hand-painted architectural illustration, clean silhouettes, consistent elevated three-quarter isometric camera, soft daylight, no text, no logos. Wide cozy housing assistance office with apartment listing boards containing abstract blank shapes, desks, seats, windows and map board, space to overlay characters, no readable text."
+  },
+  {
+    "id": "accessibility-interior",
+    "kind": "scene",
+    "prompt": "Civic Blocks city-building game, warm muted sage greens, terracotta, cream and dusty teal, charming hand-painted architectural illustration, clean silhouettes, consistent elevated three-quarter isometric camera, soft daylight, no text, no logos. Wide illustrated apartment lobby with stairs, elevator shaft location, accessible entrance and ground floor corridor, clear navigational spaces, no text or people."
+  },
+  {
+    "id": "construction-site",
+    "kind": "scene",
+    "prompt": "Civic Blocks city-building game, warm muted sage greens, terracotta, cream and dusty teal, charming hand-painted architectural illustration, clean silhouettes, consistent elevated three-quarter isometric camera, soft daylight, no text, no logos. Wide construction site with excavated area, foundation, structural framing and materials arranged clearly for a scheduling mini-game, elevated view, no text or people."
+  },
+  {
+    "id": "transit-intersection",
+    "kind": "scene",
+    "prompt": "Civic Blocks city-building game, warm muted sage greens, terracotta, cream and dusty teal, charming hand-painted architectural illustration, clean silhouettes, consistent elevated three-quarter isometric camera, soft daylight, no text, no logos. Wide detailed urban intersection with bus stops, loading bays, crosswalks, storefronts and sidewalks, clear roadway space for animated vehicle overlays, no vehicles or people, no writing."
+  },
+  {
+    "id": "infrastructure-survey",
+    "kind": "scene",
+    "prompt": "Civic Blocks city-building game, warm muted sage greens, terracotta, cream and dusty teal, charming hand-painted architectural illustration, clean silhouettes, consistent elevated three-quarter isometric camera, soft daylight, no text, no logos. Wide municipal utility campus showing water treatment tanks, school grounds and public works depot as distinct illustrated zones, accessible paths and open spaces, no text."
+  },
+  {
+    "id": "worker-motion",
+    "kind": "sheet",
+    "prompt": "Civic Blocks city-building game, warm muted sage greens, terracotta, cream and dusty teal, charming hand-painted architectural illustration, clean silhouettes, consistent elevated three-quarter isometric camera, soft daylight, no text, no logos. Precisely aligned 2 by 2 sheet of the same fictional construction worker in four sequential walking poses, full body same clothing and proportions, same baseline and scale, isolated white cells."
+  },
+  {
+    "id": "bus-motion",
+    "kind": "sheet",
+    "prompt": "Civic Blocks city-building game, warm muted sage greens, terracotta, cream and dusty teal, charming hand-painted architectural illustration, clean silhouettes, consistent elevated three-quarter isometric camera, soft daylight, no text, no logos. Precisely aligned 2 by 2 sheet showing same city bus in four states: approaching stop, stopped doors closed, doors open, departing, same position and perspective, white cells, no lettering."
+  },
+  {
+    "id": "housing-variety",
+    "kind": "sheet",
+    "prompt": "Civic Blocks city-building game, warm muted sage greens, terracotta, cream and dusty teal, charming hand-painted architectural illustration, clean silhouettes, consistent elevated three-quarter isometric camera, soft daylight, no text, no logos. Exactly 2 by 2 equal isolated cells of four distinct affordable apartment designs: brick courtyard, modern low rise, mixed-use midrise, tall residential tower. Consistent isometric angle, white background."
+  },
+  {
+    "id": "preservation-motion",
+    "kind": "sheet",
+    "prompt": "Civic Blocks city-building game, warm muted sage greens, terracotta, cream and dusty teal, charming hand-painted architectural illustration, clean silhouettes, consistent elevated three-quarter isometric camera, soft daylight, no text, no logos. Exactly 2 by 2 equal isolated cells showing same aging brick apartment building in four stages: weathered, scaffolding installed, partial facade restoration, completed restoration. Fixed geometry and angle, white background."
+  },
+  {
+    "id": "council-chamber",
+    "kind": "scene",
+    "prompt": "Civic Blocks city-building game, warm muted sage greens, terracotta, cream and dusty teal, charming hand-painted architectural illustration, clean silhouettes, consistent elevated three-quarter isometric camera, soft daylight, no text, no logos. Wide warmly lit municipal council chamber with semicircular dais and audience seating, architectural details, no text or people, foreground room for character overlays."
+  },
+  {
+    "id": "neighborhood-night",
+    "kind": "scene",
+    "prompt": "Civic Blocks city-building game, warm muted sage greens, terracotta, cream and dusty teal, charming hand-painted architectural illustration, clean silhouettes, consistent elevated three-quarter isometric camera, soft daylight, no text, no logos. Wide Bayfield neighborhood at dusk, illuminated apartment windows, street lamps, soft warm atmosphere, elevated street perspective, no text."
+  },
+  {
+    "id": "neighborhood-day",
+    "kind": "scene",
+    "prompt": "Civic Blocks city-building game, warm muted sage greens, terracotta, cream and dusty teal, charming hand-painted architectural illustration, clean silhouettes, consistent elevated three-quarter isometric camera, soft daylight, no text, no logos. Wide Grandhaven neighborhood in daylight, street-level shops, apartments, school grounds, sidewalks and trees, no vehicles or people in foreground, no text."
+  },
+  {
+    "id": "utility-worker",
+    "kind": "sheet",
+    "prompt": "Civic Blocks city-building game, warm muted sage greens, terracotta, cream and dusty teal, charming hand-painted architectural illustration, clean silhouettes, consistent elevated three-quarter isometric camera, soft daylight, no text, no logos. Exactly 2 by 2 equally sized white cells showing same municipal technician in four poses inspecting a clipboard, checking valve, using tool, giving completion signal, full body fixed scale."
+  },
+  {
+    "id": "ballot-motion",
+    "kind": "sheet",
+    "prompt": "Civic Blocks city-building game, warm muted sage greens, terracotta, cream and dusty teal, charming hand-painted architectural illustration, clean silhouettes, consistent elevated three-quarter isometric camera, soft daylight, no text, no logos. Exactly 2 by 2 equal white cells of same ballot box and hand, sequential empty slot, ballot approaching, ballot entering, hand withdrawing, fixed view and object placement, no writing."
+  }
+]
