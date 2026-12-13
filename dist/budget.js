@@ -161,6 +161,9 @@ function approvalParts(state, year = Math.min(state.year - 1, cities[state.level
   // list here is the urgent list only.
   const start = sum(c.need), now = sum(state.need);
   parts.push(['Urgent waiting list (' + start + ' → ' + now + ')', clamp((start - now) * 24 / start, -12, 12)]);
+  // Durable benefit of net affordable stock, separate from urgent-list placements.
+  const netHomes=Math.max(0,state.stock-c.stock),stockTarget=state.level===1?40:75;
+  parts.push(['Net affordable housing supply ('+netHomes+' added)',Math.min(12,12*netHomes/stockTarget)]);
   const recent = new Map();
   for (const e of state.events) {
     const v = eventEffect(state, e, year);
