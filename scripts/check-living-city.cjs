@@ -111,6 +111,14 @@ const {spawn}=require('node:child_process');
    assert.equal(await page.locator('#dialog').isVisible(),false);
    assert.equal(await page.evaluate(()=>{const x=JSON.parse(JSON.stringify(s));delete x.infrastructureVisits;return JSON.stringify(x)}),infraState);
    assert.equal(await page.evaluate(()=>infrastructureVisit()),false);
+   await page.evaluate(()=>{s.newHomes[0]=60;s.cash=8;s.infrastructureProjects=[];});
+   const projection=await page.evaluate(()=>{const base=cityBudget(s,s.year+1);const proposed=nextBudget(s,31);return {gap:base.deposit-proposed.deposit,choices:infrastructureChoices(s)}});
+   assert.ok(Math.abs(projection.gap-.2)<1e-8);assert.ok(projection.choices.includes(31));
+   await page.evaluate(()=>{s.infrastructureProjects=[{i:31,due:s.year+1}]});
+   assert.equal(await page.evaluate(()=>infrastructureSurvey(s)[0].capacity),48);
+   assert.equal(await page.evaluate(()=>infrastructureSurvey(s,s.year+1)[0].capacity),88);
+   assert.equal(await page.evaluate(()=>infrastructureChoices(s).includes(31)),false);
+   assert.equal(await page.evaluate(()=>cityBudget(s,s.year+1).infrastructure),.2);
    assert.deepEqual(errors,[]);
    await page.close();
   }
