@@ -1,0 +1,30 @@
+name: Import approved visual expansion
+on:
+  push:
+    branches: [feature/expansion-art-integration]
+    paths: ['.github/workflows/import-art-expansion.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install Pillow
+      - name: Retrieve existing artwork only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 49117615103 --name civic-blocks-visual-expansion --dir approved
+      - run: python art-expansion/import.py
+      - name: Commit optimized images
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add dist/art/expansion
+          git diff --cached --quiet || git commit -m 'Import approved Nano Banana expansion artwork'
+          git pull --rebase origin feature/expansion-art-integration
+          git push origin HEAD:feature/expansion-art-integration
