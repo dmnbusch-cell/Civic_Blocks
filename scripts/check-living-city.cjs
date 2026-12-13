@@ -39,6 +39,13 @@ const {spawn}=require('node:child_process');
    const trafficState=await page.evaluate(()=>JSON.stringify(s));
    for(const mode of ['Peak bus pilot','Priority bus lane']){
     await page.getByRole('button',{name:mode,exact:true}).click();
+    if(await page.locator('.bus-stop-panel').count()){
+     for(const [label,frame] of [['Stop at curb',1],['Open doors',2],['Depart safely',3],['Replay arrival',0]]){
+      await page.getByRole('button',{name:label,exact:true}).click();
+      assert.equal(await page.locator('.bus-stop-scene img').getAttribute('src'),'art/expansion/bus-motion-'+frame+'.webp');
+     }
+     assert.equal(await page.evaluate(()=>JSON.stringify(s)),trafficState);
+    }
     const target=await page.evaluate(()=>{const t=trafficExperiment(s,0,trafficPreview,false).travel;return Math.min(t.spare,t.trips-t.shift)});
     for(let i=0;i<target;i++)await page.getByRole('button',{name:'Assign slot',exact:true}).click();
     await page.getByRole('button',{name:'Check allocation'}).click();
@@ -61,7 +68,7 @@ const {spawn}=require('node:child_process');
    await page.locator('#close').click();
    await page.evaluate(()=>{s.searchCases[0]=[8,5,4];s.cash=3;searchVisit({district:0});});
    const searchState=await page.evaluate(()=>JSON.stringify(s));
-   const selects=page.locator('.search-field select');
+   const selects=page.locator('.search-field select[onchange^="searchFieldAnswer"]');
    assert.equal(await selects.count(),3);
    await selects.nth(0).selectOption('1');
    await page.getByRole('button',{name:'Return to council proposals →'}).click();
@@ -72,6 +79,13 @@ const {spawn}=require('node:child_process');
    assert.match(await page.locator('.search-field .heat-readout').innerText(),/11 still searching/);
    await page.getByRole('button',{name:'Deposit grant',exact:true}).click();
    assert.match(await page.locator('.search-field .heat-readout').innerText(),/4 potential placements/);
+   const matchResult=await page.evaluate(()=>{const p=rentalMatchingPuzzle([8,5,4]);return {max:rentalMatchingMax(p),invalid:rentalMatchingScore(p,{0:0,1:0,2:-1}),valid:rentalMatchingScore(p,{0:-1,1:0,2:1}),best:searchBestChoices(s,0)}});
+   assert.deepEqual(matchResult,{max:2,invalid:-1,valid:2,best:[12]});
+   const matching=page.locator('.rental-match select');
+   for(const [i,value] of [[0,-1],[1,0],[2,1]])await matching.nth(i).selectOption(String(value));
+   await page.locator('.search-tradeoff input').first().check();
+   assert.equal(await page.evaluate(()=>rentalMatchingScore(rentalMatchingPuzzle(searchFieldSession.counts),searchFieldSession.matches)),2);
+   assert.equal(await page.evaluate(()=>searchFieldSession.choice),12);
    assert.equal(await page.evaluate(()=>JSON.stringify(s)),searchState);
    await page.locator('#close').click();
    await page.evaluate(()=>{s.queue=[{d:0,n:24,help:16,due:s.year+2},{d:1,n:22,help:20,due:s.year+1}];constructionVisit()});
@@ -85,7 +99,15 @@ const {spawn}=require('node:child_process');
    assert.equal(await page.evaluate(()=>JSON.stringify(s)),constructionState);
    for(let i=0;i<2;i++)await years.nth(i).selectOption(String(await page.evaluate(i=>s.queue[i].due,i)));
    await page.getByRole('button',{name:'Confirm occupancy calendar →'}).click();
+   assert.match(await page.locator('.construction-field [role=status]').innerText(),/remaining urgent waiting list/);
+   const allocation=await page.evaluate(()=>constructionOccupancyPlan(constructionSession.projects,s.need).map(r=>r.placements));
+   const fields=page.locator('.occupancy-planning input');
+   assert.equal(await fields.count(),allocation.length);
+   for(let i=0;i<allocation.length;i++){await fields.nth(i).fill(String(allocation[i]));await fields.nth(i).blur();}
+   await page.getByRole('button',{name:'Confirm occupancy calendar →'}).click();
    assert.equal(await page.locator('#dialog').isVisible(),false);
+   const overlap=await page.evaluate(()=>constructionOccupancyPlan([{d:0,n:20,help:20,due:3},{d:0,n:18,help:18,due:4}],[30]).map(r=>r.placements));
+   assert.deepEqual(overlap,[20,10]);
    assert.equal(await page.evaluate(()=>{const current=JSON.parse(JSON.stringify(s));delete current.constructionFieldVisits;return JSON.stringify(current)}),constructionState);
    assert.equal(await page.evaluate(()=>constructionVisit()),false);
    await page.evaluate(()=>{s.access[2]={year:s.year,homes:8,votes:[],reserve:8000,due:0,open:false,people:['Mira','Leo'].map(name=>({name,home:'Third floor with stairs only',choice:'Awaiting an offer',days:0,done:false}))};accessFieldVisit({district:2})});
