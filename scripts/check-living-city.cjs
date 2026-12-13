@@ -171,6 +171,19 @@ const {spawn}=require('node:child_process');
    assert.equal(await page.locator('.planning-sheet table').first().locator('tbody tr').count(),10);
    assert.equal(await page.evaluate(()=>JSON.stringify(s)),planState);
    await page.locator('#close').click();
+   const scenarioCheck=await page.evaluate(()=>{
+    const st=initial(1),before=JSON.stringify(st),live=s,saveBefore=localStorage.getItem(key);
+    const a=runPolicyScenario(st,['1:0','hold','hold']),b=runPolicyScenario(st,['hold','hold','hold']);
+    const invalid=runPolicyScenario(st,['39:0']);
+    return {unchanged:before===JSON.stringify(st)&&s===live&&saveBefore===localStorage.getItem(key),a:a.rows.length,b:b.rows.length,more:a.rows.at(-1).homes>b.rows.at(-1).homes,blocked:!!invalid.blocked};
+   });
+   assert.deepEqual(scenarioCheck,{unchanged:true,a:3,b:3,more:true,blocked:true});
+   const scenarioBefore=await page.evaluate(()=>JSON.stringify(s));
+   await page.getByRole('button',{name:'Compare policy scenarios ↗'}).click();
+   assert.equal(await page.locator('.scenario-sheet select').count(),6);
+   await page.locator('.scenario-sheet select').first().selectOption('hold');
+   assert.equal(await page.evaluate(()=>JSON.stringify(s)),scenarioBefore);
+   await page.locator('#close').click();
    assert.deepEqual(errors,[]);
    await page.close();
   }
