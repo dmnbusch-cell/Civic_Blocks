@@ -155,3 +155,34 @@ assert.equal(s.access[2].people[1].days,97);
 assert.ok(s.access[2].people[1].done);
 `,ctx);
 console.log('Field outcomes, partial matching, consent, temporary relief and one-time effects passed');
+
+require('node:vm').runInContext(`
+function playSeed(seed,interrupt){
+ s=initial(1);s.mode='city';s.seed=seed;
+ for(let k=0;k<4;k++){
+  s.agenda=k===0?[act(5)]:[];
+  const before=JSON.stringify(s);
+  if(interrupt){
+   agendaRange(s);forecast(null,0);previewAgenda(s);
+   assert.equal(JSON.stringify(s),before);
+   localStorage.setItem(key,before);s=loadCity();
+  }
+  const expected=s.bonds[0]?.payment;
+  const result=commitAgenda(k+1);
+  assert.ok(result.record.event);
+  if(expected)assert.equal(s.bonds[0].payment,expected);
+ }
+ return JSON.stringify(s.history);
+}
+for(const seed of [1,2,3,4,5,6,7,8,9,10])assert.equal(playSeed(seed,true),playSeed(seed,false));
+assert.notEqual(playSeed(11,false),playSeed(29,false));
+s=initial(1);s.mode='city';s.seed=11;
+const outlookBefore=JSON.stringify(agendaRange(s));
+s.seed=29;
+assert.equal(JSON.stringify(agendaRange(s)),outlookBefore);
+s=initial();s.agenda=[act(1)];
+const fixed=previewAgenda(s).working;
+commitAgenda(1);
+assert.equal(JSON.stringify(fixed),JSON.stringify(s));
+`,ctx);
+console.log('Seed variation, forecast isolation, classroom parity and interrupted replay passed');

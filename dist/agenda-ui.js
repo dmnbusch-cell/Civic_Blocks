@@ -34,11 +34,12 @@ function agendaHtml(check){
  }).join('');
  const field=fieldOutcome(s);
  const delay=siteOutcome(s)?.delay;
- const outlook=check.ok&&!delay?previewAgenda(s).outcome.record:null;
+ const outlook=check.ok&&!delay&&!field?agendaRange(s):null;
+ const method=s.mode==='city'?'This year across local events, before fieldwork':'Classroom · fixed conditions before fieldwork';
  const summary=check.budget?'<p>'+money(s.cash-check.working.cash)+' committed · <b>'+money(check.working.cash)+' left</b> before next budget</p>':'';
  return '<div class="agenda-head"><b>Annual agenda</b><span>'+points+' / '+agendaLimit+' staff pts</span></div>'+
   (rows?'<ol>'+rows+'</ol><small>Decisions take effect in this order.</small>':'<p>Choose a town hall proposal or browse policies. Leave the agenda empty to save funds.</p>')+
-  summary+(field&&check.ok?'<p>'+field.report+'</p>':delay&&check.ok?'<p>Site delay · '+siteOutcome(s).n+' homes move to year '+(siteOutcome(s).due+1)+'.</p>':outlook?'<p>After this year · '+(s.stock+outlook.stockChange)+' affordable homes · '+(housingNeed(s)+outlook.needChange)+' waiting</p>':
+  summary+(field&&check.ok?'<p>'+field.report+'</p>':delay&&check.ok?'<p>Site delay · '+siteOutcome(s).n+' homes move to year '+(siteOutcome(s).due+1)+'.</p>':outlook?'<p>'+method+' · '+outlook.homes+' affordable homes · '+outlook.need+' waiting</p>':
    '<p role="alert">'+(check.index!=null?'Item '+(check.index+1)+' · ':'')+check.error+'</p>')+
   '<button class="secondary" onclick="browseActions()">Browse policies in '+city().names[s.d]+' ↓</button>';
 }

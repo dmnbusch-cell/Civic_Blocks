@@ -54,7 +54,7 @@ function infrastructureBasePolicy(i){return infrastructureBondPolicy(i)?i-6:i}
 function infrastructureBondChoices(state,preventive=false){return state.rating==='B'?[]:infrastructureChoices(state,preventive).filter(i=>infrastructurePlans[i].cost-infrastructureCapitalShare(state,i)>0).map(i=>i+6)}
 function infrastructureBond(state,i){
  const base=infrastructureBasePolicy(i),p=infrastructurePlans[base],principal=round3(p.cost-infrastructureCapitalShare(state,base));
- return newBond(state.year,state.d,state.rating,state.bonds,principal,'infrastructure',base);
+ return newBond(state.year,state.d,state.rating,state.bonds,principal,'infrastructure',base,state.marketSpread);
 }
 for(let i=37;i<=39;i++){
  const p=infrastructurePlans[i-6];

@@ -65,7 +65,7 @@ function bondSchedule(issues,first,last){
 }
 function floorOf(state){return Math.min(RATING_FLOOR[state.rating],RATING_FLOOR.A)}
 function bondMath(d){
- const c=city(),b=newBond(s.year,d,s.rating,s.bonds),base=cityBudget(s,s.year+1),withBond=cityBudget(s,s.year+1,{bonds:[...s.bonds,b]});
+ const c=city(),b=housingIssue(s,d),base=cityBudget(s,s.year+1),withBond=cityBudget(s,s.year+1,{bonds:[...s.bonds,b]});
  const mills=millsForCoverage(s,withBond,floorOf(s));
  return {c,b,base,withBond,mills,interest:round3(b.payment*b.term-b.principal),indicated:indicatedRating(withBond,s.cash+withBond.deposit)};
 }
@@ -75,18 +75,18 @@ function bondTaxMessage(b,c){
 }
 function bondSummary(d){
  const {c,b,base,withBond,mills,indicated}=bondMath(d);
- return '<div class="bond-panel"><b>What this vote buys</b><p>Borrow $'+b.principal+'M at '+rateFor(s.rating)+' ('+s.rating+' rating) for '+BOND.homes+' apartments in '+c.names[d]+', opening in year '+(s.year+2)+'. The general fund owes '+money(b.payment)+' a year for '+b.term+' years. '+bondTaxMessage(b,c)+'</p><p>Next year debt service rises from '+money(base.ds)+' to '+money(withBond.ds)+', coverage from '+coverageText(base.coverage)+' to '+coverageText(withBond.coverage)+', and the housing deposit from '+money(base.deposit)+' to '+money(withBond.deposit)+'.'+(indicated!==s.rating?' At today’s tax rate, agencies would see a '+indicated+' credit.':'')+(mills?' Keeping coverage at '+floorOf(s)+'× takes about +'+mills+' mills or equivalent service cuts.':'')+'</p></div>';
+ return '<div class="bond-panel"><b>What this vote buys</b><p>Borrow $'+b.principal+'M at '+rateFor(s.rating,s.marketSpread)+' ('+s.rating+' rating) for '+BOND.homes+' apartments in '+c.names[d]+', opening in year '+(s.year+2)+'. The general fund owes '+money(b.payment)+' a year for '+b.term+' years. '+bondTaxMessage(b,c)+'</p><p>Next year debt service rises from '+money(base.ds)+' to '+money(withBond.ds)+', coverage from '+coverageText(base.coverage)+' to '+coverageText(withBond.coverage)+', and the housing deposit from '+money(base.deposit)+' to '+money(withBond.deposit)+'.'+(indicated!==s.rating?' At today’s tax rate, agencies would see a '+indicated+' credit.':'')+(mills?' Keeping coverage at '+floorOf(s)+'× takes about +'+mills+' mills or equivalent service cuts.':'')+'</p></div>';
 }
 function bondPreview(){
  const {c,b,base,withBond,mills,interest,indicated}=bondMath(s.d),issues=[...s.bonds,b],first=s.year+1,last=Math.min(s.year+6,c.years+2);
  const per100k=b.payment*100000/c.taxBaseMillions;
- return '<section class="bond-panel"><h3>What are taxpayers buying?</h3><p><b>$'+b.principal+'M to build · '+money(interest)+' interest · '+money(round3(b.payment*b.term))+' repaid over '+b.term+' years</b></p><p>Issue '+issues.length+' would fund '+BOND.homes+' apartments in '+c.names[s.d]+' in year '+(s.year+2)+'. Investors price the bond at the city’s '+s.rating+' rating: '+rateFor(s.rating)+' a year, fixed. The first payment is due in year '+first+', ahead of every housing program.</p><h3>Who pays?</h3><p>'+bondTaxMessage(b,c)+'</p><h3>What about the credit rating?</h3><p>Coverage next year: '+coverageText(base.coverage)+' → '+coverageText(withBond.coverage)+'. '+(indicated!==s.rating&&RATINGS.indexOf(indicated)>RATINGS.indexOf(s.rating)?'That is below the '+s.rating+' floor, so expect a downgrade to '+RATINGS[RATINGS.indexOf(s.rating)+1]+' and pricier future borrowing unless you raise taxes or cut services'+(mills?' (about +'+mills+' mills)':'')+'.':'That stays within the '+s.rating+' range.')+'</p>'+bondSchedule(issues,first,last)+'</section>';
+ return '<section class="bond-panel"><h3>What are taxpayers buying?</h3><p><b>$'+b.principal+'M to build · '+money(interest)+' interest · '+money(round3(b.payment*b.term))+' repaid over '+b.term+' years</b></p><p>Issue '+issues.length+' would fund '+BOND.homes+' apartments in '+c.names[s.d]+' in year '+(s.year+2)+'. Investors price the bond at the city’s '+s.rating+' rating: '+rateFor(s.rating,s.marketSpread)+' a year, fixed. The first payment is due in year '+first+', ahead of every housing program.</p><h3>Who pays?</h3><p>'+bondTaxMessage(b,c)+'</p><h3>What about the credit rating?</h3><p>Coverage next year: '+coverageText(base.coverage)+' → '+coverageText(withBond.coverage)+'. '+(indicated!==s.rating&&RATINGS.indexOf(indicated)>RATINGS.indexOf(s.rating)?'That is below the '+s.rating+' floor, so expect a downgrade to '+RATINGS[RATINGS.indexOf(s.rating)+1]+' and pricier future borrowing unless you raise taxes or cut services'+(mills?' (about +'+mills+' mills)':'')+'.':'That stays within the '+s.rating+' range.')+'</p>'+bondSchedule(issues,first,last)+'</section>';
 }
 function ledger(){
  const c=city(),issued=s.bonds.length,through=Math.min(s.year,c.years),first=through+1;
  const list=s.bonds.map((b,k)=>'<li>Issue '+(k+1)+' · '+c.names[b.d]+' · Year '+b.year+' · '+b.rating+' at '+(b.rate*100).toFixed(2)+'%<br>'+(b.legacy?'Earlier five-payment issue':b.purpose==='infrastructure'?infrastructurePlans[b.project].name:BOND.homes+' apartments')+' · '+money(b.payment)+' a year, years '+(b.year+1)+'–'+(b.year+b.term)+' · '+money(round3(bondBalance(b,through)))+' still owed</li>').join('');
  const last=issued?Math.min(Math.max(...s.bonds.map(b=>b.year+b.term)),first+7):0;
- openModal('<div class="eyebrow">CITY TREASURY</div><h2>Housing bond ledger</h2><p>City credit rating: '+ratingBadge(s.rating)+' · New bonds cost '+rateFor(s.rating)+'.</p>'+(issued?'<p>'+issued+' issue'+(issued===1?'':'s')+' · '+money(round3(sum(s.bonds.map(b=>b.principal))))+' borrowed · <b>'+money(outstanding(s,through))+' principal still owed</b>.</p><ul>'+list+'</ul>'+(last>=first?bondSchedule(s.bonds,first,last):'<p>All scheduled payments are complete.</p>'):'<p>The city has issued no municipal bonds. Open the housing capital bond card to see what the first project would cost.</p>')+'<p><button class="link" onclick="openBudget()">Open the city budget ↗</button></p>');
+ openModal('<div class="eyebrow">CITY TREASURY</div><h2>Housing bond ledger</h2><p>City credit rating: '+ratingBadge(s.rating)+' · New bonds cost '+rateFor(s.rating,s.marketSpread)+'.</p>'+(issued?'<p>'+issued+' issue'+(issued===1?'':'s')+' · '+money(round3(sum(s.bonds.map(b=>b.principal))))+' borrowed · <b>'+money(outstanding(s,through))+' principal still owed</b>.</p><ul>'+list+'</ul>'+(last>=first?bondSchedule(s.bonds,first,last):'<p>All scheduled payments are complete.</p>'):'<p>The city has issued no municipal bonds. Open the housing capital bond card to see what the first project would cost.</p>')+'<p><button class="link" onclick="openBudget()">Open the city budget ↗</button></p>');
 }
 function policyCard(i,why){
  const c=city(),p=policies[i],d=s.d;
@@ -97,7 +97,7 @@ function policyCard(i,why){
   trade+=' Under this vote, next year’s taxes above the year-1 level would total '+money(next.taxAbove)+'. At renewal, that implies an extra $'+rentQuote(s.d,next.taxAbove).monthly+' per month for the example apartment in '+c.names[s.d]+'. Next year’s housing deposit would be '+money(next.deposit)+' with debt service coverage of '+coverageText(next.coverage)+'.';
  }
  if(i===2){const f=zoningFeasibility(s,s.d);trade+=' Current contribution: '+money(f.rate)+' per modeled affordable home. '+(f.feasible?f.homes+' homes and '+money(f.contribution)+' restricted receipts upon opening.':'No construction is feasible under current terms.');}
- if(infrastructureBondPolicy(i)){const b=infrastructureBond(s,i),next=nextBudget(s,i);trade+=' Borrow '+money(b.principal)+' at earned '+b.rating+' rating ('+rateFor(b.rating)+'); annual debt service '+money(b.payment)+', projected coverage '+coverageText(next.coverage)+'. '+bondTaxMessage(b,c);}
+ if(infrastructureBondPolicy(i)){const b=infrastructureBond(s,i),next=nextBudget(s,i);trade+=' Borrow '+money(b.principal)+' at earned '+b.rating+' rating ('+rateFor(b.rating,s.marketSpread)+'); annual debt service '+money(b.payment)+', projected coverage '+coverageText(next.coverage)+'. '+bondTaxMessage(b,c);}
  if(infrastructurePolicy(i))trade+=' Restricted capital reserve: '+money(s.infrastructureReserve||0)+'. Applied to this project: '+money(infrastructureCapitalShare(s,i))+'.';
  if(contributionPolicy(i))trade+=' '+c.names.map((name,d)=>{const f=zoningFeasibility(s,d,contributionRates[i]);return name+': '+f.homes+' potential homes, '+money(f.contribution)+' upon opening';}).join(' · ')+'.';
  if(i===16)trade+=' The '+money(price(16))+' appropriation covers '+rentQuote(s.d).cases+' modeled households in '+c.names[s.d]+'.';
@@ -105,7 +105,7 @@ function policyCard(i,why){
  if(i>=12&&i<=14)trade+=" With current cases in "+c.names[s.d]+", this vote can help "+searchCapacity(i,s.d)+" families sign a lease.";
  if(i===2&&zoningMoves(s,s.d)&&c.zoning[s.d])trade+=' The site includes '+zoningMoves(s,s.d)+' occupied affordable homes. Their households would join the urgent list immediately.';
  if(i===1&&s.land[s.d])trade='Your secured site brings the city cost down to $2M. In two years it delivers 42 homes, with 30 available to households on the urgent list.';
- openModal(art(i)+'<div class="eyebrow">'+p.tag+'</div><h2>'+p.name+'</h2><b>'+(i===5?'$'+BOND.principal+'M borrowed at '+rateFor(s.rating):money(price(i))+' upfront')+' · '+p.timing+'</b><p>'+p.desc+'</p><h3>What could happen?</h3><p>'+trade+'</p>'+(i===5&&s.year<=c.years?bondPreview():'')+(p.url?'<p><a target="_blank" rel="noopener" href="'+p.url+'">Read the real policy ↗</a></p>':'')+'<button class="primary" id="choose" '+(why?'disabled':'')+'>'+(why||'Add to agenda · '+((infrastructureBondPolicy(i)||contributionPolicy(i)||infrastructurePolicy(i)||citywideGrant(i)||i===4||i===15)?c.name:c.names[s.d]))+'</button>');
+ openModal(art(i)+'<div class="eyebrow">'+p.tag+'</div><h2>'+p.name+'</h2><b>'+(i===5?'$'+BOND.principal+'M borrowed at '+rateFor(s.rating,s.marketSpread):money(price(i))+' upfront')+' · '+p.timing+'</b><p>'+p.desc+'</p><h3>What could happen?</h3><p>'+trade+'</p>'+(i===5&&s.year<=c.years?bondPreview():'')+(p.url?'<p><a target="_blank" rel="noopener" href="'+p.url+'">Read the real policy ↗</a></p>':'')+'<button class="primary" id="choose" '+(why?'disabled':'')+'>'+(why||'Add to agenda · '+((infrastructureBondPolicy(i)||contributionPolicy(i)||infrastructurePolicy(i)||citywideGrant(i)||i===4||i===15)?c.name:c.names[s.d]))+'</button>');
  by('choose').onclick=()=>proposeAction(i,d);
 }
 function graduation(){
@@ -114,7 +114,7 @@ function graduation(){
  openModal(parade+'<div class="eyebrow">CITY 2 UNLOCKED</div><h2>Grandhaven elected you!</h2><p>You earned a housing goal in Bayfield. A bigger city now needs your housing council.</p><p><b>Five neighborhoods · $9M opening budget · Four new policies</b></p><p>Secure vacant land, buy occupied apartments, fund building operations, or pair homes with support services. Your Bayfield record travels with you. Grandhaven has its own budget.</p><button class="primary" id="enter">Take office in Grandhaven →</button>');
  by('enter').onclick=()=>{
   if(s.level!==1||!s.unlocked)return;
-  const previous=s;s=initial(2);s.bayfield={year:previous.year,need:housingNeed(previous),stock:previous.stock,history:previous.history,research:previous.research,debt:remainingDebt(previous)};
+  const previous=s;s=newTerm(2,previous.mode==="classroom");s.bayfield={year:previous.year,need:housingNeed(previous),stock:previous.stock,history:previous.history,research:previous.research,debt:remainingDebt(previous)};
   by('dialog').close();render();window.scrollTo?.(0,0);
  };
 }
@@ -160,8 +160,8 @@ function researchList(filed=[]){return filed?.length?'<h3>Program research</h3>'
 function minutes(){openModal('<h2>Council minutes</h2>'+researchList(s.research)+(s.history.length?s.history.slice().reverse().map(entry).join(''):'<p>Your first vote will appear here.</p>'))}
 window.fileResearch=function(record){const verified=(window.CATALOG||[]).find(r=>r.url===record.url);if(!verified)return;if(!s.research.some(r=>r.url===verified.url))s.research.push({year:Math.min(s.year,city().years),url:verified.url,name:verified.name,status:verified.status});save();minutes()};
 function restartDialog(){
- openModal('<h2>Replay '+city().name+'?</h2><p>This replaces this city’s saved council term. Earned city access stays unlocked.</p><button class="primary" id="confirmReset">Replay this city</button>');
- by('confirmReset').onclick=()=>{const previous=s;s=initial(s.level);s.unlocked=previous.unlocked;s.bayfield=previous.bayfield;by('dialog').close();render()};
+ openModal('<h2>Replay '+city().name+'?</h2><p>This replaces this city’s saved council term. Earned city access stays unlocked.</p><label><input type="checkbox" id="classMode" '+(s.mode==='classroom'?'checked':'')+'> Classroom mode · fixed economic conditions and exact policy forecasts</label><p>Mode is fixed for the full term.</p><button class="primary" id="confirmReset">Replay this city</button>');
+ by('confirmReset').onclick=()=>{const previous=s;s=newTerm(s.level,by("classMode").checked);s.unlocked=previous.unlocked;s.bayfield=previous.bayfield;by('dialog').close();render()};
 }
 by('debt').onclick=ledger;by('advance').onclick=yearEnd;by('history').onclick=minutes;by('reset').onclick=restartDialog;by('reset').textContent='Replay this city';by('close').onclick=()=>by('dialog').close();render();
 document.querySelector('.policies details')?.addEventListener('toggle',()=>window.paintScenes?.());

@@ -8,7 +8,7 @@ function scenarioOptions(state){
  }}return out;}finally{s=live}
 }
 function runPolicyScenario(state,steps,horizon=3,fiscal=[]){
- const live=s;try{s=structuredClone(state);const rows=[];let blocked='';
+ const live=s;try{s=structuredClone(state);delete s.seed;const rows=[];let blocked='';
  for(let k=0;k<horizon&&s.year<=city().years;k++){
  const f=fiscal[k]||{},limits=taxLimits(s),locked=s.year>=city().years;
  const rate=f.rate??s.taxRate,cut=f.cut??s.serviceCut;
@@ -43,9 +43,10 @@ function openScenario(reset=true){
  }).join('')+'</div>';
  const fmt=(r,k)=>!r?'—':k==='cash'||k==='restricted'||k==='debt'||k==='deposit'?money(r[k]):k==='coverage'?coverageText(r[k]):k==='cut'?Math.round(r[k]*100)+'%':k==='approval'?r[k]+'%':k==='gaps'?r.gaps.join(' / '):r[k];
  const metrics=[['Affordable stock','homes'],['Households needing help','need'],['Housing fund cash','cash'],['Restricted capital','restricted'],['Debt outstanding','debt'],['Coverage','coverage'],['Annual housing deposit','deposit'],['Credit rating','rating'],['Approval','approval'],['Tax rate (mills)','tax'],['Service reductions','cut'],['Infrastructure gaps (water / school / service)','gaps'],['Excess peak trips','traffic']];
+ if(s.mode==='city')metrics.splice(metrics.findIndex(m=>m[1]==='approval'),1);
  const rows=[0,1,2].map(k=>'<tr><th colspan="3">End of year '+(s.year+k)+'</th></tr>'+metrics.map(([label,id])=>'<tr><th scope="row">'+label+'</th><td>'+fmt(a.rows[k],id)+'</td><td>'+fmt(b.rows[k],id)+'</td></tr>').join('')).join('');
- const status=(r,label)=>'<p><b>'+label+':</b> '+esc(r.blocked|| (r.state.lost?'Council voted out.':r.state.year>cities[s.level].years?'Council term complete.':'Projection complete.'))+'</p>';
- openModal('<section class="planning-sheet scenario-sheet"><div class="eyebrow">POLICY SANDBOX</div><h2>Compare two three-year plans</h2><p>Choose one policy per year. Options update as earlier decisions take effect. Choose annual tax and service settings within the same limits as the council desk; plans stop at an unfundable vote, electoral defeat or term end. These hypothetical votes do not change the saved city or bypass real field visits.</p><div class="scenario-grid">'+controls('a','Plan A')+controls('b','Plan B')+'</div>'+status(a,'Plan A')+status(b,'Plan B')+'<div class="planning-scroll"><table class="compare"><caption>Simulated outcomes · actual game rules</caption><thead><tr><th>Measure</th><th>Plan A</th><th>Plan B</th></tr></thead><tbody>'+rows+'</tbody></table></div><button class="secondary" onclick="openPlanning()">Return to committed capital plan</button></section>');
+ const status=(r,label)=>'<p><b>'+label+':</b> '+esc(r.blocked|| (r.state.lost?(s.mode==='city'?'Scenario ends at an election.':'Council voted out.'):r.state.year>cities[s.level].years?'Council term complete.':'Projection complete.'))+'</p>';
+ openModal('<section class="planning-sheet scenario-sheet"><div class="eyebrow">POLICY SANDBOX</div><h2>Compare two three-year plans</h2><p>This sandbox holds the current market spread fixed and assumes no local events or field adjustments. Try one policy per year. Options update as earlier decisions take effect. Choose annual tax and service settings within the same limits as the council desk; plans stop at an unfundable vote, electoral defeat or term end. These hypothetical votes do not change the saved city or bypass real field visits.</p><div class="scenario-grid">'+controls('a','Plan A')+controls('b','Plan B')+'</div>'+status(a,'Plan A')+status(b,'Plan B')+'<div class="planning-scroll"><table class="compare"><caption>Scenario estimates · constant conditions</caption><thead><tr><th>Measure</th><th>Plan A</th><th>Plan B</th></tr></thead><tbody>'+rows+'</tbody></table></div><button class="secondary" onclick="openPlanning()">Return to committed capital plan</button></section>');
 }
 function setScenarioStep(key,k,value){if(!scenarioDraft||!['a','b'].includes(key)||k<0||k>2)return;scenarioDraft[key][k]=value;for(let j=k+1;j<3;j++){scenarioDraft[key][j]='hold';scenarioDraft.fiscal[key][j]={}};openScenario(false)}
 

@@ -14,8 +14,9 @@ const families={
  acquisition:[9,7,1,3,0],
  reform:[2,11,24,3,13,0]
 };
-function agendaRun(level,family,fiscal){
+function agendaRun(level,family,fiscal,seed){
  s=initial(level);
+ if(seed!==undefined){s.mode="city";s.seed=seed}
  const trace=[];
  let peak=s.cash;
  while(s.year<=city().years){
@@ -57,22 +58,28 @@ function agendaRun(level,family,fiscal){
    tax:s.taxRate,cut:s.serviceCut,rating:s.rating});
  }
  const goalsMet=goals(s,completedYears(s)).filter(g=>g.met).map(g=>g.name.split(' ')[0]);
- return {level,family,fiscal,peak,trace,elections:s.elections,goalsMet,won:!s.lost&&goalsMet.length>0};
+ return {level,family,fiscal,seed,peak,trace,elections:s.elections,goalsMet,won:!s.lost&&goalsMet.length>0};
 }
 this.agendaRun=agendaRun;this.families=Object.keys(families);
 `,ctx);
 const rows=[];
 for(const level of [1,2])for(const family of ctx.families)for(const fiscal of ['steady','low','invest']){
  if(!process.argv.includes('--holdout')&&['acquisition','reform'].includes(family))continue;
- rows.push(ctx.agendaRun(level,family,fiscal));
+ const seeds=process.argv.includes('--seeds')?[11,29,47,71,103,251,503,1021]:[undefined];
+ for(const seed of seeds)rows.push(ctx.agendaRun(level,family,fiscal,seed));
 }
 for(const level of [1,2]){
  const city=rows.filter(r=>r.level===level);
  const wins=city.filter(r=>r.won);
  assert.ok(new Set(wins.map(r=>r.family)).size>=3);
  assert.deepEqual([...new Set(wins.flatMap(r=>r.goalsMet))].sort(),['Grow','Help','Keep']);
+ for(const seed of new Set(city.map(r=>r.seed))){
+  const sample=wins.filter(r=>r.seed===seed);
+  assert.ok(new Set(sample.map(r=>r.family)).size>=3);
+  assert.deepEqual([...new Set(sample.flatMap(r=>r.goalsMet))].sort(),['Grow','Help','Keep']);
+ }
  assert.ok(!wins.some(r=>r.family==='borrowing'),'Repeated debt exploit');
  assert.ok(wins.some(r=>r.family==='growth'&&r.goalsMet.includes('Grow')));
- assert.ok(wins.some(r=>city.some(t=>t.family===r.family&&!t.won)),'No fiscal sensitivity');
+ assert.ok(wins.some(r=>city.some(t=>t.family===r.family&&t.seed===r.seed&&!t.won)),'No fiscal sensitivity');
 }
 console.log(JSON.stringify(rows,null,2));

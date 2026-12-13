@@ -240,6 +240,10 @@ function advisorTrigger() {
 function advisorCardLine() {
   const a = advisor();
   if (!a) return "";
+  if(s.mode==='city'&&s.marketSpread>0){
+    return a.alignment==='Fiscal stewardship'?'Rates are a quarter point above the table. Check next year’s payment before signing.':
+     'Borrowing costs a quarter point more today. Weigh that against another year on the waiting list.';
+  }
   if (s.agenda.some(a=>a.i===5)) return advisorLine("bond");
   const key = advisorTrigger();
   if (key) return advisorLine(key);

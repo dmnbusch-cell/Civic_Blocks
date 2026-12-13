@@ -39,10 +39,13 @@ const round3 = n => Math.round(n * 1000) / 1000;
 function levelPayment(principal, rate, term) {
   return round3(principal * rate / (1 - Math.pow(1 + rate, -term)));
 }
-function newBond(year, d, rating, issues = [], principal = BOND.principal, purpose = 'housing', project = null) {
-  const rate = RATING_RATE[rating];
+function newBond(year, d, rating, issues = [], principal = BOND.principal, purpose = 'housing', project = null, spread = 0) {
+  const rate = RATING_RATE[rating]+spread;
   const dedicatedTax = issues.some(issue => year + 1 > issue.year && year + 1 <= issue.year + issue.term);
   return { year, d, dedicatedTax, principal, rate, term: BOND.term, payment: levelPayment(principal, rate, BOND.term), rating, purpose, project };
+}
+function housingIssue(state,d=state.d){
+  return newBond(state.year,d,state.rating,state.bonds,BOND.principal,'housing',null,state.marketSpread);
 }
 // Saves from before this model used five $1M payments on each $4M issue.
 function normalizeBond(b) {
@@ -98,7 +101,7 @@ function proposalOverrides(state, i) {
   if (i === 4) over.levy = true;
   if (i === 15) over.levy = false;
   if (i === 8) over.services = true;
-  if (i === 5) over.bonds = [...state.bonds, newBond(state.year, state.d, state.rating, state.bonds)];
+  if (i === 5) over.bonds = [...state.bonds, housingIssue(state)];
   return over;
 }
 function nextBudget(state = s, i = state.proposal) {
@@ -121,7 +124,7 @@ function indicatedRating(budget, cash) {
   if (cash < RESERVE_FLOOR * budget.revenue) notch = Math.min(RATINGS.length - 1, notch + 1);
   return RATINGS[notch];
 }
-function rateFor(rating) { return (RATING_RATE[rating] * 100).toFixed(2).replace(/0$/, '') + '%'; }
+function rateFor(rating,spread=0) { return ((RATING_RATE[rating]+spread) * 100).toFixed(2).replace(/0$/, '') + '%'; }
 function coverageText(x) { return Number.isFinite(x) ? x.toFixed(2) + '×' : 'no debt'; }
 function billText(change) {
   const pct = Math.round(change * 1000) / 10;
@@ -253,7 +256,7 @@ function settleBudget(state) {
       state.rating = RATINGS[cur + 1];
       state.upgradeWatch = 0;
       addEvent(state, 'Credit downgrade headlines', -4);
-      notes.push('Rating agencies downgraded the city from ' + from + ' to ' + state.rating + '. New bonds would now cost ' + rateFor(state.rating) + ' a year.' + (state.rating === 'B' ? ' Investors will not buy new city bonds at this rating.' : ''));
+      notes.push('Rating agencies downgraded the city from ' + from + ' to ' + state.rating + '. New bonds would now cost ' + rateFor(state.rating,state.marketSpread) + ' a year.' + (state.rating === 'B' ? ' Investors will not buy new city bonds at this rating.' : ''));
     } else if (want < cur) {
       state.upgradeWatch = (state.upgradeWatch || 0) + 1;
       if (state.upgradeWatch >= 2) {
@@ -261,7 +264,7 @@ function settleBudget(state) {
         state.rating = RATINGS[cur - 1];
         state.upgradeWatch = 0;
         addEvent(state, 'Credit upgrade', 2);
-        notes.push('Two strong budgets in a row earned an upgrade from ' + from + ' to ' + state.rating + '. New bonds would cost ' + rateFor(state.rating) + '.');
+        notes.push('Two strong budgets in a row earned an upgrade from ' + from + ' to ' + state.rating + '. New bonds would cost ' + rateFor(state.rating,state.marketSpread) + '.');
       } else notes.push('Rating agencies placed the city’s ' + state.rating + ' rating on positive outlook.');
     } else {
       state.upgradeWatch = 0;

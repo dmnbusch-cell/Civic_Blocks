@@ -54,7 +54,7 @@ function settleConstruction(state,turn){
  const outcome=siteOutcome(state);
  if(!outcome)return;
  const q=state.queue[outcome.index];
- q.due+=outcome.delay;
+ q.due+=outcome.delay;q.inspected=true;
  const message=city().names[q.d]+' · '+q.n+' homes '+(outcome.delay?
   'missed the safety inspection. Move-in shifts to year '+q.due+'.':
   'passed inspection. Move-in stays on schedule for year '+q.due+'.');

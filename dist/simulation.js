@@ -11,7 +11,7 @@ const cities={
 const sum=values=>values.reduce((total,value)=>total+value,0);
 function initial(level=1){
  const c=cities[level], blank=()=>c.names.map(()=>false);
- return {schema:2,agenda:[],level,year:1,cash:c.cash,stock:c.stock,need:[...c.need],risk:[...c.risk],preservation:null,preservationIntroduced:false,boilerChoice:null,access:c.names.map(()=>null),repairProjects:c.names.map(()=>null),sites:blank(),land:blank(),landUsed:blank(),acquired:blank(),busThrough:c.names.map(()=>0),pilotGap:blank(),busPlan:c.names.map(()=>null),priorityLane:blank(),curbVote:c.names.map(()=>null),trafficKnown:blank(),newHomes:c.names.map(()=>0),searchCases:c.names.map(()=>[0,0,0]),rentNeed:c.names.map(()=>0),rentBills:c.names.map(()=>0),listings:[...c.vacancies],queue:[],infrastructureProjects:[],infrastructureReserve:0,contributionRate:0,contracts:[],services:false,levy:false,bonds:[],history:[],research:[],d:0,proposal:null,unlocked:level===2,
+ return {schema:2,mode:"classroom",marketSpread:0,agenda:[],level,year:1,cash:c.cash,stock:c.stock,need:[...c.need],risk:[...c.risk],preservation:null,preservationIntroduced:false,boilerChoice:null,access:c.names.map(()=>null),repairProjects:c.names.map(()=>null),sites:blank(),land:blank(),landUsed:blank(),acquired:blank(),busThrough:c.names.map(()=>0),pilotGap:blank(),busPlan:c.names.map(()=>null),priorityLane:blank(),curbVote:c.names.map(()=>null),trafficKnown:blank(),newHomes:c.names.map(()=>0),searchCases:c.names.map(()=>[0,0,0]),rentNeed:c.names.map(()=>0),rentBills:c.names.map(()=>0),listings:[...c.vacancies],queue:[],infrastructureProjects:[],infrastructureReserve:0,contributionRate:0,contracts:[],services:false,levy:false,bonds:[],history:[],research:[],d:0,proposal:null,unlocked:level===2,
   taxRate:c.baseRate,adoptedRate:c.baseRate,serviceCut:0,rating:c.rating,upgradeWatch:0,approval:c.approval,approvalHistory:[],events:[],elections:[],lost:null,fundedBudget:null};
 }
 const key='civic-blocks-city-v1';
@@ -44,6 +44,8 @@ function loadCity(){
    const pending={i:old.proposal,d:state.d};
    const draft=old.schema===2?old.agenda:districtOK&&validAction(pending,c)?[pending]:[];
    state.schema=2;
+   if(!Number.isInteger(state.seed)||state.mode!=='city')state.mode='classroom';
+   if(![-.0025,0,.0025].includes(state.marketSpread))state.marketSpread=0;
    state.agenda=state.year<=c.years&&!state.lost&&!state.history.some(r=>r.y>=state.year)&&
      Array.isArray(draft)&&draft.length<=3+3*c.names.length&&draft.every(a=>validAction(a,c))?draft.map(({i,d})=>({i,d})):[];
    state.proposal=null;
@@ -51,7 +53,7 @@ function loadCity(){
    return state;
   }
  }catch{}
- return initial();
+ return typeof document==="undefined"?initial():newTerm();
 }
 // Stable catalog IDs. A financing package includes the project it pays for.
 const agendaLimit=3;
@@ -129,7 +131,7 @@ function pilotPending(state,d){
 }
 function corridor(state,d,year){
  const spare=(state.level===1?[8,22,12]:[10,8,24,20,12])[d];
- const trips=Math.ceil(state.newHomes[d]*0.75);
+ const trips=Math.ceil(state.newHomes[d]*0.75)+(state.commute?.year===year&&state.commute.d===d?state.commute.trips:0);
  const plan=state.busPlan[d];
  const nightDemand=Math.min(4,Math.ceil(trips/5));
  const nightServed=Math.min(nightDemand,plan===20?4:plan===21?2:0);
@@ -241,7 +243,7 @@ function applyPolicy(i,d,notes,field){
  if(field?.kind==='traffic')s.dispatch={year:y,d,missed:field.missed};
  const schedule=(n,slots,delay)=>s.queue.push({d,n,help:slots,due:y+delay});
  switch(i){
- case 37:case 38:case 39:{const base=infrastructureBasePolicy(i),p=infrastructurePlans[base],b=infrastructureBond(s,i),restricted=infrastructureCapitalShare(s,base);s.infrastructureReserve=round3((s.infrastructureReserve||0)-restricted);s.bonds.push(b);s.infrastructureProjects.push({i:base,due:y+1});notes.push(p.name+' funded by '+money(b.principal)+' bonds and '+money(restricted)+' restricted contributions. Fixed rate '+rateFor(b.rating)+' at issuance; '+money(b.payment)+' annual debt service plus '+money(p.annual)+' operations starting next year. '+(b.dedicatedTax?'Overlapping issue requires a dedicated property tax.':'Existing general revenue funds debt service.'));break;}
+ case 37:case 38:case 39:{const base=infrastructureBasePolicy(i),p=infrastructurePlans[base],b=infrastructureBond(s,i),restricted=infrastructureCapitalShare(s,base);s.infrastructureReserve=round3((s.infrastructureReserve||0)-restricted);s.bonds.push(b);s.infrastructureProjects.push({i:base,due:y+1});notes.push(p.name+' funded by '+money(b.principal)+' bonds and '+money(restricted)+' restricted contributions. Fixed rate '+rateFor(b.rating,s.marketSpread)+' at issuance; '+money(b.payment)+' annual debt service plus '+money(p.annual)+' operations starting next year. '+(b.dedicatedTax?'Overlapping issue requires a dedicated property tax.':'Existing general revenue funds debt service.'));break;}
  case 34:case 35:case 36:s.contributionRate=contributionRates[i];notes.push('Future private zoning projects use a contribution of '+money(s.contributionRate)+' per modeled affordable home. Public affordable projects are exempt.');break;
  case 31:case 32:case 33:{const p=infrastructurePlans[i];const restricted=infrastructureCapitalShare(s,i);s.infrastructureReserve=round3((s.infrastructureReserve||0)-restricted);if(restricted)notes.push(money(restricted)+' from restricted developer receipts pays infrastructure capital.');s.infrastructureProjects.push({i,due:y+1});notes.push(p.name+' funded; adds '+p.capacity+' capacity units in year '+(y+1)+'. Annual operating commitment '+money(p.annual)+' starts next year.');break;}
  case 0:{
@@ -303,7 +305,7 @@ function applyPolicy(i,d,notes,field){
  case 15:s.levy=false;notes.push('The levy ends next budget year. Bond payments still come due, so the housing fund shrinks unless council raises the tax rate or cuts services.');break;
  case 16:notes.push('Council pays '+money(cost)+' for one year of renter credits in '+c.names[d]+'. The credit covers the gap after essentials for '+rentQuote(d).cases+' households. Owners still bill the full rent.');break;
  case 4:s.levy=true;notes.push('Voters approved a property-tax levy. Owners contribute an extra $1M to each future city budget.');break;
- case 5:{const b=newBond(y,d,s.rating,s.bonds);s.bonds.push(b);notes.push(b.dedicatedTax?'This overlapping issue adds '+money(b.payment)+' in annual property taxes for 20 years. A $200,000 property pays about $'+Math.round(b.payment*200000/c.taxBaseMillions)+' more per year. Higher bills reduce approval.':'The first issue draws on existing revenue for its payments.');schedule(BOND.homes,BOND.urgent,2);notes.push('Issue '+s.bonds.length+' funded '+BOND.homes+' affordable homes in '+c.names[d]+', opening in year '+(y+2)+'. Up to '+BOND.urgent+' households can leave the urgent list. Investors lent $'+b.principal+'M at '+rateFor(b.rating)+' ('+b.rating+' rating). The general fund owes '+money(b.payment)+' a year for '+b.term+' years, starting in year '+(y+1)+', before any money reaches housing.');break}
+ case 5:{const b=housingIssue(s,d);s.bonds.push(b);notes.push(b.dedicatedTax?'This overlapping issue adds '+money(b.payment)+' in annual property taxes for 20 years. A $200,000 property pays about $'+Math.round(b.payment*200000/c.taxBaseMillions)+' more per year. Higher bills reduce approval.':'The first issue draws on existing revenue for its payments.');schedule(BOND.homes,BOND.urgent,2);notes.push('Issue '+s.bonds.length+' funded '+BOND.homes+' affordable homes in '+c.names[d]+', opening in year '+(y+2)+'. Up to '+BOND.urgent+' households can leave the urgent list. Investors lent $'+b.principal+'M at '+rateFor(b.rating,s.marketSpread)+' ('+b.rating+' rating). The general fund owes '+money(b.payment)+' a year for '+b.term+' years, starting in year '+(y+1)+', before any money reaches housing.');break}
  case 6:{const n=Math.min(22,s.risk[d]);s.risk[d]-=n;s.contracts.push({d,n,end:y+3});notes.push(n+' homes can cover their operating bills. Their protection runs through year '+(y+2)+'.');break}
  case 7:s.land[d]=true;notes.push('The city secured a vacant parcel. Fund tax-credit apartments in '+c.names[d]+' to build on it.');break;
  case 8:s.services=true;schedule(30,26,1);notes.push('A provider signed on for 30 supportive homes. Its $1M annual service budget starts next year.');break;
@@ -403,7 +405,7 @@ function finishYear(turn){
   grantReport.risk=s.risk.slice();
   notes.push(grantReport.protectedHomes+' homes repaired citywide; '+grantReport.retained+' households stayed or returned. '+grantReport.relocated+' relocated. '+sum(s.risk)+' homes remain at risk. '+money(grantReport.reserved)+' reserved for next year.');
  }
- const record={y,i,actions,field:turn.field,site:turn.site,grantReport,accessNotes,rentEvent,rentDelta,trafficNews,approval:s.approval,rating:s.rating,election:s.elections.find(e=>e.y===y)||null,title:actions.length>1?actions.map(a=>policies[a.i].name+' · '+actionPlace(a)).join(' + '):i===null?'Carry funds forward':policies[i].name,place:actions.length>1||infrastructureBondPolicy(i)||contributionPolicy(i)||infrastructurePolicy(i)||citywideGrant(i)||i===4||i===15||i===null?c.name:c.names[d],notes,needChange:housingNeed(s)-oldNeed,stockChange:s.stock-oldStock};
+ const record={y,i,actions,event:turn.event,field:turn.field,site:turn.site,grantReport,accessNotes,rentEvent,rentDelta,trafficNews,approval:s.approval,rating:s.rating,election:s.elections.find(e=>e.y===y)||null,title:actions.length>1?actions.map(a=>policies[a.i].name+' · '+actionPlace(a)).join(' + '):i===null?'Carry funds forward':policies[i].name,place:actions.length>1||infrastructureBondPolicy(i)||contributionPolicy(i)||infrastructurePolicy(i)||citywideGrant(i)||i===4||i===15||i===null?c.name:c.names[d],notes,needChange:housingNeed(s)-oldNeed,stockChange:s.stock-oldStock};
  s.agenda=[];s.history.push(record);s.year=s.lost?c.years+1:s.year+1;s.proposal=null;return {record,graduated:!hadUnlock&&s.unlocked};
 }
 
@@ -492,6 +494,7 @@ function commitAgenda(expectedYear){
   }
   delete s.fieldDraft;
   if(typeof settleConstruction==='function')settleConstruction(s,result.turn);
+  if(s.mode==='city')applyOutlook(s,result.turn,cityEvent(s));
   return finishYear(result.turn);
  });
  s=result.working;

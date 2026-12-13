@@ -17,7 +17,11 @@ const {spawn}=require('node:child_process');
    const dismiss=async()=>{if(await page.isVisible('#dialog'))await press('#close')};
    await page.goto(url);
    await dismiss();
-   await page.evaluate(level=>{s=initial(level);render()},level);
+   assert.equal(await page.evaluate(()=>s.mode),'city');
+   await press('#hearing button');
+   assert.doesNotMatch(await page.innerText('#modal'),/re-elected|voted out/);
+   await dismiss();
+   await page.evaluate(level=>{s=newTerm(level);s.seed=29;render()},level);
    async function add(i){
     await press('#plan .secondary');
     await press('#cards [onclick="card('+i+')"]');
