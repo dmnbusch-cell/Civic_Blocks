@@ -33,6 +33,29 @@ const {spawn}=require('node:child_process');
    await page.selectOption('#atlasLayer','places');
    assert.equal(await page.locator('#livingCity').isVisible(),false);
    await page.evaluate(()=>{const old=JSON.stringify(s);trafficExperiment(s,0,1,false);if(old!==JSON.stringify(s))throw Error('Traffic experiment mutated state')});
+   await page.evaluate(()=>{trafficVisit({district:0,curb:false});});
+   const trafficState=await page.evaluate(()=>JSON.stringify(s));
+   for(const mode of ['Peak bus pilot','Priority bus lane']){
+    await page.getByRole('button',{name:mode,exact:true}).click();
+    const target=await page.evaluate(()=>{const t=trafficExperiment(s,0,trafficPreview,false).travel;return Math.min(t.spare,t.trips-t.shift)});
+    for(let i=0;i<target;i++)await page.getByRole('button',{name:'Assign slot',exact:true}).click();
+    await page.getByRole('button',{name:'Check allocation'}).click();
+    assert.match(await page.locator('.street-allocation [role=status]').innerText(),/Correct/);
+   }
+   assert.equal(await page.getByRole('button',{name:'Return to council proposals →'}).isEnabled(),true);
+   assert.equal(await page.evaluate(()=>JSON.stringify(s)),trafficState);
+   await page.locator('#close').click();
+   await page.evaluate(()=>{s.repairProjects[2]={stage:'hearing',homes:8};repairVisit({district:2});});
+   const repairState=await page.evaluate(()=>JSON.stringify(s));
+   for(const labels of [['Arrange nearby homes with kitchens','Replace shared plumbing','Inspect and return residents home'],['Set up shared temporary kitchen','Stabilize plumbing for inspection','Complete final work next year']]){
+    for(const label of labels)await page.getByRole('button',{name:label,exact:true}).click();
+    await page.getByRole('button',{name:'Check sequence'}).click();
+    assert.match(await page.locator('.repair-field [role=status]').innerText(),/Sequence complete/);
+    if(labels[0].startsWith('Arrange'))await page.getByRole('button',{name:'Occupied repairs',exact:true}).click();
+   }
+   assert.equal(await page.getByRole('button',{name:'Return to council proposals →'}).isEnabled(),true);
+   assert.equal(await page.evaluate(()=>JSON.stringify(s)),repairState);
+   await page.locator('#close').click();
    assert.deepEqual(errors,[]);
    await page.close();
   }
