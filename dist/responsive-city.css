@@ -9,3 +9,5 @@
 .street-allocation{padding:12px;border:1px solid #a9a28d;border-radius:8px;background:#f8f3e5;color:#263e35}.slot-board{display:grid;grid-template-columns:repeat(auto-fit,minmax(25px,1fr));gap:4px;margin:10px 0}.slot-board span{display:grid;place-items:center;min-height:30px;border:1px dashed #9b9a88;border-radius:4px}.slot-board .slot-used{background:#38776a;color:white;border-style:solid}.street-allocation button{margin:3px 0}.street-allocation [role=status]{min-height:1.5em}
 
 .repair-visual{display:flex;justify-content:center;background:#e8dfc7;border-radius:10px;gap:10px;padding:12px}.repair-visual img{width:45%;height:150px;object-fit:contain}.repair-choices{display:flex;flex-wrap:wrap;gap:6px}.repair-order{min-height:60px;padding:10px 10px 10px 30px;background:#f7f1df;color:#263e35;border-radius:8px}.repair-field [role=status]{min-height:1.5em}
+
+.search-field .motion select{display:block;width:100%;margin-top:6px;padding:8px;border-radius:5px}.search-field [role=status]{min-height:1.5em}
