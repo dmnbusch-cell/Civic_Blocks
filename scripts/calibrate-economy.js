@@ -16,7 +16,7 @@ function strategy(name){
  if(name==='zoning')return candidates([2,1,0]);
  if(name==='growth-only')return growth();
  if(name==='distributed')return distributedGrowth();
- if(name==='balanced'){const p=infrastructure(false);if(p[0]!==null)return p;const transit=candidates([10,11]);if(transit[0]!==null)return transit;if(sum(s.risk)>12&&s.year%3===0)return candidates([3,24,23,0]);return distributedGrowth();}
+ if(name==='balanced'){const p=infrastructure(false);if(p[0]!==null)return p;const order=city().names.map((_,d)=>d).sort((a,b)=>corridor(s,b,s.year).overflow-corridor(s,a,s.year).overflow);for(const d of order){if(corridor(s,d,s.year).overflow<8)continue;for(const i of [21,22,10,11])if(legal(i,d))return [i,d]}if(sum(s.risk)>12&&s.year%3===0)return candidates([24,23,3,0]);return distributedGrowth();}
  if(name==='cash-infrastructure'||name==='bond-infrastructure'||name==='contributions'){
   if(name==='contributions'&&!s.contributionRate&&contributionChoices(s).includes(34))return [34,0];
   if(name==='contributions'&&s.contributionRate){for(const d of city().names.keys())if(legal(2,d)&&zoningFeasibility(s,d).feasible)return [2,d]}
