@@ -1,0 +1,5 @@
+# Civic Blocks art pilot
+
+Temporary total authorization: under $5 including earlier image tests. The six-image pilot is manual-only; do not repeat without checking cumulative actual charges in Google AI Studio. A request cap is not a dollar cap. Verify current Google pricing and project spend before enabling. Set the repository Actions variable `CIVIC_IMAGE_GENERATION_ENABLED` to `true` only for the approved pilot; dispatch `Civic Blocks six-image pilot` once, then set the variable back to `false` after the run. Do not run the separate smoke test again; it has already passed. The workflow blocks rerun attempts and does not automatically retry requests. No generated art is deployed automatically.
+
+Review the uploaded PNGs and manifest for style, geometry, sheet alignment, readability and usage. Do not use image sheets as production sprites until cropped and visually checked. City visuals must reflect actual simulation states, not fixed level numbers. Use browser animation for traffic and boiler changes; preserve existing game logic and save compatibility.
