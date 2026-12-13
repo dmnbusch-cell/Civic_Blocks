@@ -178,10 +178,21 @@ const {spawn}=require('node:child_process');
     return {unchanged:before===JSON.stringify(st)&&s===live&&saveBefore===localStorage.getItem(key),a:a.rows.length,b:b.rows.length,more:a.rows.at(-1).homes>b.rows.at(-1).homes,blocked:!!invalid.blocked};
    });
    assert.deepEqual(scenarioCheck,{unchanged:true,a:3,b:3,more:true,blocked:true});
+   const fiscalCheck=await page.evaluate(()=>{
+    const st=initial(1),before=JSON.stringify(st),live=s;
+    const base=runPolicyScenario(st,['hold'],1),tax=runPolicyScenario(st,['hold'],1,[{rate:10.5,cut:0}]),cut=runPolicyScenario(st,['hold'],1,[{rate:10,cut:.05}]);
+    const invalid=runPolicyScenario(st,['hold'],1,[{rate:12}]);
+    const invalidCut=runPolicyScenario(st,['hold'],1,[{cut:.2}]);
+    const locked=initial(1);locked.year=8;
+    return {unchanged:before===JSON.stringify(st)&&s===live,tax:tax.rows[0].tax,cut:cut.rows[0].cut,taxGain:Math.round((tax.rows[0].deposit-base.rows[0].deposit)*100)/100,cutGain:Math.round((cut.rows[0].deposit-base.rows[0].deposit)*100)/100,invalid:!!invalid.blocked,invalidCut:!!invalidCut.blocked,locked:!!runPolicyScenario(locked,['hold'],1,[{rate:10.5}]).blocked};
+   });
+   assert.deepEqual(fiscalCheck,{unchanged:true,tax:10.5,cut:.05,taxGain:.5,cutGain:.6,invalid:true,invalidCut:true,locked:true});
    const scenarioBefore=await page.evaluate(()=>JSON.stringify(s));
    await page.getByRole('button',{name:'Compare policy scenarios ↗'}).click();
-   assert.equal(await page.locator('.scenario-sheet select').count(),6);
+   assert.equal(await page.locator('.scenario-sheet select').count(),18);
    await page.locator('.scenario-sheet select').first().selectOption('hold');
+   const taxControl=page.locator('.scenario-sheet select[aria-label^="Plan A tax year"]').first();
+   if(await taxControl.isEnabled()){const values=await taxControl.locator('option').evaluateAll(opts=>opts.map(o=>o.value));await taxControl.selectOption(values.at(-1));assert.equal(await taxControl.inputValue(),values.at(-1));}
    assert.equal(await page.evaluate(()=>JSON.stringify(s)),scenarioBefore);
    await page.locator('#close').click();
    assert.deepEqual(errors,[]);
