@@ -32,8 +32,10 @@ function hearingAgenda(){
   if(choices.length===1)choices.push(null);
   return {title:'The pilot’s last bus',district,pilot:true,cause:city().names[district]+' lost its extra buses. '+corridor(s,district,s.year).overflow+' peak trips now exceed capacity. Compare who gets a ride home after work.',candidates:choices.map(i=>[i,district]),voices:choices.map(i=>voices[i])};
  }
- const infra=infrastructureChoices(s).filter(i=>policies[i].cost<=s.cash);
+ const infra=infrastructureChoices(s).filter(i=>policies[i].cost-infrastructureCapitalShare(s,i)<=s.cash);
  if(infra.length){const ids=infra.slice(0,2).concat(null);return {title:'Can city infrastructure keep pace with housing?',district:s.d,infrastructure:true,causeText:infrastructureSurvey(s).filter(r=>r.gap).map(r=>r.name+': '+r.gap+' over capacity').join(' · '),candidates:ids.map(i=>[i,s.d]),voices:ids.map(i=>i===null?'“Keep funds available for housing; capacity pressure remains.”':policies[i].trade)};}
+ const contributions=contributionChoices(s);
+ if(contributions.length&&infrastructureSurvey(s).some(r=>r.gap)&&!(s.history||[]).some(h=>contributionPolicy(h.i))){const ids=contributions.slice(0,2).concat(null);return {title:'Can developers help finance growth?',district:s.d,causeText:'Contribution receipts are restricted to infrastructure and collected only at project opening. Higher requirements can prevent private development.',candidates:ids.map(i=>[i,s.d]),voices:ids.map(i=>i===null?'Keep existing terms.':policies[i].summary)};}
  const previous=s.history.at(-1);
  if([5,20,22].includes(previous?.i) && s.rating!=='B' &&
     (previous.i===5 || nextBudget(s,null).deposit<1)){
@@ -108,7 +110,7 @@ function forecast(i,d,focus=d){
   }
  }finally{s=live}
 }
-function motionTitle(i,d){return i===null?'Carry funds forward':policies[i].name+' · '+((infrastructurePolicy(i)||citywideGrant(i)||i===4||i===15)?city().name:city().names[d])}
+function motionTitle(i,d){return i===null?'Carry funds forward':policies[i].name+' · '+((contributionPolicy(i)||infrastructurePolicy(i)||citywideGrant(i)||i===4||i===15)?city().name:city().names[d])}
 function hearing(returnFromTraffic=false){
  if(s.year>city().years)return;
  const agenda=hearingAgenda(),choices=agenda.candidates;
