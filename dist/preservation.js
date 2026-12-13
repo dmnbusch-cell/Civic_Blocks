@@ -77,7 +77,7 @@ function boilerCase(hint=''){
  openModal('<section class="heat-game"><div class="eyebrow">FIELD VISIT · '+city().names[caseDistrict()]+'</div><h2>One winter night at Rae’s</h2>'+
  '<div class="heat-room '+(roomWarm?'heated':'')+'"><div class="heat-window" aria-hidden="true"><i></i><i></i><i></i></div><div class="heat-bed" aria-hidden="true"></div><div class="heat-radiator" aria-hidden="true"><i>≈</i></div>'+
  '<button class="heat-pin room-pin" onclick="inspectBoiler(1)" '+(done?'disabled':'')+'>Bedroom'+marked(1)+'</button><button class="heat-pin meter-pin" onclick="inspectBoiler(2)" '+(done?'disabled':'')+'>Meter box'+marked(2)+'</button></div>'+
- (!done&&bits!==3?'<p>Inspect the bedroom and the meter box to find out what Rae needs.</p>':'')+
+ pilotBoilerArt(trial,done)+(!done&&bits!==3?'<p>Inspect the bedroom and the meter box to find out what Rae needs.</p>':'')+
  (bits&1?'<p><b>Bedroom thermometer</b> · The apartment stays warm for only 8 of the 24 hours on the coldest day. “By bedtime my daughter brings her quilt to the couch,” says Rae.</p>':'')+
  (bits&2?'<p><b>Meter box</b> · The electric bill is $55. Rae has $80 a month for electricity. The street feeder has 25 kW to spare.</p>':'')+
  (!done&&bits===3?'<p>Try a heating plan using the building’s separate grant.</p>'+heatTrials.map((t,i)=>'<button class="secondary" aria-pressed="'+(t===trial)+'" onclick="chooseHeatTrial('+i+')">'+t.name+'</button>').join(' '):'')+
