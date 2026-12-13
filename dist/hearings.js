@@ -107,10 +107,11 @@ function forecast(i,d,focus=d){
  }finally{s=live}
 }
 function motionTitle(i,d){return i===null?'Carry funds forward':policies[i].name+' · '+((citywideGrant(i)||i===4||i===15)?city().name:city().names[d])}
-function hearing(){
+function hearing(returnFromTraffic=false){
  if(s.year>city().years)return;
  const agenda=hearingAgenda(),choices=agenda.candidates;
  if(agenda.preservation){preservationHearing();return;}
+ if((agenda.curb||agenda.pilot||choices.some(([i])=>i===10||i===11))&&trafficVisit(agenda,returnFromTraffic===true))return;
  const forecasts=choices.map(([i,d])=>forecast(i,d,agenda.district??d));
  const row=(label,values)=>'<tr><th scope="row">'+label+'</th>'+values.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
  const buttons=choices.map(([i,d],idx)=>'<button class="primary" onclick="pickMotion('+i+','+d+','+idx+')">Propose '+'ABC'[idx]+' →</button>');

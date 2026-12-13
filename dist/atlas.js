@@ -2,7 +2,7 @@ const atlasPoints={1:[[19,69],[46,28],[76,62]],2:[[16,72],[27,34],[54,62],[77,23
 function renderAtlas(){
  const c=city(),layer=by('atlasLayer').value,model=layer==='construction';
  const port=by('atlasPort'),scene=by('atlasScene'),pins=by('atlasPins');
- port.hidden=model;by('citymap').hidden=!model;by('atlasZoom').hidden=model;
+ const responsive=layer==='responsive';by('responsiveCity').hidden=!responsive;if(responsive)renderResponsiveCity(s);port.hidden=model||responsive;by('citymap').hidden=!model;by('atlasZoom').hidden=model||responsive;
  const image=by('atlasImage'),src='art/map-'+(s.level===1?'bayfield':'grandhaven')+'.webp';
  if(image.getAttribute('src')!==src){
   scene.classList.remove('zoomed','art-missing');image.hidden=false;
@@ -10,8 +10,8 @@ function renderAtlas(){
   image.onerror=()=>{if(image.getAttribute('src')!==src)return;image.hidden=true;scene.classList.add('art-missing');updateAtlasLife(s,by('atlasLayer').value==='construction',true)};
   image.alt='Painted aerial view of '+c.name;image.src=src;
  }
- updateAtlasLife(s,model,scene.classList.contains('art-missing'));
- const zoomed=scene.classList.contains('zoomed');
+ updateAtlasLife(s,model||responsive,scene.classList.contains('art-missing'));
+ if(responsive)by('atlasMotion').hidden=true;const zoomed=scene.classList.contains('zoomed');
  by('atlasZoom').textContent=zoomed?'Zoom out':'Zoom in';
  by('atlasZoom').setAttribute('aria-pressed',String(zoomed));
  if(pins.children.length!==c.names.length){
@@ -44,7 +44,7 @@ function renderAtlas(){
  });
  by('buildingCase').hidden=s.d!==caseDistrict()||s.year>c.years;
  by('atlasName').textContent=c.names[s.d];by('atlasFacts').textContent=details[s.d];
- if(zoomed&&!model){
+ if(zoomed&&!model&&!responsive){
   const [x,y]=atlasPoints[s.level][s.d];port.scrollLeft=scene.offsetWidth*x/100-port.clientWidth/2;
   port.scrollTop=scene.offsetHeight*y/100-port.clientHeight/2;
  }
