@@ -2,7 +2,7 @@
 // How to Play, animated faces, and contextual lines.
 //
 // The player picks one of five advisors. The advisor frames each choice in
-// their own terms — consistent with their history and politics — but never
+// their own terms — based on their professional priorities — but never
 // makes the choice: both options stay open and the forecast table stays
 // neutral. Lines carry each advisor's bias as a plausible belief, never a
 // certain outcome, and must not contradict what the game shows on screen.
@@ -267,7 +267,7 @@ function renderAdvisorCard() {
 // --- Advisor picker ---
 
 function openAdvisorPicker() {
-  openModal('<div class="eyebrow">MEET YOUR ADVISORS</div><h2>Who is briefing you?</h2><p>Your advisor frames each choice in their own terms — consistent with their history and politics. Their reads are plausible, not guaranteed: check them against the forecast table. You always make the final call.</p><div class="pick">' + ADVISORS.map((a) =>
+  openModal('<div class="eyebrow">MEET YOUR ADVISORS</div><h2>Who is briefing you?</h2><p>Your advisor frames each choice in their own terms — based on their professional priorities. Their reads are plausible, not guaranteed: check them against the forecast table. You always make the final call.</p><div class="pick">' + ADVISORS.map((a) =>
     '<button type="button" onclick="chooseAdvisor(\'' + a.id + '\')"><div class="advisor-head">' + advisorFaceTag(a.id, 56) + '<div><h3>' + advisorEsc(a.name) + '</h3><div class="who">' + advisorEsc(a.role) + '</div></div></div><span class="align">' + advisorEsc(a.alignment) + '</span><p>' + advisorEsc(a.bio) + '</p></button>'
   ).join("") + "</div>");
   mountAdvisorFaces(by("modal"));
@@ -279,7 +279,7 @@ function chooseAdvisor(id) {
   advisorStore(ADVISOR_KEY, id);
   by("dialog").close();
   renderAdvisorCard();
-  if (!advisorRead(ONBOARD_KEY)) openHowTo(0, true);
+
 }
 window.chooseAdvisor = chooseAdvisor;
 
@@ -404,10 +404,5 @@ window.showYearScene = function (page) { _advisorYearScene(page || 0); annotateY
 // The old Field Guide button becomes the How to Play entry point.
 by("guide").onclick = () => openHowTo(0, false);
 
-// First run: pick an advisor, then the three-screen intro.
+// First town hall teaches play directly on the map.
 renderAdvisorCard();
-if (!advisor()) {
-  openAdvisorPicker();
-} else if (!advisorRead(ONBOARD_KEY)) {
-  openHowTo(0, true);
-}

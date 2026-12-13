@@ -1,0 +1,69 @@
+/* Keep the working map, current concern, and annual decision together. */
+main .title{min-height:104px;padding:14px 22px;align-items:center;margin:16px 0 12px;background-position:right 52%}
+main .title h1{font-size:38px;margin:2px 0}
+main .title .mission{margin:0;max-width:unset;font-size:14px}
+main .title .year{align-self:center;margin:0}
+main .title>div:first-child{padding:0;max-width:80%}
+main .stats{margin-bottom:12px}
+main .stat{padding:10px}
+main .stat strong{font-size:20px}
+.goal-drawer{margin:10px 0;font-size:14px}
+.goal-drawer .route{margin:10px 0}
+main summary{cursor:pointer;font-weight:700;color:#314e68}
+main .hearing{padding:10px 16px;margin-bottom:12px}
+main .hearing h2{font-size:24px;margin:0}
+main .board{grid-template-columns:minmax(0,2fr) minmax(320px,1fr);align-items:start}
+main .map-tools{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 14px;flex-wrap:wrap}
+main .map-tools .link{margin:0}
+main .map-tools select{max-width:100%;min-height:40px}
+main aside{padding:18px}
+main aside h2{margin-bottom:0}
+main aside blockquote{margin:10px 0 0}
+main aside details,.atlas-details{padding:12px 0;border-bottom:1px solid #b8c2b1;font-size:14px}
+.atlas-details{padding:14px}
+main aside #advance{margin:0 0 6px}
+main aside #plan{margin:12px 0}
+main aside #plan .secondary{margin-top:0}
+.first-choices,.resource-links{display:grid;gap:12px}
+.first-choices{grid-template-columns:1fr 1fr}
+.first-choices article{display:flex;flex-direction:column;background:#eef1e3;border-radius:12px;padding:16px}
+.first-choices h3{margin:0}
+.first-choices button.secondary{margin-top:auto}
+.first-choices button{min-height:44px}
+dialog:has(.first-choices){width:min(760px,94vw)}
+body.first-year .stat:nth-child(4),body.first-year .stat:nth-child(6){display:none}
+body.first-year .stats{grid-template-columns:repeat(4,1fr)}
+body.first-year .living-infrastructure-controls{display:none}
+body.first-year .living-city svg .living-infrastructure-band{visibility:hidden}
+#plan:focus{outline:3px solid #497460;outline-offset:2px}
+[hidden]{display:none!important}
+@media(max-width:850px){
+ main .board{grid-template-columns:minmax(0,1fr)}
+ main .stats,body.first-year .stats{grid-template-columns:1fr 1fr}
+ main .nav button{padding:6px 10px}
+ main .title{min-height:94px;padding:12px;margin-top:10px;background-size:cover}
+ main .title:before{background:linear-gradient(90deg,#1c2c49f5 5%,#1c2c49cc 50%,#1c2c4940)}
+ main .title h1{font-size:31px}
+ main .title .mission{font-size:13px}
+ main .title .year{position:absolute;right:10px;top:10px}
+ main .hearing{display:flex;flex-wrap:wrap;padding:12px;gap:8px}
+ main .hearing h2{font-size:21px}
+ main .hearing button{margin:0}
+ main .stat{padding:8px;gap:7px}
+ main .stat small{font-size:9px;letter-spacing:.04em}
+ main .stat strong{font-size:18px}
+ main .map-tools{padding:8px;font-size:13px}
+ main .map-tools b{display:none}
+ .first-choices{grid-template-columns:1fr}
+ .nav>div:last-child button{padding:6px 9px;font-size:13px;min-height:36px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+.city-panorama{position:relative;isolation:isolate}
+.city-panorama .living-panorama{height:clamp(230px,23vw,340px);max-height:none}
+.city-panorama .living-select button{position:absolute;transform:translate(-50%,-50%);margin:0;border:2px solid #fff9e6;background:#fff8e6;color:#233956;box-shadow:0 3px 12px #17243755;border-radius:10px;padding:6px 10px;min-height:44px;line-height:1.25;font-size:14px}
+.city-panorama .living-select{padding:0}
+.city-panorama .living-select button[aria-pressed=true]{background:#263756;color:white;outline:2px solid #263756}
+.city-panorama .living-select button:focus-visible{outline:4px solid #ffba54}
+.city-panorama .living-select small{display:block;font-weight:500;margin-top:2px}
+@media(max-width:600px){.city-panorama .living-select button{font-size:12px;padding:4px;max-width:31%}.city-panorama .living-select small{font-size:11px}}

@@ -4,6 +4,7 @@ const parade='<canvas data-graduation aria-hidden="true"></canvas>';
 function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
 function openModal(html){
  by('modal').querySelector('audio')?.pause();
+ window.speechSynthesis?.cancel();
  by('modal').innerHTML=html;
  if(!by('dialog').open)by('dialog').showModal();
  by('dialog').scrollTop=0;window.paintScenes?.();
@@ -18,11 +19,11 @@ function render(){
  const c=city(),finished=s.year>c.years;
  document.body.dataset.city=String(s.level);
  by('chapter').textContent='CITY '+s.level+' / 2 · '+(s.level===1?'HARBOR TOWN':'METROPOLIS');
- by('heading').textContent='A home in '+c.name;
+ by('heading').textContent=c.name;
  by('year').textContent=s.lost?'VOTED OUT':finished?'TERM COMPLETE':'YEAR '+s.year+' / '+c.years;
- by('mission').textContent=s.level===1?'Earn Grandhaven’s invitation by reaching any one of the three housing goals.':'Meet any one housing goal at the end of your ten-year term.';
+ by('mission').textContent='Reach one housing goal and keep voter support.';
  by('routeLabel').innerHTML=goalPanel();
- by('hearing').innerHTML=finished?'':'<div><div class="eyebrow">THIS YEAR’S TOWN HALL</div><h2>'+hearingAgenda().title+'</h2></div><button class="primary" onclick="hearing()">Compare proposals →</button>';
+ by('hearing').innerHTML=guidedYear()?guidedBriefing():finished?'':'<div><div class="eyebrow">THIS YEAR’S TOWN HALL</div><h2>'+hearingAgenda().title+'</h2></div><button class="primary" onclick="hearing()">Compare proposals →</button>';
  by('destination').textContent=s.level===2?'★ Bayfield graduate':s.unlocked?'★ Enter Grandhaven →':'Next city · Grandhaven';
  by('destination').onclick=s.level===1&&s.unlocked?graduation:campaign;
  const dsNext=debtService(Math.min(s.year+1,c.years),s.bonds);
@@ -47,6 +48,7 @@ function render(){
  const check=validateAgenda(s);
  const bond=s.agenda.find(a=>a.i===5);
  by('bondVote').innerHTML=!finished&&bond?bondSummary(bond.d):'';
+ updateDesk(check);
  renderBudgetDesk();
  by('plan').innerHTML=finished?(s.lost?'Voters replaced this council after year '+s.lost.y+'.':'Your council term is complete.'):agendaHtml(check);
  by('advance').textContent=finished?'Read term report':caseRequired()?'Visit Rae’s building →':!check.ok?(check.gap<0?'Balance next year’s budget':'Review agenda'):s.agenda.length?'Adopt agenda & end year →':'Save funds & end year →';
@@ -166,4 +168,4 @@ function restartDialog(){
 by('debt').onclick=ledger;by('advance').onclick=yearEnd;by('history').onclick=minutes;by('reset').onclick=restartDialog;by('reset').textContent='Replay this city';by('close').onclick=()=>by('dialog').close();render();
 document.querySelector('.policies details')?.addEventListener('toggle',()=>window.paintScenes?.());
 
-by('dialog').addEventListener('close',()=>by('modal').querySelector('audio')?.pause());
+by('dialog').addEventListener('close',()=>{by('modal').querySelector('audio')?.pause();window.speechSynthesis?.cancel()});

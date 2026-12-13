@@ -28,7 +28,7 @@ const {spawn}=require('node:child_process');
     await press('#choose');
    }
    await add(1);
-   await press('#districts button:nth-child(2)');
+   await press('.living-select button:nth-child(2)');
    await add(0);
    assert.equal(await page.locator('#plan li').count(),2);
    await press('#plan li:first-child button:nth-child(2)');

@@ -42,3 +42,4 @@ jobs:
           npx playwright install --with-deps chromium
           node scripts/check-living-city.cjs
           node scripts/check-agenda-browser.cjs
+          node scripts/check-terms.cjs

@@ -1,5 +1,5 @@
 function proposeAction(i,d){
- if(i===null){by('dialog').close();return}
+ if(i===null){returnToAgenda();return}
  const draft=[...s.agenda,{i,d}],check=validateAgenda(s,draft);
  if(!check.ok&&!check.budget){
   openModal('<h2>Review the agenda</h2><p>'+check.error+'</p><button class="primary" onclick="returnToAgenda()">Back to agenda</button>');

@@ -16,6 +16,7 @@ function renderLivingCity(state){
   const previous=root._livingMetrics||[];const sameCity=root._livingLevel===state.level;root._livingLevel=state.level;root._livingMetrics=c.names.map((_,d)=>livingDistrictMetrics(state,d));
   root.dataset.key=key;root.replaceChildren();
   const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 1000 520');svg.setAttribute('aria-hidden','true');root.append(svg);
+  if(state.year===1&&!infrastructure.some(m=>m.gap||m.pending))svg.setAttribute('viewBox','0 0 1000 400');
   const add=(tag,attrs,parent=svg)=>{const e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));parent.append(e);return e};
   add('rect',{width:1000,height:400,fill:'#cbd8b8'});add('path',{d:'M0 340 Q200 290 400 350 T1000 325 V400 H0Z',fill:'#83b4ba'});
   const road='M0 270 H1000';
@@ -64,9 +65,14 @@ function renderLivingCity(state){
   });
   const infraControls=document.createElement('div');infraControls.className='living-infrastructure-controls';root.append(infraControls);
   infrastructure.forEach(m=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.dataset.infrastructure=m.id;b.textContent=m.name+' · '+(m.gap?m.gap+' above capacity':'within capacity')+(m.pending?' · due Y'+m.due:'');b.onclick=()=>openLivingInfrastructure(m.id);infraControls.append(b)});
-  const panorama=document.createElement('img');panorama.className='living-panorama';panorama.src='art/expansion/'+(state.level===1?'bayfield':'grandhaven')+'-panorama.webp';panorama.alt=c.name+' illustrated city panorama';root.prepend(panorama);
-  const controls=document.createElement('div');controls.className='living-select';root.append(controls);
-  c.names.forEach((name,d)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=name;b.onclick=()=>selectDistrict(d);controls.append(b)});
+  const panorama=document.createElement('img');panorama.className='living-panorama';panorama.src='art/expansion/'+(state.level===1?'bayfield':'grandhaven')+'-panorama.webp';panorama.alt=c.name+' illustrated city panorama';const map=document.createElement('div');map.className='city-panorama';map.append(panorama);root.prepend(map);
+  const controls=document.createElement('div');controls.className='living-select';map.append(controls);
+  c.names.forEach((name,d)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=name;
+   const [x,y]=(count===3?[[19,68],[49,27],[79,64]]:[[18,66],[25,22],[50,48],[76,21],[81,76]])[d];
+   b.style.left=x+'%';b.style.top=y+'%';
+   const m=livingDistrictMetrics(state,d),status=document.createElement('small');
+   status.textContent=m.repair?'Repairs':m.funded?m.funded+' due Y'+m.due:m.overflow?m.overflow+' excess trips':m.risk+' at risk';
+   b.append(status);b.onclick=()=>{selectDistrict(d);if(window.innerWidth<850)by('plan').focus()};controls.append(b)});
   const motion=document.createElement('button');motion.type='button';motion.className='secondary living-motion';motion.onclick=()=>{root.dataset.paused=root.dataset.paused==='true'?'false':'true';syncLivingMotion(root)};root.append(motion);
  }
  let visit=root.querySelector('.living-visit');if(!visit){visit=document.createElement('button');visit.type='button';visit.className='secondary living-visit';root.append(visit)}visit.textContent='Walk through '+c.names[state.d]+' →';visit.onclick=()=>openLivingNeighborhood(state.d);

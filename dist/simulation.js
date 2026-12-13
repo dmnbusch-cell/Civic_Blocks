@@ -16,10 +16,29 @@ function initial(level=1){
 }
 const key='civic-blocks-city-v1';
 function loadCity(){
+ let raw;
  try{
-  const old=JSON.parse(localStorage.getItem(key)), c=cities[old?.level||1];
+  raw=localStorage.getItem(key);
+  const old=JSON.parse(raw),c=cities[old?.level??1];
   if(c&&old?.need?.length===c.names.length&&Array.isArray(old.history)){
    const state={...initial(old.level||1),...old};
+   const districtValues=['need','risk','listings','busThrough','newHomes','rentNeed','rentBills'];
+   const otherArrays=['priorityLane','sites','land','landUsed','acquired','busPlan','curbVote','pilotGap','trafficKnown','repairProjects','access','searchCases'];
+   if(![1,2].includes(state.level)||!Number.isInteger(state.year)||state.year<1||state.year>c.years+1||
+     !Number.isFinite(state.cash)||state.cash<0||!Number.isFinite(state.infrastructureReserve)||state.infrastructureReserve<0||
+     !RATINGS.includes(state.rating)||!Number.isFinite(state.stock)||
+     [...districtValues,...otherArrays].some(k=>!Array.isArray(state[k])||state[k].length!==c.names.length)||
+     districtValues.some(k=>state[k].some(n=>!Number.isFinite(n)||n<0))||
+     state.searchCases.some(v=>!Array.isArray(v)||v.length!==3||!v.every(n=>Number.isInteger(n)&&n>=0))||
+     ['queue','contracts','events','approvalHistory','elections','infrastructureProjects','research'].some(k=>!Array.isArray(state[k]))||
+     state.queue.some(q=>!Number.isInteger(q.d)||!c.names[q.d]||![q.n,q.due,q.help].every(Number.isFinite))||
+     state.history.some(r=>!Number.isInteger(r.y))||
+     state.infrastructureProjects.some(p=>!infrastructurePolicy(p.i)||!Number.isInteger(p.due)))throw Error('Invalid city save');
+   for(const record of state.history)if(!Array.isArray(record.notes))record.notes=[];
+   if(!Number.isFinite(state.adoptedRate))state.adoptedRate=c.baseRate;
+   if(!SERVICE_CUTS.includes(state.serviceCut))state.serviceCut=0;
+   if(!Array.isArray(state.fieldLedger))delete state.fieldLedger;
+   if(!Array.isArray(state.siteLedger))delete state.siteLedger;
    if(!Array.isArray(old.bonds)&&old.bondIssued){
     const vote=old.history.find(h=>h.i===5||h.title==='Housing capital bond');
     const lastBudget=Math.min(old.year,c.years);
@@ -38,7 +57,6 @@ function loadCity(){
    if(state.year>1&&state.year<=c.years&&!Number.isFinite(state.fundedBudget?.deposit))state.fundedBudget=cityBudget(state,state.year);
    if(!Number.isFinite(state.fundedBudget?.deposit))state.fundedBudget=null;
    if(state.level===1&&!state.lost&&goals(state,completedYears(state)).some(g=>g.met))state.unlocked=true;
-   if(!Number.isInteger(state.year)||state.year<1||state.year>c.years+1||!Number.isFinite(state.cash))return initial();
    const districtOK=Number.isInteger(state.d)&&state.d>=0&&state.d<c.names.length;
    if(!districtOK)state.d=0;
    const pending={i:old.proposal,d:state.d};
@@ -53,6 +71,8 @@ function loadCity(){
    return state;
   }
  }catch{}
+ // Keep the unparsed original available for recovery before render autosaves.
+ if(raw)try{localStorage.setItem(key+'-recovery',raw)}catch{}
  return typeof document==="undefined"?initial():newTerm();
 }
 // Stable catalog IDs. A financing package includes the project it pays for.

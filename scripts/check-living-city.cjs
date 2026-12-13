@@ -135,6 +135,8 @@ const {spawn}=require('node:child_process');
     return {unchanged:before===JSON.stringify(st),homes:rows.map(r=>r.homes),water:rows.map(r=>r.capacity[0].gap),restricted:rows.map(r=>r.restricted),operations:rows.map(r=>r.budget.infrastructure)};
    });
    assert.deepEqual(planCheck,{unchanged:true,homes:[0,60,60],water:[0,12,0],restricted:[0,.6,.6],operations:[0,0,.2]});
+   await page.evaluate(()=>{s=initial(2);s.year=5;s.elections=[{y:4,won:true,approval:61}];render()});
+   await page.locator('#planningTools summary').click();
    const planState=await page.evaluate(()=>JSON.stringify(s));
    await page.getByRole('button',{name:'Multi-year capital plan ↗'}).click();
    assert.equal(await page.locator('.planning-sheet table').count(),3);

@@ -28,7 +28,10 @@ function renderAtlas(){
   const travel=corridor(s,d,Math.min(s.year,c.years)),curb=curbSurvey(s,d);
   const pin=pins.children[d];pin.setAttribute('aria-pressed',String(d===s.d));
   let badge='',facts=c.details[d]+' '+waiting+' households need housing help.';
-  if(layer==='preservation'){
+  if(layer==='places'){
+   badge=s.risk[d]+' at risk · '+pipeline+' funded';
+   facts+=' '+s.risk[d]+' on the inspection list. '+opened+' homes opened. '+projects.map(q=>q.n+' homes expected in year '+q.due+'.').join(' ');
+  }else if(layer==='preservation'){
    badge=s.risk[d]+' at risk';facts=lossSurvey(s)[d]+' projected closures at the next inspection. '+s.risk[d]+' homes are on the inspection list.';
   }else if(layer==='housing'){
    badge=pipeline+' funded · '+opened+' open';
