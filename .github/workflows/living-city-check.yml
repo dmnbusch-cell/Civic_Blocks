@@ -1,7 +1,7 @@
 name: Living city regression checks
 on:
   push:
-    branches: [feature/continuous-living-city, feature/accessibility-field-visit, feature/infrastructure-capacity]
+    branches: [feature/continuous-living-city, feature/accessibility-field-visit, feature/infrastructure-capacity, feature/infrastructure-investment]
   pull_request:
     paths: ['dist/**','scripts/**','.github/workflows/living-city-check.yml']
 permissions:
