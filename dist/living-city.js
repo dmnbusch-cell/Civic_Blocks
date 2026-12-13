@@ -1,0 +1,51 @@
+/* A schematic continuous city, not a geographically exact map or a unit-count model. */
+function livingDistrictMetrics(state,d){
+ const c=cities[state.level],opened=Math.max(0,state.newHomes[d]||0),risk=Math.max(0,state.risk[d]||0);
+ const funded=state.queue.filter(q=>q.d===d).reduce((n,q)=>n+q.n,0);
+ const t=corridor(state,d,Math.min(state.year,c.years));
+ return {opened,risk,funded,repair:state.repairProjects?.[d]?.stage==='phased',trips:t.trips,shift:t.shift,overflow:t.overflow};
+}
+function renderLivingCity(state){
+ const root=document.getElementById('livingCity');if(!root)return;
+ const c=cities[state.level],count=c.names.length,ns='http://www.w3.org/2000/svg';
+ const layout=count===3?[[190,200],[450,120],[710,205]]:[[150,205],[330,120],[520,215],[700,115],[850,210]];
+ const key=JSON.stringify([state.level,c.names.map((_,d)=>livingDistrictMetrics(state,d))]);
+ if(root.dataset.key!==key){
+  root.dataset.key=key;root.replaceChildren();
+  const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 1000 400');svg.setAttribute('aria-hidden','true');root.append(svg);
+  const add=(tag,attrs,parent=svg)=>{const e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));parent.append(e);return e};
+  add('rect',{width:1000,height:400,fill:'#cbd8b8'});add('path',{d:'M0 340 Q200 290 400 350 T1000 325 V400 H0Z',fill:'#83b4ba'});
+  const road='M0 270 H1000';
+  [road,...layout.map(([x,y])=>'M'+x+' '+y+' V270')].forEach(d=>{add('path',{d,stroke:'#e9e1cc','stroke-width':36,fill:'none'});add('path',{d,stroke:'#818782','stroke-width':25,fill:'none'});add('path',{d,stroke:'#eee6cf','stroke-width':1.5,'stroke-dasharray':'8 10',fill:'none'})});
+  const sprite=(name,x,y,w,h,parent=svg)=>add('image',{href:'art/pilot/'+name+'.webp',x,y,width:w,height:h,preserveAspectRatio:'xMidYMax meet'},parent);
+  layout.forEach(([x,y],d)=>{
+   const m=livingDistrictMetrics(state,d),g=add('g',{'data-district':d});
+   add('rect',{x:x-70,y:y-70,width:140,height:100,rx:12,fill:'#e6dfc6',stroke:'#b2b79a'},g);
+   sprite('house',x-70,y-65,62,60,g);
+   sprite(m.risk?'at-risk':'maintained',x+2,y-82,68,78,g);
+   if(m.opened>0)sprite(m.opened>=30?'tower':m.opened>=12?'apartments':'rowhouses',x-30,y-105,65,100,g);
+   if(m.funded)sprite('crane',x+35,y-100,50,80,g);
+   if(m.repair)sprite('renovation',x-75,y-82,70,78,g);
+   const label=add('text',{x,y:y+20,'text-anchor':'middle','font-size':13,'font-weight':'bold',fill:'#263e35'},g);label.textContent=c.names[d];
+   const stats=add('text',{x,y:y+34,'text-anchor':'middle','font-size':10,fill:'#263e35'},g);stats.textContent=m.opened+' new · '+m.risk+' at risk';
+   if(m.trips>0){
+    const n=Math.min(3,Math.ceil(Math.max(0,m.trips-m.shift)/8));
+    for(let j=0;j<n;j++){const a=add('g',{class:'living-moving'});sprite('car',-15,-13,30,22,a);add('animateMotion',{path:'M'+Math.max(0,x-70)+' 276 H'+Math.min(1000,x+95),dur:(m.overflow?13:6)+'s',begin:(-j*2)+'s',repeatCount:'indefinite'},a)}
+   }
+   if(m.shift){const a=add('g',{class:'living-moving'});sprite('bus',-20,-14,40,25,a);add('animateMotion',{path:'M'+Math.max(0,x-85)+' 264 H'+Math.min(1000,x+100),dur:'8s',repeatCount:'indefinite'},a)}
+   if(m.opened>0){const a=add('g',{class:'living-moving'});sprite('walkers',-10,-17,20,20,a);add('animateMotion',{path:'M'+(x-55)+' '+(y+43)+' H'+(x+55),dur:'11s',repeatCount:'indefinite'},a)}
+  });
+  const controls=document.createElement('div');controls.className='living-select';root.append(controls);
+  c.names.forEach((name,d)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=name;b.onclick=()=>selectDistrict(d);controls.append(b)});
+  const motion=document.createElement('button');motion.type='button';motion.className='secondary living-motion';motion.onclick=()=>{root.dataset.paused=root.dataset.paused==='true'?'false':'true';syncLivingMotion(root)};root.append(motion);
+ }
+ root.querySelectorAll('.living-select button').forEach((b,d)=>b.setAttribute('aria-pressed',String(d===state.d)));
+ syncLivingMotion(root);
+}
+function syncLivingMotion(root){
+ const svg=root.querySelector('svg'),button=root.querySelector('.living-motion');if(!svg||!button)return;
+ const paused=root.hidden||document.hidden||root.dataset.paused==='true'||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(paused)svg.pauseAnimations?.();else svg.unpauseAnimations?.();
+ button.textContent=paused?'Map motion paused':'Pause map motion';button.disabled=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+document.addEventListener('visibilitychange',()=>{const root=document.getElementById('livingCity');if(root)syncLivingMotion(root)});
