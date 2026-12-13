@@ -195,6 +195,17 @@ const {spawn}=require('node:child_process');
    if(await taxControl.isEnabled()){const values=await taxControl.locator('option').evaluateAll(opts=>opts.map(o=>o.value));await taxControl.selectOption(values.at(-1));assert.equal(await taxControl.inputValue(),values.at(-1));}
    assert.equal(await page.evaluate(()=>JSON.stringify(s)),scenarioBefore);
    await page.locator('#close').click();
+   await page.selectOption('#atlasLayer','living');
+   const infrastructureVisual=await page.evaluate(()=>{
+    const old=s;try{s=initial(1);s.newHomes[0]=60;s.infrastructureProjects=[{i:31,due:2}];const snapshot=JSON.stringify(s);renderLivingCity(s);const g=()=>document.querySelector('#livingCity svg [data-infrastructure=water]');const pending=g().dataset.status;const unchanged=snapshot===JSON.stringify(s);s.year=2;renderLivingCity(s);return {pending,after:g().dataset.status,unchanged,capacity:livingInfrastructureMetrics(s)[0].capacity};}finally{s=old;renderLivingCity(s)}
+   });
+   assert.deepEqual(infrastructureVisual,{pending:'building',after:'within',unchanged:true,capacity:88});
+   assert.equal(await page.locator('.living-infrastructure-controls button').count(),3);
+   const visualBefore=await page.evaluate(()=>JSON.stringify(s));
+   await page.locator('.living-infrastructure-controls button[data-infrastructure=water]').click();
+   assert.match(await page.locator('.living-infrastructure-detail h2').innerText(),/Water and sewer/);
+   assert.equal(await page.evaluate(()=>JSON.stringify(s)),visualBefore);
+   await page.locator('#close').click();
    assert.deepEqual(errors,[]);
    await page.close();
   }
