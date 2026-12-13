@@ -78,11 +78,12 @@ function cityBudget(state, year, over = {}) {
   const services = servicesOn ? 1 : 0;
   const available = round3(revenue - core);
   const transit = over.transit ?? sum((state.busPlan || []).map(id => id === null ? 0 : policies[id].cost));
-  const deposit = round3(available - ds - services - transit);
+  const infrastructure=over.infrastructure ?? infrastructureOperating(state,year);
+  const deposit = round3(available - ds - services - transit - infrastructure);
   const coverage = ds > 0 ? available / ds : Infinity;
   const base = baseTax(c);
   return {
-    year, rate, cut, propertyTax, otherRevenue: c.otherRevenue, levy, bondTax, revenue, core, ds, services, transit, available, deposit, coverage,
+    year, rate, cut, propertyTax, otherRevenue: c.otherRevenue, levy, bondTax, revenue, core, ds, services, transit, infrastructure, available, deposit, coverage,
     taxAbove: round3(Math.max(0, propertyTax + bondTax - base) + levy),
     billChange: (propertyTax + levy + bondTax) / base - 1
   };
@@ -90,6 +91,7 @@ function cityBudget(state, year, over = {}) {
 // The next budget if the pending proposal passes.
 function proposalOverrides(state, i) {
   const over = {};
+  if(infrastructurePolicy(i))over.infrastructure=infrastructureOperating(state,state.year+1)+infrastructurePlans[i].annual;
   if (i >= 20 && i <= 22) over.transit = cityBudget(state,state.year).transit + policies[i].cost;
   if (i === 4) over.levy = true;
   if (i === 15) over.levy = false;
@@ -207,7 +209,7 @@ function settleBudget(state) {
     state.adoptedRate = state.taxRate;
     notes.push('Year ' + (y + 1) + ' budget: ' + money(budget.revenue) + ' revenue (' + state.taxRate + ' mills, bills ' + billText(budget.billChange) + ' vs. start), ' +
       money(budget.core) + ' core services' + (budget.cut ? ' after a ' + Math.round(budget.cut * 100) + '% cut' : '') + ', ' + money(budget.ds) + ' debt service' +
-      (budget.services ? ', $1M supportive services' : '') + (budget.transit ? ', '+money(budget.transit)+' transit contracts' : '') + '. Coverage ' + coverageText(budget.coverage) + '. ' + money(budget.deposit) + ' goes to the housing fund.');
+      (budget.services ? ', $1M supportive services' : '') + (budget.transit ? ', '+money(budget.transit)+' transit contracts' : '') + (budget.infrastructure ? ', '+money(budget.infrastructure)+' infrastructure operations' : '') + '. Coverage ' + coverageText(budget.coverage) + '. ' + money(budget.deposit) + ' goes to the housing fund.');
     // Rating review.
     const target = indicatedRating(budget, state.cash);
     const cur = RATINGS.indexOf(state.rating), want = RATINGS.indexOf(target);
