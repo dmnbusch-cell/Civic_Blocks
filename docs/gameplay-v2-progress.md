@@ -1,0 +1,56 @@
+# Gameplay progress
+
+## 2026-12-13 · Baseline
+[PR 27](https://github.com/dmnbusch-cell/Civic_Blocks/pull/27) · gameplay-v2-baseline at 6b46800, identical game to main 2dbe7ee. Node 24.22.3, Python 3.12.14. No game or paid asset changes. Grid branch a997119 deferred. CI on 6b46800 passed.
+
+Local commands (exit 0 after the environment fixes below):
+- node scripts/check-balance.js (stdout below)
+- node scripts/calibrate-economy.js and node scripts/gameplay-baseline.js (72 rows, repeated exactly, every original field preserved). Original wrapper needed subprocess access. New wrapper imports calibration directly. CI archives both JSON outputs.
+- node scripts/check-gameplay.cjs (annual timing, construction, saves, debt, restrictions, elections and unlock)
+- python scripts/check-art.py (9 images), python scripts/build-lattice.py (26 reachable challenges, 33 routes, 2 returns, font cache warnings, SVG unchanged)
+- node --check on each dist/*.js
+- CHROMIUM_PATH=/usr/bin/chromium node scripts/check-living-city.cjs (390 and 1280 px, bundled executable missing so added optional system browser path).
+
+All 24 city/strategy groups had identical completed years, goal identities and election wins/losses across three fiscal rules. 22 had identical recorded annual traces. Cash peaks include the opening balance and each annual closing balance. Grandhaven save peaked at $33M, preservation at $17M. Distributed Bayfield ended with 94 waiting, Help and Grow, 48% loss. Credits alone lost at 39%. No debt-only wins. Winning families: Bayfield preserve, Grandhaven preserve/zoning/distributed. No observed human playtests. Next: ordered agenda and browser workflow, with individual cases free of points and subject to cash limits.
+
+~~~
+Bayfield   Save every year                     approval 59,54,55,48 | elections 4L | AA | 10 mills | goals none
+Bayfield   Bond every year                     approval 59,50,55,48 | elections 4L | BBB | 10 mills | goals none
+Bayfield   Bond every year, defend rating      approval 59,50,55,50 | elections 4L | A | 10.5 mills | goals none
+Bayfield   Tax credits when affordable         approval 59,54,66,66,66,56,53,48 | elections 4W 8L | AA | 10 mills | goals Grow
+Bayfield   Repairs, then vouchers              approval 59,54,55,48 | elections 4L | AA | 10 mills | goals none
+Bayfield   Mixed: credits, repair, two bonds   approval 59,54,64,55,63,51,59,52 | elections 4W 8W | A | 10 mills | goals Help+Grow
+Bayfield   Follow town hall option A           approval 59,47,64,47 | elections 4L | A | 10 mills | goals none
+Grandhaven Save every year                     approval 60,55,56,52,53,49,50,46 | elections 4W 8L | AA | 10 mills | goals none
+Grandhaven Bond every year, defend rating      approval 60,54,52,50 | elections 4L | A | 10 mills | goals none
+Grandhaven Preservation when affordable        approval 65,63,68,67,73,66,67,61,61,60 | elections 4W 8W | AA | 10 mills | goals none
+Grandhaven Follow town hall option A           approval 60,55,56,54,49,48,46,42 | elections 4W 8L | BBB | 10 mills | goals none
+~~~
+
+### Frozen calibration outcomes (tax-first)
+City | Family | Years | Goals | Lost | Approval | Peak $M | End $M | Waiting
+---|---|---|---|---|---|---|---|---
+1 | save | 4 | — | True | 48 | 13 | 13 | 154
+1 | bonds | 4 | — | True | 45 | 10.592 | 10.592 | 125
+1 | credits | 8 | Grow | True | 39 | 5 | 1 | 131
+1 | preserve | 8 | Keep | False | 56 | 10 | 9 | 142
+1 | zoning | 8 | Grow | True | 47 | 8 | 1 | 121
+1 | growth-only | 8 | Grow | True | 34 | 5 | 1 | 132
+1 | cash-infrastructure | 8 | Grow | True | 47 | 5 | 0.25 | 136
+1 | bond-infrastructure | 8 | Grow | True | 43 | 6.726 | 6.726 | 141
+1 | contributions | 8 | — | False | 53 | 7 | 3.81 | 126
+1 | hearing | 4 | — | True | 47 | 7.848 | 7.848 | 134
+1 | distributed | 8 | Help, Grow | True | 48 | 5 | 1 | 94
+1 | balanced | 8 | — | False | 56 | 5 | 0.15 | 144
+2 | save | 8 | — | True | 46 | 33 | 33 | 352
+2 | bonds | 4 | — | True | 49 | 18.696 | 18.696 | 261
+2 | credits | 8 | — | True | 46 | 9 | 9 | 293
+2 | preserve | 10 | Keep | False | 69 | 17 | 10 | 237
+2 | zoning | 10 | Grow | False | 51 | 19 | 16 | 245
+2 | growth-only | 8 | — | True | 46 | 9 | 9 | 293
+2 | cash-infrastructure | 8 | — | True | 48 | 10.05 | 9.4 | 293
+2 | bond-infrastructure | 8 | — | True | 47 | 13.684 | 13.684 | 293
+2 | contributions | 8 | — | True | 48 | 18 | 18 | 268
+2 | hearing | 8 | — | True | 42 | 18.12 | 18.12 | 277
+2 | distributed | 10 | Grow | False | 46 | 9 | 6 | 238
+2 | balanced | 8 | — | True | 50 | 17 | 17 | 308

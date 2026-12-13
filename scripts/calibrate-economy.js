@@ -26,8 +26,9 @@ function strategy(name){
  return hearingAgenda().candidates[0];
 }
 function simulate(level,name,fiscal){
- s=initial(level);let peakGap=0,emergency=0,actions=[],minCoverage=Infinity;
+ s=initial(level);let peakCash=s.cash,trace=[],peakGap=0,emergency=0,actions=[],minCoverage=Infinity;
  while(s.year<=city().years){
+  const year=s.year;
   const [i,d]=strategy(name);s.d=d;s.proposal=legal(i,d)?i:null;
   if(s.year<city().years){
    if(fiscal==='defend'){
@@ -42,15 +43,30 @@ function simulate(level,name,fiscal){
    }
   }
   const r=advanceSimulation();if(!r)throw Error('Simulation stalled '+level+' '+name+' '+s.year);
+  if(s.year<=year||s.history.length!==year)throw Error('Incorrect annual progression');
+  function check(value,key){
+   if(typeof value==='number'&&!Number.isFinite(value)&&!(key==='coverage'&&value===Infinity&&s.fundedBudget.ds===0))throw Error('Invalid '+key);
+   if(value&&typeof value==='object')for(const [k,v] of Object.entries(value))check(v,k);
+  }
+  check(s);
+  if(s.cash<-.001||s.infrastructureReserve<-.001)throw Error('Negative balance');
+  peakCash=Math.max(peakCash,s.cash);
+  trace.push({year,d,policy:r.record.i,approval:s.approval,cash:s.cash,restricted:s.infrastructureReserve,
+   debt:outstanding(s,year),coverage:s.fundedBudget?.ds?s.fundedBudget.coverage:null,rating:s.rating,
+   tax:s.taxRate,cuts:s.serviceCut,gaps:infrastructureSurvey(s).map(x=>x.gap),goals:goals(s,year).map(g=>g.value)});
   actions.push(r.record.i);emergency+=r.record.notes.filter(n=>n.includes('emergency tax increase')).length;
   peakGap=Math.max(peakGap,...infrastructureSurvey(s).map(r=>r.gap));
   if(s.fundedBudget?.ds>0)minCoverage=Math.min(minCoverage,s.fundedBudget.coverage);
  }
  const completed=completedYears(s),goalsMet=goals(s,completed).filter(g=>g.met).length;
- return {level,name,fiscal,completed,goalsMet,lost:!!s.lost,approval:s.approval,rating:s.rating,tax:s.taxRate,cuts:s.serviceCut,cash:round3(s.cash),homes:sum(s.newHomes),need:housingNeed(s),debt:outstanding(s,completed),minCoverage:Number.isFinite(minCoverage)?round3(minCoverage):null,peakGap,endGaps:infrastructureSurvey(s).map(r=>r.gap),infrastructure:s.infrastructureProjects.length,restricted:round3(s.infrastructureReserve),emergency,actions};
+ return {level,name,fiscal,completed,goalsMet,objectives:goals(s,completed).filter(g=>g.met).map(g=>g.name),elections:s.elections,peakCash,trace,lost:!!s.lost,approval:s.approval,rating:s.rating,tax:s.taxRate,cuts:s.serviceCut,cash:round3(s.cash),homes:sum(s.newHomes),need:housingNeed(s),debt:outstanding(s,completed),minCoverage:Number.isFinite(minCoverage)?round3(minCoverage):null,peakGap,endGaps:infrastructureSurvey(s).map(r=>r.gap),infrastructure:s.infrastructureProjects.length,restricted:round3(s.infrastructureReserve),emergency,actions};
 }
 this.simulate=simulate;`,ctx);
+function calibrate(){
 const results=[];
 for(const level of [1,2])for(const name of ['save','bonds','credits','preserve','zoning','growth-only','cash-infrastructure','bond-infrastructure','contributions','hearing','distributed','balanced'])for(const fiscal of ['tax-first','cuts-first','defend'])results.push(ctx.simulate(level,name,fiscal));
 for(const r of results){if(!Number.isFinite(r.cash)||r.cash<-.001||r.restricted<0)throw Error('Invalid fiscal result '+JSON.stringify(r))}
-console.log(JSON.stringify(results,null,2));
+return results;
+}
+module.exports=calibrate;
+if(require.main===module)console.log(JSON.stringify(calibrate(),null,2));
