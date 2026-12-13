@@ -24,6 +24,7 @@ jobs:
           node scripts/check-agenda.cjs
           node scripts/gameplay-baseline.js > gameplay.json
           node scripts/check-balance.js
+          node scripts/calibrate-agenda.cjs --holdout > agenda.json
           node scripts/calibrate-economy.js > calibration.json
           python scripts/check-art.py
       - uses: actions/upload-artifact@v4
@@ -32,6 +33,7 @@ jobs:
           path: |
             calibration.json
             gameplay.json
+            agenda.json
       - name: Browser checks
         run: |
           npm install --no-save --package-lock=false playwright

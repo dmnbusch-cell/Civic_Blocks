@@ -17,7 +17,6 @@ function infrastructureSurvey(state,year=state.year,projected=false){
  ];
  return rows.map(r=>({...r,gap:Math.max(0,r.demand-r.capacity)}));
 }
-function infrastructureApproval(state,year){return infrastructureSurvey(state,year).map(r=>[r.name+' capacity ('+r.gap+' unserved)',r.gap===0?0:-Math.min(6,6*r.gap/Math.max(1,r.capacity))]);}
 function infrastructureChoices(state,preventive=false){
  const rows=preventive?infrastructureSurvey(state,state.year+2,true):infrastructureSurvey(state);
  return Object.keys(infrastructurePlans).map(Number).filter(i=>rows.some(r=>r.id===infrastructurePlans[i].id&&r.gap>0)&&!(state.infrastructureProjects||[]).some(p=>p.i===i&&p.due>state.year));

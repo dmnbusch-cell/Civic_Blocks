@@ -78,7 +78,7 @@ function openBudget() {
   const history = s.approvalHistory.length ? '<p>Approval by year: ' + s.approvalHistory.map(a => 'Y' + a.y + ' ' + a.approval + '%').join(' · ') + '</p>' : '';
   const elections = s.elections.length ? '<p>Elections: ' + s.elections.map(e => 'Year ' + e.y + ' · ' + e.approval + '% · ' + (e.won ? 'won' : 'lost')).join(' · ') + '</p>' : '';
   openModal('<section class="budget-sheet"><div class="eyebrow">CITY TREASURY · ' + htmlText(c.name) + '</div><h2>' + (locked ? 'Year ' + Math.min(s.year, c.years) + ' budget' : 'Budget for year ' + (s.year + 1)) + '</h2>' +
-    '<p>The general fund covers core services, committed operations and bond payments. Whatever remains goes to the housing fund. Coverage is measured after all recurring operating commitments. There is no automatic tax surcharge: if commitments grow, you choose between higher taxes and service cuts.</p>' +
+    '<p>The general fund covers core services, committed operations and bond payments. Whatever remains goes to the housing fund. Coverage is measured after all recurring operating commitments. Overlapping bonds add dedicated taxes. You can also adjust the general rate and services.</p>' +
     (locked ? '' : budgetDeskHtml().replace('<button type="button" class="link" onclick="openBudget()">Budget, credit and approval details ↗</button>', '')) +
     '<table class="budget-table"><caption>General fund · millions of dollars</caption><tbody>' +
     '<tr><th scope="row">Property tax (' + b.rate + ' mills on ' + money(c.taxBaseMillions) + ')</th><td>' + money(b.propertyTax) + '</td></tr>' +
@@ -95,7 +95,7 @@ function openBudget() {
     '<table class="budget-table"><thead><tr><th>Rating</th><th>Coverage floor</th><th>New-bond rate</th><th>Consequence</th></tr></thead><tbody>' + ladder + '</tbody></table>' +
     '<h3>Approval</h3>' + approvalTable() +
     (projection ? '<p><b>If you end the year with this budget and agenda:</b> approval about ' + projection.approval + '%, rating ' + projection.rating + (projection.lost ? '. <b>The council would lose the election.</b>' : '.') + '</p>' : '') +
-    '<p>Elections are held after every fourth year. The council needs ' + WIN_APPROVAL + '% approval to stay in office. Residents dislike higher tax bills, service cuts, rush-hour congestion, missed deliveries, renters squeezed at renewal and a growing waiting list. Reactions to recent events fade by half each year.</p>' + history + elections +
+    '<p>Elections are held after every fourth year. The council needs ' + WIN_APPROVAL + '% approval to stay in office. Residents dislike higher tax bills, service cuts, rush-hour congestion, missed deliveries, renters squeezed at renewal and a growing waiting list. The model estimates exposure among occupied affordable homes and waiting households. Traffic, water, schools and services share one impact, weighted 35%, 25%, 20% and 20%. A quarter of last year’s standing conditions carries forward. News fades by half each year. Tax bills more than 10% above the starting bill add financial strain. When debt takes over half of revenue after core services, residents see less room for future choices.</p>' + history + elections +
     '<p class="bond-note">All amounts, ratings and reactions are fictional teaching assumptions.</p></section>');
 }
 window.openBudget = openBudget;

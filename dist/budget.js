@@ -138,7 +138,23 @@ function millsForCoverage(state, budget, target) {
 // --- Approval ---------------------------------------------------------------
 
 function eventEffect(state, e, year) { return e.value * Math.pow(0.5, Math.max(0, year - e.y)); }
-function approvalParts(state, year = Math.min(state.year - 1, cities[state.level].years)) {
+// Fictional issue weights, not counts of distinct voters. Travel, utility,
+// school and service disruptions overlap in the same growing neighborhoods.
+const sentiment={memory:.25,billThreshold:.1,billStress:140,flexibility:30,committedShare:.5,exposureScale:65,weights:[.35,.25,.2,.2],supply:12,needShare:1/3};
+function capacityExperience(state,year){
+ const c=cities[state.level],systems=infrastructureSurvey(state,year);
+ const travel=c.names.map((_,d)=>corridor(state,d,Math.max(year,1)));
+ const overflow=sum(travel.map(t=>t.overflow));
+ // Unserved trip and student counts are converted to household equivalents
+ // using the same demand assumptions as the corridor and school models.
+ const exposures=[sum(travel.map((t,d)=>Math.min(state.newHomes[d],t.overflow/.75))),
+  ...systems.map(r=>Math.min(sum(state.newHomes),r.gap*(r.id==='school'?4:1)))];
+ const labels=['Rush-hour traffic ('+overflow+' excess trips)',...systems.map(r=>r.name+' ('+r.gap+' unserved)')];
+ const households=Math.max(1,state.stock+sum(state.need));
+ return exposures.map((n,k)=>[labels[k]+' · '+Math.round(100*n/households)+'% exposed',
+  -sentiment.exposureScale*sentiment.weights[k]*n/households]);
+}
+function sentimentReport(state, year = Math.min(state.year - 1, cities[state.level].years)) {
   const c = cities[state.level];
   const budget = state.fundedBudget || cityBudget(state, Math.max(1, year));
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -147,11 +163,18 @@ function approvalParts(state, year = Math.min(state.year - 1, cities[state.level
   parts.push(['Property-tax rate (' + billText(budget.propertyTax / base - 1) + ' vs. start)', council > 0 ? -0.4 * council : -0.2 * council]);
   const pledgedTax = debtService(year + 1, state.bonds.filter(issue => issue.dedicatedTax));
   if (pledgedTax) parts.push(['Additional bond property tax (' + money(pledgedTax) + ' annually)', -Math.max(1, 40 * pledgedTax / base)]);
+  // A fixed payment consumes room for future decisions even when a dedicated
+  // tax covers it. Show the fraction, separately from the tax bill itself.
+  if(budget.ds>0){
+    const share=budget.ds/Math.max(budget.ds,budget.revenue-budget.core);
+    const pressure=Math.max(0,share-sentiment.committedShare)/(1-sentiment.committedShare);
+    parts.push(['Debt takes '+Math.round(100*share)+'% of revenue after core services',-sentiment.flexibility*pressure]);
+  }
+  const increase=budget.billChange;
+  if(increase>sentiment.billThreshold)parts.push(['Tax bill strain above 10% growth ('+billText(increase)+' total)',-sentiment.billStress*(increase-sentiment.billThreshold)]);
   if (levyPct) parts.push(['Voter-approved housing levy (+' + Math.round(levyPct * 10) / 10 + '% on bills)', -0.2 * levyPct]);
   parts.push(['City services' + (budget.cut ? ' (' + Math.round(budget.cut * 100) + '% cut)' : ''), -90 * budget.cut]);
-  const overflow = sum(c.names.map((_, d) => corridor(state, d, Math.max(1, year)).overflow));
-  parts.push(['Rush-hour traffic (' + overflow + ' trips over capacity)', clamp(-0.2 * overflow, -12, 0)]);
-  parts.push(...infrastructureApproval(state,year));
+  parts.push(...capacityExperience(state,year));
   const missed = sum(c.names.map((_, d) => curbSurvey(state, d).shortfall));
   parts.push(['Deliveries without a curb slot (' + missed + ')', clamp(-0.5 * missed, -5, 0)]);
   const rent = sum(state.rentNeed);
@@ -162,20 +185,26 @@ function approvalParts(state, year = Math.min(state.year - 1, cities[state.level
   const start = sum(c.need), now = sum(state.need);
   parts.push(['Urgent waiting list (' + start + ' → ' + now + ')', clamp((start - now) * 24 / start, -12, 12)]);
   // Durable benefit of net affordable stock, separate from urgent-list placements.
-  const netHomes=Math.max(0,state.stock-c.stock),stockTarget=state.level===1?40:75;
-  parts.push(['Net affordable housing supply ('+netHomes+' added)',Math.min(12,12*netHomes/stockTarget)]);
+  const netHomes=Math.max(0,state.stock-c.stock),stockTarget=start*sentiment.needShare;
+  parts.push(['Net affordable housing supply ('+netHomes+' added)',sentiment.supply*Math.min(1,netHomes/stockTarget)]);
+  const prior=state.approvalHistory.find(h=>h.y===year-1);
+  // Blend standing conditions only. Displacement, closures and other news
+  // already have their own half-life and hit immediately.
+  const standing=sum(parts.map(p=>p[1]));
+  if(Number.isFinite(prior?.standing))parts.push(['Previous year’s conditions (25% weight)',sentiment.memory*(prior.standing-standing)]);
   const recent = new Map();
   for (const e of state.events) {
     const v = eventEffect(state, e, year);
     if (Math.abs(v) >= 0.2) recent.set(e.label, (recent.get(e.label) || 0) + v);
   }
   for (const [label, v] of recent) parts.push([label, v]);
-  return parts.map(([label, v]) => [label, Math.round(v * 10) / 10]).filter(([, v], k) => v !== 0 || k < 2);
+  const rows=parts.map(([label,v])=>[label,Math.round(v*10)/10]).filter(([,v],k)=>v!==0||k<2);
+  const total=c.approval+sum(rows.map(p=>p[1]));
+  if(total<0||total>100)rows.push(['Approval scale (0–100%)',round3(clamp(total,0,100)-total)]);
+  return {rows,standing,approval:Math.round(clamp(total,0,100))};
 }
-function approvalScore(state, year) {
-  const c = cities[state.level];
-  return Math.round(Math.max(0, Math.min(100, c.approval + sum(approvalParts(state, year).map(p => p[1])))));
-}
+function approvalParts(state,year){return sentimentReport(state,year).rows}
+function approvalScore(state,year){return sentimentReport(state,year).approval}
 function nextElection(state = s) {
   const c = cities[state.level];
   const y = Math.ceil(Math.max(1, Math.min(state.year, c.years)) / ELECTION_EVERY) * ELECTION_EVERY;
@@ -239,9 +268,9 @@ function settleBudget(state) {
       if (budget.ds > 0 && budget.coverage < RATING_FLOOR[state.rating] * 1.15 && state.rating !== 'B') notes.push('Rating agencies warned that coverage is close to the floor for an ' + state.rating + ' rating.');
     }
   }
-  const approval = approvalScore(state, y);
+  const {approval,standing} = sentimentReport(state, y);
   state.approval = approval;
-  state.approvalHistory.push({ y, approval });
+  state.approvalHistory.push({ y, approval, standing });
   if (y % ELECTION_EVERY === 0) {
     const won = approval >= WIN_APPROVAL;
     state.elections.push({ y, approval, won });
