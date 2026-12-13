@@ -1,0 +1,26 @@
+[
+  {
+    "id": "city-housing",
+    "prompt": "Civic Blocks educational city simulation, warm muted palette, clean hand-painted graphic forms, crisp readable silhouettes, consistent three-quarter isometric perspective, no labels or logos. A precisely aligned 2 by 2 sprite sheet of four different residential buildings: detached house, rowhouses, four story apartment, eight story apartment. Each occupies its own equally sized cell, identical isometric angle and baseline, isolated on solid white, no overlap."
+  },
+  {
+    "id": "city-condition",
+    "prompt": "Civic Blocks educational city simulation, warm muted palette, clean hand-painted graphic forms, crisp readable silhouettes, consistent three-quarter isometric perspective, no labels or logos. A precisely aligned 2 by 2 sprite sheet showing the same four story brick apartment building in four states: maintained, deteriorated, under renovation with scaffolding, restored. Identical silhouette and camera, white background, no overlap."
+  },
+  {
+    "id": "city-activity",
+    "prompt": "Civic Blocks educational city simulation, warm muted palette, clean hand-painted graphic forms, crisp readable silhouettes, consistent three-quarter isometric perspective, no labels or logos. A precisely aligned 2 by 2 sprite sheet of a city bus, passenger car, pedestrian pair, construction crane, each isolated in its own equal cell on white, consistent isometric view."
+  },
+  {
+    "id": "boiler-scene",
+    "prompt": "Civic Blocks educational city simulation, warm muted palette, clean hand-painted graphic forms, crisp readable silhouettes, consistent three-quarter isometric perspective, no labels or logos. A wide illustrated cutaway apartment basement boiler room, pipes, gauges, valves, radiators, clear interactive zones, no text, fixed camera, no people."
+  },
+  {
+    "id": "boiler-motion",
+    "prompt": "Civic Blocks educational city simulation, warm muted palette, clean hand-painted graphic forms, crisp readable silhouettes, consistent three-quarter isometric perspective, no labels or logos. A precisely aligned 2 by 2 sheet of the same isolated boiler control panel in four states: idle, heating, fault, repaired. Identical position, white background, no words."
+  },
+  {
+    "id": "street-scene",
+    "prompt": "Civic Blocks educational city simulation, warm muted palette, clean hand-painted graphic forms, crisp readable silhouettes, consistent three-quarter isometric perspective, no labels or logos. A wide illustrated urban intersection with dedicated bus lane, sidewalks, crosswalks, curb parking and storefronts; fixed elevated view, no vehicles or pedestrians so moving sprites can be overlaid."
+  }
+]
