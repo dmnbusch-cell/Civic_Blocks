@@ -1,0 +1,91 @@
+const { chromium }=require('playwright');
+const assert=require('node:assert/strict');
+const {spawn}=require('node:child_process');
+(async()=>{
+ const server=spawn('python',['-m','http.server','8765','--directory','dist'],{stdio:'ignore'});
+ let browser;
+ try{
+  for(let i=0;i<50;i++){try{if((await fetch('http://127.0.0.1:8765')).ok)break}catch{}await new Promise(r=>setTimeout(r,100))}
+  browser=await chromium.launch({headless:true});
+  for(const width of [390,1280]){
+   const page=await browser.newPage({viewport:{width,height:850}});
+   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   await page.goto('http://127.0.0.1:8765');
+   if(await page.locator('#dialog').isVisible())await page.locator('#close').click();
+   await page.selectOption('#atlasLayer','living');
+   assert.equal(await page.locator('#livingCity svg').count(),1);
+   const before=await page.evaluate(()=>JSON.stringify(s));
+   await page.evaluate(()=>renderLivingCity(s));
+   assert.equal(await page.evaluate(()=>JSON.stringify(s)),before);
+   await page.evaluate(()=>{s.newHomes[0]=40;s.queue.push({d:0,n:12,due:2});render()});
+   assert.equal(await page.locator('#livingCity image[href$="tower.webp"]').count(),1);
+   assert.equal(await page.locator('#livingCity image[href$="crane.webp"]').count(),1);
+   await page.locator('.living-select button').nth(1).click();
+   assert.equal(await page.evaluate(()=>s.d),1);
+   await page.locator('.living-visit').click();
+   assert.equal(await page.locator('.living-voices button').count(),4);
+   const snapshot=await page.evaluate(()=>JSON.stringify(s));
+   for(let i=0;i<4;i++){await page.locator('.living-voices button').nth(i).click();assert.ok((await page.locator('#livingVoice').innerText()).length>30);}
+   assert.equal(await page.evaluate(()=>JSON.stringify(s)),snapshot);
+   await page.getByRole('button',{name:'Return to city →'}).click();
+   await page.locator('.living-motion').click();
+   assert.equal(await page.evaluate(()=>document.querySelector('#livingCity svg').animationsPaused()),true);
+   await page.selectOption('#atlasLayer','places');
+   assert.equal(await page.locator('#livingCity').isVisible(),false);
+   await page.evaluate(()=>{const old=JSON.stringify(s);trafficExperiment(s,0,1,false);if(old!==JSON.stringify(s))throw Error('Traffic experiment mutated state')});
+   await page.evaluate(()=>{trafficVisit({district:0,curb:false});});
+   const trafficState=await page.evaluate(()=>JSON.stringify(s));
+   for(const mode of ['Peak bus pilot','Priority bus lane']){
+    await page.getByRole('button',{name:mode,exact:true}).click();
+    const target=await page.evaluate(()=>{const t=trafficExperiment(s,0,trafficPreview,false).travel;return Math.min(t.spare,t.trips-t.shift)});
+    for(let i=0;i<target;i++)await page.getByRole('button',{name:'Assign slot',exact:true}).click();
+    await page.getByRole('button',{name:'Check allocation'}).click();
+    assert.match(await page.locator('.street-allocation [role=status]').innerText(),/Correct/);
+   }
+   assert.equal(await page.getByRole('button',{name:'Return to council proposals →'}).isEnabled(),true);
+   assert.equal(await page.evaluate(()=>JSON.stringify(s)),trafficState);
+   await page.locator('#close').click();
+   await page.evaluate(()=>{s.repairProjects[2]={stage:'hearing',homes:8};repairVisit({district:2});});
+   const repairState=await page.evaluate(()=>JSON.stringify(s));
+   for(const labels of [['Arrange nearby homes with kitchens','Replace shared plumbing','Inspect and return residents home'],['Set up shared temporary kitchen','Stabilize plumbing for inspection','Complete final work next year']]){
+    for(const label of labels)await page.getByRole('button',{name:label,exact:true}).click();
+    await page.getByRole('button',{name:'Check sequence'}).click();
+    assert.match(await page.locator('.repair-field [role=status]').innerText(),/Sequence complete/);
+    if(labels[0].startsWith('Arrange'))await page.getByRole('button',{name:'Occupied repairs',exact:true}).click();
+   }
+   assert.equal(await page.getByRole('button',{name:'Return to council proposals →'}).isEnabled(),true);
+   assert.equal(await page.evaluate(()=>JSON.stringify(s)),repairState);
+   await page.locator('#close').click();
+   await page.evaluate(()=>{s.searchCases[0]=[8,5,4];s.cash=3;searchVisit({district:0});});
+   const searchState=await page.evaluate(()=>JSON.stringify(s));
+   const selects=page.locator('.search-field select');
+   assert.equal(await selects.count(),3);
+   await selects.nth(0).selectOption('1');
+   await page.getByRole('button',{name:'Return to council proposals →'}).click();
+   assert.match(await page.locator('.search-field [role=status]').innerText(),/Match each household/);
+   for(let i=0;i<3;i++)await selects.nth(i).selectOption(String(i));
+   await page.getByRole('button',{name:'Landlord outreach',exact:true}).click();
+   assert.match(await page.locator('.search-field .heat-readout').innerText(),/6 potential placements/);
+   assert.match(await page.locator('.search-field .heat-readout').innerText(),/11 still searching/);
+   await page.getByRole('button',{name:'Deposit grant',exact:true}).click();
+   assert.match(await page.locator('.search-field .heat-readout').innerText(),/4 potential placements/);
+   assert.equal(await page.evaluate(()=>JSON.stringify(s)),searchState);
+   await page.locator('#close').click();
+   await page.evaluate(()=>{s.queue=[{d:0,n:24,help:16,due:s.year+2},{d:1,n:22,help:20,due:s.year+1}];constructionVisit()});
+   const constructionState=await page.evaluate(()=>JSON.stringify(s));
+   const years=page.locator('.construction-field select');
+   assert.equal(await years.count(),2);
+   await years.nth(0).selectOption(String(await page.evaluate(()=>s.year)));
+   await page.getByRole('button',{name:'Confirm occupancy calendar →'}).click();
+   assert.match(await page.locator('.construction-field [role=status]').innerText(),/not yet available/);
+   assert.equal(await page.evaluate(()=>JSON.stringify(s)),constructionState);
+   for(let i=0;i<2;i++)await years.nth(i).selectOption(String(await page.evaluate(i=>s.queue[i].due,i)));
+   await page.getByRole('button',{name:'Confirm occupancy calendar →'}).click();
+   assert.equal(await page.locator('#dialog').isVisible(),false);
+   assert.equal(await page.evaluate(()=>{const current=JSON.parse(JSON.stringify(s));delete current.constructionFieldVisits;return JSON.stringify(current)}),constructionState);
+   assert.equal(await page.evaluate(()=>constructionVisit()),false);
+   assert.deepEqual(errors,[]);
+   await page.close();
+  }
+ }finally{if(browser)await browser.close();server.kill()}
+})().catch(e=>{console.error(e);process.exitCode=1});

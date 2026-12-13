@@ -124,6 +124,7 @@ function yearEnd(){
  if(caseRequired()){boilerCase();return;}
  if(s.year>city().years){report();return}
  if(budgetGap()<0){openBudget();return}
+ if(constructionVisit())return;
  const other=s.alternative,comparison=other?forecast(other[0],other[1]).immediate:null;
  const alternativeName=other?motionTitle(other[0],other[1]):'';
  const result=advanceSimulation();if(!result)return;

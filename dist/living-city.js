@@ -1,0 +1,84 @@
+/* A schematic continuous city, not a geographically exact map or a unit-count model. */
+function livingDistrictMetrics(state,d){
+ const c=cities[state.level],opened=Math.max(0,state.newHomes[d]||0),risk=Math.max(0,state.risk[d]||0);
+ const projects=state.queue.filter(q=>q.d===d),funded=projects.reduce((n,q)=>n+q.n,0);
+ const due=projects.length?Math.min(...projects.map(q=>q.due)):null;
+ const t=corridor(state,d,Math.min(state.year,c.years));
+ return {opened,risk,funded,due,repair:state.repairProjects?.[d]?.stage==='phased',trips:t.trips,shift:t.shift,overflow:t.overflow};
+}
+function renderLivingCity(state){
+ const root=document.getElementById('livingCity');if(!root)return;
+ const c=cities[state.level],count=c.names.length,ns='http://www.w3.org/2000/svg';
+ const layout=count===3?[[190,200],[450,120],[710,205]]:[[150,205],[330,120],[520,215],[700,115],[850,210]];
+ const key=JSON.stringify([state.level,state.year,c.names.map((_,d)=>livingDistrictMetrics(state,d))]);
+ if(root.dataset.key!==key){
+  const previous=root._livingMetrics||[];const sameCity=root._livingLevel===state.level;root._livingLevel=state.level;root._livingMetrics=c.names.map((_,d)=>livingDistrictMetrics(state,d));
+  root.dataset.key=key;root.replaceChildren();
+  const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 1000 400');svg.setAttribute('aria-hidden','true');root.append(svg);
+  const add=(tag,attrs,parent=svg)=>{const e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));parent.append(e);return e};
+  add('rect',{width:1000,height:400,fill:'#cbd8b8'});add('path',{d:'M0 340 Q200 290 400 350 T1000 325 V400 H0Z',fill:'#83b4ba'});
+  const road='M0 270 H1000';
+  [road,...layout.map(([x,y])=>'M'+x+' '+y+' V270')].forEach(d=>{add('path',{d,stroke:'#e9e1cc','stroke-width':36,fill:'none'});add('path',{d,stroke:'#818782','stroke-width':25,fill:'none'});add('path',{d,stroke:'#eee6cf','stroke-width':1.5,'stroke-dasharray':'8 10',fill:'none'})});
+  const sprite=(name,x,y,w,h,parent=svg)=>add('image',{href:'art/pilot/'+name+'.webp',x,y,width:w,height:h,preserveAspectRatio:'xMidYMax meet'},parent);
+  layout.forEach(([x,y],d)=>{
+   const m=livingDistrictMetrics(state,d),g=add('g',{'data-district':d});
+   add('rect',{x:x-70,y:y-70,width:140,height:100,rx:12,fill:'#e6dfc6',stroke:'#b2b79a'},g);
+   sprite('house',x-70,y-65,62,60,g);
+   const old=sameCity?previous[d]:null;
+   const building=sprite(m.repair?'renovation':m.risk?'at-risk':'maintained',x+2,y-82,68,78,g);
+   if(old&&old.risk!==m.risk)add('animate',{attributeName:'opacity',values:'.35;1',dur:'1.2s',fill:'freeze'},building);
+   if(m.opened>0){const b=sprite(m.opened>=30?'tower':m.opened>=12?'apartments':'rowhouses',x-30,y-105,65,100,g);if(old&&m.opened>old.opened)add('animate',{attributeName:'opacity',values:'0;1',dur:'1.5s',fill:'freeze'},b)}
+   if(m.funded){
+    const site=add('g',{},g);add('rect',{x:x+34,y:y-18,width:42,height:17,fill:'#b69b70',stroke:'#8e7659'},site);
+    const crane=sprite('crane',x+35,y-100,50,80,site);
+    const hook=add('line',{x1:x+65,y1:y-60,x2:x+65,y2:y-42,stroke:'#635e50','stroke-width':1.5},site);add('animate',{attributeName:'y2',values:(y-42)+';'+(y-25)+';'+(y-42),dur:'3s',repeatCount:'indefinite'},hook);
+    const due=add('text',{x:x+55,y:y+9,'text-anchor':'middle','font-size':9,fill:'#263e35'},site);due.textContent='Due Y'+m.due;
+   }
+   if(m.repair){const p=add('circle',{cx:x+58,cy:y-70,r:4,fill:'#e5ab43'},g);add('animate',{attributeName:'opacity',values:'1;.3;1',dur:'2s',repeatCount:'indefinite'},p)}
+   g.style.cursor='pointer';g.addEventListener('click',()=>selectDistrict(d));
+   const label=add('text',{x,y:y+20,'text-anchor':'middle','font-size':13,'font-weight':'bold',fill:'#263e35'},g);label.textContent=c.names[d];
+   const stats=add('text',{x,y:y+34,'text-anchor':'middle','font-size':10,fill:'#263e35'},g);stats.textContent=m.opened+' new · '+m.risk+' at risk';
+   const title=add('title',{},g);title.textContent=c.names[d]+': '+m.funded+' funded homes'+(m.due!==null?', next opening year '+m.due:'')+'; '+m.overflow+' peak trips over capacity';
+   if(m.trips>0){
+    const n=Math.min(3,Math.ceil(Math.max(0,m.trips-m.shift)/8));
+    for(let j=0;j<n;j++){const a=add('g',{class:'living-moving'});sprite('car',-15,-13,30,22,a);add('animateMotion',{path:'M'+Math.max(0,x-70)+' 276 H'+Math.min(1000,x+95),dur:(m.overflow?13:6)+'s',begin:(-j*2)+'s',repeatCount:'indefinite'},a)}
+   }
+   if(m.shift){const a=add('g',{class:'living-moving'});sprite('bus',-20,-14,40,25,a);add('animateMotion',{path:'M'+Math.max(0,x-85)+' 264 H'+Math.min(1000,x+100),dur:'8s',repeatCount:'indefinite'},a)}
+   if(m.opened>0){const a=add('g',{class:'living-moving'});sprite('walkers',-10,-17,20,20,a);add('animateMotion',{path:'M'+(x-55)+' '+(y+43)+' H'+(x+55),dur:'11s',repeatCount:'indefinite'},a)}
+  });
+  const controls=document.createElement('div');controls.className='living-select';root.append(controls);
+  c.names.forEach((name,d)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=name;b.onclick=()=>selectDistrict(d);controls.append(b)});
+  const motion=document.createElement('button');motion.type='button';motion.className='secondary living-motion';motion.onclick=()=>{root.dataset.paused=root.dataset.paused==='true'?'false':'true';syncLivingMotion(root)};root.append(motion);
+ }
+ let visit=root.querySelector('.living-visit');if(!visit){visit=document.createElement('button');visit.type='button';visit.className='secondary living-visit';root.append(visit)}visit.textContent='Walk through '+c.names[state.d]+' →';visit.onclick=()=>openLivingNeighborhood(state.d);
+ root.querySelectorAll('.living-select button').forEach((b,d)=>b.setAttribute('aria-pressed',String(d===state.d)));
+ syncLivingMotion(root);
+}
+function syncLivingMotion(root){
+ const svg=root.querySelector('svg'),button=root.querySelector('.living-motion');if(!svg||!button)return;
+ const paused=root.hidden||document.hidden||root.dataset.paused==='true'||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(paused)svg.pauseAnimations?.();else svg.unpauseAnimations?.();
+ button.textContent=paused?'Resume map motion':'Pause map motion';button.disabled=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+document.addEventListener('visibilitychange',()=>{const root=document.getElementById('livingCity');if(root)syncLivingMotion(root)});
+
+/* Fictional resident perspectives are deterministic and grounded in district metrics. */
+function neighborhoodVoices(state,d){
+ const m=livingDistrictMetrics(state,d),waiting=state.need[d]+state.rentNeed[d];
+ return [
+  {role:'Resident',sprite:'walkers',text:waiting?waiting+' households here still need housing assistance. '+(m.opened?'New homes have opened, but not everyone has found a place.':'We are still waiting for more housing options.'):'The current housing assistance waiting list here is clear.'},
+  {role:'Construction worker',sprite:'crane',text:m.funded?m.funded+' homes are funded, with the next opening scheduled for year '+m.due+'. Funding a project is not the same as opening it.':m.opened?m.opened+' new homes have opened. There are no funded homes in the construction queue today.':'No new homes are currently funded here.'},
+  {role:'Maintenance worker',sprite:m.repair?'renovation':'at-risk',text:m.repair?'Phased repairs are underway. '+m.risk+' homes remain on the inspection list.':m.risk?m.risk+' homes are on the inspection list. The council must weigh preservation against new development.':'No homes are currently on the inspection list; that does not mean every building is newly repaired.'},
+  {role:'Commuter',sprite:m.shift?'bus':'car',text:m.trips?m.trips+' additional peak trips come from opened homes. '+m.shift+' shift to buses; '+m.overflow+' exceed road capacity.':'New housing has not yet added peak trips in this district.'}
+ ];
+}
+function openLivingNeighborhood(d){
+ if(!Number.isInteger(d)||d<0||d>=city().names.length)return;
+ const m=livingDistrictMetrics(s,d),voices=neighborhoodVoices(s,d);
+ openModal('<section class="living-walk"><div class="eyebrow">NEIGHBORHOOD WALK · YEAR '+s.year+'</div><h2>'+city().names[d]+'</h2><div class="traffic-stage"><img class="traffic-backdrop" src="art/pilot/street-scene.webp" alt="Illustrated street, representing this neighborhood"></div><p>Talk with four fictional local stakeholders. Their observations reflect the current district data, not a separate policy decision.</p><div class="living-voices">'+voices.map((v,i)=>'<button class="secondary" type="button" onclick="showLivingVoice('+d+','+i+')"><img src="art/pilot/'+v.sprite+'.webp" alt=""><span>'+v.role+'</span></button>').join('')+'</div><div id="livingVoice" class="heat-readout" aria-live="polite"><p>Select a stakeholder to hear their perspective.</p></div><p>Citywide context: '+sum(s.newHomes)+' new homes opened; '+sum(s.risk)+' homes remain on inspection lists.</p><button class="primary" onclick="by(\'dialog\').close()">Return to city →</button></section>');
+}
+function showLivingVoice(d,i){
+ const v=neighborhoodVoices(s,d)[i],root=document.getElementById('livingVoice');
+ if(!v||!root)return;root.replaceChildren();
+ const b=document.createElement('b'),p=document.createElement('p');b.textContent=v.role;p.textContent=v.text;root.append(b,p);
+}
