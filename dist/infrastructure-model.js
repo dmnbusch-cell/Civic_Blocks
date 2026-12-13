@@ -9,7 +9,7 @@ function infrastructurePolicy(i){return Number.isInteger(i)&&Object.hasOwn(infra
 function infrastructureOperating(state,year){return sum((state.infrastructureProjects||[]).filter(p=>p.due<=year).map(p=>infrastructurePlans[p.i].annual))}
 function infrastructureSurvey(state,year=state.year){
  const a=infrastructureAssumptions[state.level],homes=sum(state.newHomes),cut=state.fundedBudget?.cut??0;
- const added=id=>sum((state.infrastructureProjects||[]).filter(p=>p.due<year&&infrastructurePlans[p.i].id===id).map(p=>infrastructurePlans[p.i].capacity));
+ const added=id=>sum((state.infrastructureProjects||[]).filter(p=>p.due<=year&&infrastructurePlans[p.i].id===id).map(p=>infrastructurePlans[p.i].capacity));
  const rows=[
  {id:'water',name:'Water and sewer',unit:'additional homes',demand:homes,capacity:a.water+added('water')},
  {id:'school',name:'Schools',unit:'additional student places',demand:Math.ceil(homes*.25),capacity:a.school+added('school')},
@@ -19,7 +19,7 @@ function infrastructureSurvey(state,year=state.year){
 }
 function infrastructureChoices(state){
  const rows=infrastructureSurvey(state);
- return Object.keys(infrastructurePlans).map(Number).filter(i=>rows.some(r=>r.id===infrastructurePlans[i].id&&r.gap>0)&&!(state.infrastructureProjects||[]).some(p=>p.i===i&&p.due>=state.year));
+ return Object.keys(infrastructurePlans).map(Number).filter(i=>rows.some(r=>r.id===infrastructurePlans[i].id&&r.gap>0)&&!(state.infrastructureProjects||[]).some(p=>p.i===i&&p.due>state.year));
 }
 for(const [id,p] of Object.entries(infrastructurePlans)){
  if(policies.length!==Number(id))throw Error('Infrastructure policy ID mismatch');
