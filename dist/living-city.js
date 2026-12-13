@@ -1,16 +1,18 @@
 /* A schematic continuous city, not a geographically exact map or a unit-count model. */
 function livingDistrictMetrics(state,d){
  const c=cities[state.level],opened=Math.max(0,state.newHomes[d]||0),risk=Math.max(0,state.risk[d]||0);
- const funded=state.queue.filter(q=>q.d===d).reduce((n,q)=>n+q.n,0);
+ const projects=state.queue.filter(q=>q.d===d),funded=projects.reduce((n,q)=>n+q.n,0);
+ const due=projects.length?Math.min(...projects.map(q=>q.due)):null;
  const t=corridor(state,d,Math.min(state.year,c.years));
- return {opened,risk,funded,repair:state.repairProjects?.[d]?.stage==='phased',trips:t.trips,shift:t.shift,overflow:t.overflow};
+ return {opened,risk,funded,due,repair:state.repairProjects?.[d]?.stage==='phased',trips:t.trips,shift:t.shift,overflow:t.overflow};
 }
 function renderLivingCity(state){
  const root=document.getElementById('livingCity');if(!root)return;
  const c=cities[state.level],count=c.names.length,ns='http://www.w3.org/2000/svg';
  const layout=count===3?[[190,200],[450,120],[710,205]]:[[150,205],[330,120],[520,215],[700,115],[850,210]];
- const key=JSON.stringify([state.level,c.names.map((_,d)=>livingDistrictMetrics(state,d))]);
+ const key=JSON.stringify([state.level,state.year,c.names.map((_,d)=>livingDistrictMetrics(state,d))]);
  if(root.dataset.key!==key){
+  const previous=root._livingMetrics||[];const sameCity=root._livingLevel===state.level;root._livingLevel=state.level;root._livingMetrics=c.names.map((_,d)=>livingDistrictMetrics(state,d));
   root.dataset.key=key;root.replaceChildren();
   const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 1000 400');svg.setAttribute('aria-hidden','true');root.append(svg);
   const add=(tag,attrs,parent=svg)=>{const e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));parent.append(e);return e};
@@ -22,13 +24,21 @@ function renderLivingCity(state){
    const m=livingDistrictMetrics(state,d),g=add('g',{'data-district':d});
    add('rect',{x:x-70,y:y-70,width:140,height:100,rx:12,fill:'#e6dfc6',stroke:'#b2b79a'},g);
    sprite('house',x-70,y-65,62,60,g);
-   sprite(m.risk?'at-risk':'maintained',x+2,y-82,68,78,g);
-   if(m.opened>0)sprite(m.opened>=30?'tower':m.opened>=12?'apartments':'rowhouses',x-30,y-105,65,100,g);
-   if(m.funded)sprite('crane',x+35,y-100,50,80,g);
-   if(m.repair)sprite('renovation',x-75,y-82,70,78,g);
+   const old=sameCity?previous[d]:null;
+   const building=sprite(m.repair?'renovation':m.risk?'at-risk':'maintained',x+2,y-82,68,78,g);
+   if(old&&old.risk!==m.risk)add('animate',{attributeName:'opacity',values:'.35;1',dur:'1.2s',fill:'freeze'},building);
+   if(m.opened>0){const b=sprite(m.opened>=30?'tower':m.opened>=12?'apartments':'rowhouses',x-30,y-105,65,100,g);if(old&&m.opened>old.opened)add('animate',{attributeName:'opacity',values:'0;1',dur:'1.5s',fill:'freeze'},b)}
+   if(m.funded){
+    const site=add('g',{},g);add('rect',{x:x+34,y:y-18,width:42,height:17,fill:'#b69b70',stroke:'#8e7659'},site);
+    const crane=sprite('crane',x+35,y-100,50,80,site);
+    const hook=add('line',{x1:x+65,y1:y-60,x2:x+65,y2:y-42,stroke:'#635e50','stroke-width':1.5},site);add('animate',{attributeName:'y2',values:(y-42)+';'+(y-25)+';'+(y-42),dur:'3s',repeatCount:'indefinite'},hook);
+    const due=add('text',{x:x+55,y:y+9,'text-anchor':'middle','font-size':9,fill:'#263e35'},site);due.textContent='Due Y'+m.due;
+   }
+   if(m.repair){const p=add('circle',{cx:x+58,cy:y-70,r:4,fill:'#e5ab43'},g);add('animate',{attributeName:'opacity',values:'1;.3;1',dur:'2s',repeatCount:'indefinite'},p)}
    g.style.cursor='pointer';g.addEventListener('click',()=>selectDistrict(d));
    const label=add('text',{x,y:y+20,'text-anchor':'middle','font-size':13,'font-weight':'bold',fill:'#263e35'},g);label.textContent=c.names[d];
    const stats=add('text',{x,y:y+34,'text-anchor':'middle','font-size':10,fill:'#263e35'},g);stats.textContent=m.opened+' new · '+m.risk+' at risk';
+   const title=add('title',{},g);title.textContent=c.names[d]+': '+m.funded+' funded homes'+(m.due!==null?', next opening year '+m.due:'')+'; '+m.overflow+' peak trips over capacity';
    if(m.trips>0){
     const n=Math.min(3,Math.ceil(Math.max(0,m.trips-m.shift)/8));
     for(let j=0;j<n;j++){const a=add('g',{class:'living-moving'});sprite('car',-15,-13,30,22,a);add('animateMotion',{path:'M'+Math.max(0,x-70)+' 276 H'+Math.min(1000,x+95),dur:(m.overflow?13:6)+'s',begin:(-j*2)+'s',repeatCount:'indefinite'},a)}
