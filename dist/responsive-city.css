@@ -21,3 +21,5 @@
 .planning-scroll{overflow-x:auto;margin:12px 0}.planning-scroll table{min-width:460px;width:100%}.planning-sheet .traffic-controls{flex-wrap:wrap}
 
 .scenario-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.scenario-side label{display:grid;gap:4px;margin:8px 0}.scenario-side select{width:100%;min-width:0}@media(max-width:520px){.scenario-grid{grid-template-columns:1fr}}
+
+.living-infrastructure-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}.living-infrastructure-controls button{text-align:left;white-space:normal;min-width:0;font-size:.84rem}@media(max-width:600px){.living-infrastructure-controls{grid-template-columns:1fr}}
