@@ -6,6 +6,7 @@ vm.runInContext(['policies.js','preservation.js','infrastructure-model.js','budg
 function legal(i,d){s.d=d;return i===null||!reason(i)}
 function candidates(ids){for(const i of ids){for(const d of city().names.keys())if(legal(i,d))return [i,d]}return [null,0]}
 function growth(){return candidates([1,2,5,0])}
+function distributedGrowth(){const order=city().names.map((_,d)=>d).sort((a,b)=>(s.newHomes[a]+sum(s.queue.filter(q=>q.d===a).map(q=>q.n)))-(s.newHomes[b]+sum(s.queue.filter(q=>q.d===b).map(q=>q.n))));for(const i of [1,2,0])for(const d of order)if(legal(i,d))return [i,d];return [null,0]}
 function infrastructure(borrow){const ids=infrastructureChoices(s);return candidates(borrow?ids.map(i=>i+6):ids)}
 function strategy(name){
  if(name==='save')return [null,0];
@@ -14,9 +15,11 @@ function strategy(name){
  if(name==='preserve')return candidates([3,24,23,9,0]);
  if(name==='zoning')return candidates([2,1,0]);
  if(name==='growth-only')return growth();
+ if(name==='distributed')return distributedGrowth();
+ if(name==='balanced'){const p=infrastructure(false);if(p[0]!==null)return p;const order=city().names.map((_,d)=>d).sort((a,b)=>corridor(s,b,s.year).overflow-corridor(s,a,s.year).overflow);for(const d of order){if(corridor(s,d,s.year).overflow<8)continue;for(const i of [21,22,10,11])if(legal(i,d))return [i,d]}if(sum(s.risk)>12&&s.year%3===0)return candidates([24,23,3,0]);return distributedGrowth();}
  if(name==='cash-infrastructure'||name==='bond-infrastructure'||name==='contributions'){
-  if(name==='contributions'&&infrastructureSurvey(s).some(r=>r.gap)&&!s.contributionRate&&contributionChoices(s).includes(34))return [34,0];
-  if(name==='contributions'&&s.contributionRate){const z=candidates([2]);if(z[0]!==null&&zoningFeasibility(s,z[1]).feasible)return z}
+  if(name==='contributions'&&!s.contributionRate&&contributionChoices(s).includes(34))return [34,0];
+  if(name==='contributions'&&s.contributionRate){for(const d of city().names.keys())if(legal(2,d)&&zoningFeasibility(s,d).feasible)return [2,d]}
   const p=infrastructure(name==='bond-infrastructure');if(p[0]!==null)return p;
   return growth();
  }
@@ -48,6 +51,6 @@ function simulate(level,name,fiscal){
 }
 this.simulate=simulate;`,ctx);
 const results=[];
-for(const level of [1,2])for(const name of ['save','bonds','credits','preserve','zoning','growth-only','cash-infrastructure','bond-infrastructure','contributions','hearing'])for(const fiscal of ['tax-first','cuts-first','defend'])results.push(ctx.simulate(level,name,fiscal));
+for(const level of [1,2])for(const name of ['save','bonds','credits','preserve','zoning','growth-only','cash-infrastructure','bond-infrastructure','contributions','hearing','distributed','balanced'])for(const fiscal of ['tax-first','cuts-first','defend'])results.push(ctx.simulate(level,name,fiscal));
 for(const r of results){if(!Number.isFinite(r.cash)||r.cash<-.001||r.restricted<0)throw Error('Invalid fiscal result '+JSON.stringify(r))}
 console.log(JSON.stringify(results,null,2));
