@@ -26,6 +26,7 @@ function renderLivingCity(state){
    if(m.opened>0)sprite(m.opened>=30?'tower':m.opened>=12?'apartments':'rowhouses',x-30,y-105,65,100,g);
    if(m.funded)sprite('crane',x+35,y-100,50,80,g);
    if(m.repair)sprite('renovation',x-75,y-82,70,78,g);
+   g.style.cursor='pointer';g.addEventListener('click',()=>selectDistrict(d));
    const label=add('text',{x,y:y+20,'text-anchor':'middle','font-size':13,'font-weight':'bold',fill:'#263e35'},g);label.textContent=c.names[d];
    const stats=add('text',{x,y:y+34,'text-anchor':'middle','font-size':10,fill:'#263e35'},g);stats.textContent=m.opened+' new · '+m.risk+' at risk';
    if(m.trips>0){
@@ -46,6 +47,6 @@ function syncLivingMotion(root){
  const svg=root.querySelector('svg'),button=root.querySelector('.living-motion');if(!svg||!button)return;
  const paused=root.hidden||document.hidden||root.dataset.paused==='true'||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  if(paused)svg.pauseAnimations?.();else svg.unpauseAnimations?.();
- button.textContent=paused?'Map motion paused':'Pause map motion';button.disabled=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ button.textContent=paused?'Resume map motion':'Pause map motion';button.disabled=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 document.addEventListener('visibilitychange',()=>{const root=document.getElementById('livingCity');if(root)syncLivingMotion(root)});
