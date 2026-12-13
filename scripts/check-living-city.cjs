@@ -158,6 +158,19 @@ const {spawn}=require('node:child_process');
     return {water:before[0][1],pending:pending[0][1],after:after[0][1],anticipatory:contributionChoices(plan).includes(34),unbuilt:infrastructureSurvey(plan)[0].demand};
    });
    assert.deepEqual(capacityApproval,{water:-3,pending:-3,after:0,anticipatory:true,unbuilt:0});
+   const planCheck=await page.evaluate(()=>{
+    const st=initial(1);st.queue=[{d:0,n:60,help:40,due:2,contribution:.6}];st.infrastructureProjects=[{i:31,due:3}];
+    const before=JSON.stringify(st),rows=planningForecast(st,3);
+    return {unchanged:before===JSON.stringify(st),homes:rows.map(r=>r.homes),water:rows.map(r=>r.capacity[0].gap),restricted:rows.map(r=>r.restricted),operations:rows.map(r=>r.budget.infrastructure)};
+   });
+   assert.deepEqual(planCheck,{unchanged:true,homes:[0,60,60],water:[0,12,0],restricted:[0,.6,.6],operations:[0,0,.2]});
+   const planState=await page.evaluate(()=>JSON.stringify(s));
+   await page.getByRole('button',{name:'Multi-year capital plan ↗'}).click();
+   assert.equal(await page.locator('.planning-sheet table').count(),3);
+   await page.getByRole('button',{name:'10 years',exact:true}).click();
+   assert.equal(await page.locator('.planning-sheet table').first().locator('tbody tr').count(),10);
+   assert.equal(await page.evaluate(()=>JSON.stringify(s)),planState);
+   await page.locator('#close').click();
    assert.deepEqual(errors,[]);
    await page.close();
   }
