@@ -25,3 +25,22 @@ for(const [id,p] of Object.entries(infrastructurePlans)){
  if(policies.length!==Number(id))throw Error('Infrastructure policy ID mismatch');
  policies.push({name:p.name,tag:'CITYWIDE INFRASTRUCTURE',cost:p.cost,timing:'Opens next year',summary:'Add '+p.capacity+' incremental capacity units.',desc:'Use city treasury funds for a capacity expansion. This is a fictional planning scenario.',trade:'Adds '+p.capacity+' capacity units after construction and commits $'+p.annual+'M annually beginning next year. No housing units are created directly.',url:''});
 }
+
+/* Negotiated contributions on future privately financed zoning projects only.
+ * Dollar amounts per modeled affordable home are a proxy, not total project units.
+ * Publicly funded affordable projects are exempt. Receipts are capital-restricted.
+ */
+const contributionRates={34:.02,35:.05,36:0};
+const zoningMargin={1:[.065,0,.03],2:[.07,.08,0,.025,.055]};
+function contributionPolicy(i){return Number.isInteger(i)&&Object.hasOwn(contributionRates,i)}
+function contributionChoices(state){return (state.contributionRate||0)>0||infrastructureSurvey(state).some(r=>r.gap>0)?Object.keys(contributionRates).map(Number).filter(i=>contributionRates[i]!== (state.contributionRate||0)):[]}
+function zoningFeasibility(state,d,rate=state.contributionRate||0){
+ const homes=cities[state.level].zoning[d],margin=zoningMargin[state.level][d];
+ const feasible=homes>0&&rate<=margin;
+ return {homes:feasible?homes:0,margin,rate,feasible,contribution:feasible?round3(homes*rate):0};
+}
+function infrastructureCapitalShare(state,i){return infrastructurePolicy(i)?Math.min(infrastructurePlans[i].cost,state.infrastructureReserve||0):0}
+for(const [id,rate] of Object.entries(contributionRates)){
+ if(policies.length!==Number(id))throw Error('Contribution policy ID mismatch');
+ policies.push({name:rate===0?'Remove developer contributions':rate===.02?'Moderate developer contribution':'Higher developer contribution',tag:'CITYWIDE DEVELOPMENT POLICY',cost:0,timing:'Future zoning projects',summary:rate?'Collect $'+(rate*1000000).toLocaleString()+' per modeled affordable home when private zoning projects open.':'Remove the contribution requirement for future projects.',desc:'Fictional negotiated infrastructure contribution. Tax-credit, bond-financed and supportive projects are exempt. Revenue is restricted to infrastructure capital.',trade:'A project proceeds only if its modeled financial headroom covers the contribution. Approved projects retain their original terms; no receipts before opening.',url:''});
+}

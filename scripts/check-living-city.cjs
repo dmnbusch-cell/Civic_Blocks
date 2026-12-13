@@ -119,6 +119,21 @@ const {spawn}=require('node:child_process');
    assert.equal(await page.evaluate(()=>infrastructureSurvey(s,s.year+1)[0].capacity),88);
    assert.equal(await page.evaluate(()=>infrastructureChoices(s).includes(31)),false);
    assert.equal(await page.evaluate(()=>cityBudget(s,s.year+1).infrastructure),.2);
+   const feeResults=await page.evaluate(()=>{
+    const old=s;try{
+     s=initial(1);s.cash=20;s.contributionRate=.05;s.d=2;s.proposal=2;
+     const before=s.risk[2];advanceSimulation();
+     const blocked=s.queue.length===0&&s.risk[2]===before&&s.infrastructureReserve===0;
+     s=initial(1);s.cash=20;s.contributionRate=.02;s.d=0;s.proposal=2;advanceSimulation();
+     const scheduled=s.queue[0].contribution===.36&&s.infrastructureReserve===0;
+     s.contributionRate=0;s.proposal=null;advanceSimulation();
+     const received=s.infrastructureReserve===.36;
+     s.newHomes[0]=60;s.cash=20;s.d=0;s.proposal=31;
+     const priceNet=price(31);advanceSimulation();
+     return {blocked,scheduled,received,priceNet,reserve:s.infrastructureReserve,project:s.infrastructureProjects.length};
+    }finally{s=old}
+   });
+   assert.deepEqual(feeResults,{blocked:true,scheduled:true,received:true,priceNet:2.64,reserve:0,project:1});
    assert.deepEqual(errors,[]);
    await page.close();
   }
