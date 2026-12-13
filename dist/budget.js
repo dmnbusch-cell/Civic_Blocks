@@ -151,6 +151,7 @@ function approvalParts(state, year = Math.min(state.year - 1, cities[state.level
   parts.push(['City services' + (budget.cut ? ' (' + Math.round(budget.cut * 100) + '% cut)' : ''), -90 * budget.cut]);
   const overflow = sum(c.names.map((_, d) => corridor(state, d, Math.max(1, year)).overflow));
   parts.push(['Rush-hour traffic (' + overflow + ' trips over capacity)', clamp(-0.2 * overflow, -12, 0)]);
+  parts.push(...infrastructureApproval(state,year));
   const missed = sum(c.names.map((_, d) => curbSurvey(state, d).shortfall));
   parts.push(['Deliveries without a curb slot (' + missed + ')', clamp(-0.5 * missed, -5, 0)]);
   const rent = sum(state.rentNeed);
