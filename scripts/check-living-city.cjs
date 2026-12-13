@@ -48,6 +48,7 @@ const {spawn}=require('node:child_process');
    assert.equal(await page.evaluate(()=>JSON.stringify(s)),trafficState);
    await page.locator('#close').click();
    await page.evaluate(()=>{s.repairProjects[2]={stage:'hearing',homes:8};repairVisit({district:2});});
+   assert.ok(await page.locator('.repair-field img[src$="repair-interior.webp"]').evaluate(e=>e.complete&&e.naturalWidth>0||e.getAttribute('src').includes('repair-interior')));
    const repairState=await page.evaluate(()=>JSON.stringify(s));
    for(const labels of [['Arrange nearby homes with kitchens','Replace shared plumbing','Inspect and return residents home'],['Set up shared temporary kitchen','Stabilize plumbing for inspection','Complete final work next year']]){
     for(const label of labels)await page.getByRole('button',{name:label,exact:true}).click();
@@ -74,6 +75,7 @@ const {spawn}=require('node:child_process');
    assert.equal(await page.evaluate(()=>JSON.stringify(s)),searchState);
    await page.locator('#close').click();
    await page.evaluate(()=>{s.queue=[{d:0,n:24,help:16,due:s.year+2},{d:1,n:22,help:20,due:s.year+1}];constructionVisit()});
+   assert.equal(await page.locator('.field-stage-strip img').count(),4);
    const constructionState=await page.evaluate(()=>JSON.stringify(s));
    const years=page.locator('.construction-field select');
    assert.equal(await years.count(),2);
@@ -218,6 +220,8 @@ const {spawn}=require('node:child_process');
    await page.locator('#close').click();
    const assets=await page.evaluate(async()=>{const paths=[...document.querySelectorAll('#livingCity img,#livingCity svg image')].map(e=>e.getAttribute('src')||e.getAttribute('href')).filter(p=>p.includes('art/expansion/'));return Promise.all(paths.map(async p=>({path:p,ok:(await fetch(p)).ok})))});
    assert.ok(assets.length>=4);assert.ok(assets.every(a=>a.ok),JSON.stringify(assets));
+   const expansionFiles=await page.evaluate(async()=>{const manifest=await fetch('art/expansion/manifest.json').then(r=>r.json());return Promise.all(manifest.files.map(async f=>{const im=new Image();im.src='art/expansion/'+f;try{await im.decode();return im.naturalWidth>0}catch{return false}}))});
+   assert.equal(expansionFiles.length,60);assert.ok(expansionFiles.every(Boolean));
    assert.deepEqual(errors,[]);
    await page.close();
   }
