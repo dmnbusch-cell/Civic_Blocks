@@ -23,14 +23,14 @@ function pilotBoilerArt(trial,done){
 }
 
 /* The field visit is observational: experiments never commit a policy or spend city funds. */
-let trafficVisitKey='',trafficVisited=new Set(),trafficPreview=0,trafficTried=new Set();
+let trafficVisitKey='',trafficVisitState=null,trafficPreview=0,trafficTried=new Set();
 function trafficVisit(agenda,returnToCouncil=false){
  const d=agenda.district;
  if(!Number.isInteger(d))return false;
  const key=[s.level,s.year,d,agenda.curb?'curb':agenda.pilot?'pilot':'traffic'].join(':');
- if(key!==trafficVisitKey){trafficVisitKey=key;trafficVisited=new Set();trafficPreview=0;trafficTried=new Set()}
- if(returnToCouncil&&trafficTried.size>=2){trafficVisited.add(key);s.trafficFieldVisits={...(s.trafficFieldVisits||{}),[key]:true};save();return false}
- if(trafficVisited.has(key)||s.trafficFieldVisits?.[key])return false;
+ if(key!==trafficVisitKey||trafficVisitState!==s){trafficVisitKey=key;trafficVisitState=s;trafficPreview=0;trafficTried=new Set()}
+ if(returnToCouncil&&trafficTried.size>=2){s.trafficFieldVisits={...(s.trafficFieldVisits||{}),[key]:true};save();return false}
+ if(s.trafficFieldVisits?.[key])return false;
  openTrafficField(d,Boolean(agenda.curb));return true;
 }
 function trafficExperiment(state,d,mode,isCurb){
