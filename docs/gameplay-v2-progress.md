@@ -122,3 +122,9 @@ Based on the integrated [city candidate](https://github.com/dmnbusch-cell/Civic_
 - Node agenda tests cover the two opening dates, a combined delayed opening and reload, rain, an empty queue, both repair options, legacy drafts, ordered same-year survey and repairs, insolvency and single settlement. For the eight-home examples, 4 of 10 valid Wednesday plans and 9 of 17 Thursday plans passed. The best same-day support schedules differed by housing plan. The 384 seeded strategy runs had 142/192 wins in Bayfield and 93/192 in Grandhaven. They do not play the missions.
 - Local Chromium checks covered both maps, recap navigation, restart, pause, reload before and after report, insufficient funds, both inspection windows, keyboard and touch layouts. Examined 320, 390 and 1280 pixel layouts. The preview was also played through the Old Town repair at 390 pixels using the on-screen controls. Agenda browser and full scripted term checks passed for both cities. Both terms met Help and Grow. The challenge graph had 26 reachable challenges, 33 routes and two returns.
 - [Observed session guide](playtest-v2.md) updated. No observed player sessions yet. Verify comprehension, real device accessibility and mission timing before deciding on further mission redesigns, public release or economic expansion.
+
+## 2026-12-14 · Branch consolidation
+
+PR 33 brings the complete gameplay stack to main. The integrated build at 2e84477 passed [regression checks](https://github.com/dmnbusch-cell/Civic_Blocks/actions/runs/49211773374). The separate Level 09 prototype from PR 9 is preserved at tag `archive/level-09-grid-capacity` for later review.
+
+GitHub Pages remains on the previous public build while the observed sessions are outstanding. During this period the deploy workflow accepts manual runs only. Once playtesting and release checks are complete, restore the push trigger for `dist/**` and `.github/workflows/pages.yml` on main, and verify the deployment.
