@@ -99,13 +99,36 @@ let s=loadCity();
 function city(){return cities[s.level]}
 function price(i){if(infrastructurePolicy(i))return round3(policies[i].cost-infrastructureCapitalShare(s,i));if(i===16)return rentQuote(s.d).creditDollars/1000000;return i===1&&s.land[s.d]?2:policies[i].cost}
 // Budget, debt and approval rules live in budget.js.
-// A separate panel of housed, unassisted renters renews once each game year.
+// Read the committed queue without reordering it. Construction visits reference
+// individual entries by index, even when projects share an opening year.
+function districtSchedule(state,d){
+ const years=new Map();
+ let funded=0;
+ for(const q of state.queue){
+  if(q.d!==d)continue;
+  const row=years.get(q.due)??{due:q.due,n:0,inspection:0,rain:0};
+  row.n+=q.n;
+  funded+=q.n;
+  if(q.inspectionDelay)row.inspection+=q.n;
+  if(q.weatherDelay)row.rain+=q.n;
+  years.set(q.due,row);
+ }
+ const openings=[...years.values()].sort((a,b)=>a.due-b.due);
+ return {funded,openings,due:openings[0]?.due??null};
+}
+function openingLabel(row){
+ const reasons=[];
+ if(row.inspection)reasons.push(row.inspection+' delayed by inspection');
+ if(row.rain)reasons.push(row.rain+' delayed by rain');
+ return row.n+' due Y'+row.due+(reasons.length?' ('+reasons.join(', ')+')':'');
+}
 function housingNeed(state){return sum(state.need)+sum(state.rentNeed)}
 // Taxes above the starting rate (plus any levy) in the budget now in force.
 function taxCollected(){
  const b=s.fundedBudget;
  return b?.year===s.year?b.taxAbove:0;
 }
+// A separate panel of housed, unassisted renters renews once each game year.
 function rentQuote(d,tax=taxCollected()){
  const vacancies=city().vacancies[d];
  const pass=vacancies<=8?0.75:vacancies>=16?0.25:0.5;
@@ -312,6 +335,8 @@ function applyPolicy(i,d,notes,field){
   break}
  case 23:case 24:{
   const homes=repairHouseholds(s,d),extra=field?.extra||0;
+  // Each late request adds one household-day at the existing disruption rate.
+  if(field?.waiting)addEvent(s,'Delayed tenant support',-Math.min(homes,field.waiting)*.05*cityScale(s));
   if(extra)addEvent(s,'Weekend repair disruption',-homes*extra*.05*cityScale(s));
   s.risk[d]-=homes;
   if(i===23){
@@ -459,10 +484,13 @@ function inWorkingCity(state,fn){
 }
 function validateAgenda(state,agenda=state.agenda,inputs=state,settling=false){
  const working=structuredClone(state);
+ // Resolve the visit before entering the simulation. Repair visits may need
+ // their own dry run of earlier agenda items to identify the affected homes.
+ const field=settling&&typeof fieldOutcome==='function'?fieldOutcome(working):null;
  return inWorkingCity(working,()=>{
   const c=city(),seen=new Set(),turn=startTurn();
-  if(settling&&typeof fieldOutcome==='function'){
-   turn.field=fieldOutcome(s)??undefined;
+  if(field){
+   turn.field=field;
    if(turn.field?.kind==='systems')s.relief={year:s.year,amounts:turn.field.relief};
   }
   const result={ok:false,working,turn,points:0};

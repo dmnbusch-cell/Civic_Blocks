@@ -74,3 +74,24 @@ body.first-year .living-city svg .living-infrastructure-band{visibility:hidden}
  .atlas-pin .pin-funding{display:none}
  .atlas-pin{width:max-content}
 }
+
+#districtDelivery{display:flex;align-items:center;gap:12px;border-block:1px solid #c4bda6;background:#fff8e9;padding:10px 12px;color:#243956;font-size:14px}
+#districtDelivery:focus{outline:3px solid #ae571b;outline-offset:-3px}
+#districtDelivery img{width:clamp(66px,18%,122px);aspect-ratio:1.25;object-fit:cover;border-radius:6px}
+#districtDelivery p{margin:2px 0 5px}
+.opening-dates{display:flex;flex-wrap:wrap;gap:4px}
+.opening-dates span{background:#dceae0;color:#20483c;font-size:13px;font-weight:650;padding:3px 7px;border-radius:4px}
+.recap-dates{padding-left:1.2em}
+.recap-dates li+li{margin-top:.6em}
+
+.first-choices article{gap:6px}
+.first-choices h3,.first-choices p{margin:0}
+.decision-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.decision-actions button{flex:1;padding:6px;font-size:14px;margin:0}
+.decision-cost{font-size:14px;font-weight:650;border-top:1px solid #b4c4b8;padding:6px 0}
+@media(max-width:600px){
+ dialog:has(.first-choices) h2{font-size:23px;margin:8px 0}
+ dialog:has(.first-choices) p{font-size:14px}
+ .first-choices article{padding:10px;font-size:14px;gap:4px}
+ .decision-cost,.decision-actions button{font-size:13px}
+}
