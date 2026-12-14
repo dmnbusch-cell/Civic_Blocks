@@ -23,22 +23,35 @@ function renderAtlas(){
   });
  }
  const details=c.names.map((name,d)=>{
-  const waiting=s.need[d]+s.rentNeed[d],projects=s.queue.filter(q=>q.d===d);
-  const pipeline=sum(projects.map(q=>q.n)),opened=s.newHomes[d];
+  const waiting=s.need[d]+s.rentNeed[d];
+  const {funded:pipeline,openings}=districtSchedule(s,d);
+  const opened=s.newHomes[d];
   const travel=corridor(s,d,Math.min(s.year,c.years)),curb=curbSurvey(s,d);
   const pin=pins.children[d];pin.setAttribute('aria-pressed',String(d===s.d));
   let badge='',facts=c.details[d]+' '+waiting+' households need housing help.';
-  if(layer==='preservation'){
+  if(layer==='places'){
+   badge=s.risk[d]+' at risk · '+pipeline+' funded';
+   facts+=' '+s.risk[d]+' on the inspection list. '+opened+' homes opened. '+openings.map(openingLabel).join(' · ');
+  }else if(layer==='preservation'){
    badge=s.risk[d]+' at risk';facts=lossSurvey(s)[d]+' projected closures at the next inspection. '+s.risk[d]+' homes are on the inspection list.';
   }else if(layer==='housing'){
    badge=pipeline+' funded · '+opened+' open';
-   facts=opened+' new homes have opened. '+(projects.length?projects.map(q=>q.n+' homes scheduled for year '+q.due).join(' · ')+'.':'No funded homes are awaiting completion.')+' '+s.risk[d]+' existing homes are on the inspection list.';
+   facts=opened+' new homes have opened. '+(openings.length?openings.map(openingLabel).join(' · ')+'.':'No funded homes are awaiting completion.')+' '+s.risk[d]+' existing homes are on the inspection list.';
   }else if(layer==='travel'){
    badge=travel.overflow+' over capacity';
    facts=travel.trips+' additional peak trips, '+travel.shift+' shifted to buses, '+travel.overflow+' over road capacity. '+(s.priorityLane[d]?curbReport(s,d):'No permanent bus lane on this block.');
   }
   pin.textContent=name;
-  if(badge){const small=document.createElement('small');small.textContent=badge;pin.append(small)}
+  if(badge){
+   const small=document.createElement('small');
+   if(layer==='places'){
+    const funding=document.createElement('span');
+    funding.className='pin-funding';
+    funding.textContent=' · '+pipeline+' funded';
+    small.append(s.risk[d]+' at risk',funding);
+   }else small.textContent=badge;
+   pin.append(small);
+  }
   const extra=s.busThrough[d]>=Math.min(s.year,c.years),priority=s.priorityLane[d];
   const service=[extra&&'Extra buses',priority&&'Bus priority lane'].filter(Boolean).join(', ');
   if(service){
@@ -51,6 +64,8 @@ function renderAtlas(){
   pin.setAttribute('aria-label',[name,badge,service].filter(Boolean).join(', '));
   return facts;
  });
+ const anchor=living?by('livingCity').querySelector('.city-panorama'):port;
+ renderDelivery(anchor,model||responsive);
  by('buildingCase').hidden=s.d!==caseDistrict()||s.year>c.years;
  by('atlasName').textContent=c.names[s.d];by('atlasFacts').textContent=details[s.d];
  if(zoomed&&!model&&!responsive&&!living){
@@ -62,3 +77,24 @@ document.getElementById('atlasLayer').onchange=()=>render();
 document.getElementById('atlasZoom').onclick=()=>{
  document.getElementById('atlasScene').classList.toggle('zoomed');renderAtlas();
 };
+
+// One selected-district summary, placed immediately below either map.
+function renderDelivery(anchor,hidden){
+ const d=s.d,m=livingDistrictMetrics(s,d);
+ const project=s.repairProjects[d];
+ const previous=by('districtDelivery');
+ if(hidden||(!m.funded&&!m.opened&&!project)){previous?.remove();return}
+ const panel=previous||document.createElement('section');
+ panel.id='districtDelivery';panel.tabIndex=-1;
+ panel.setAttribute('aria-label','District housing progress');
+ panel.setAttribute('aria-live','polite');
+ if(anchor.nextElementSibling!==panel)anchor.after(panel);
+ const stage=!m.funded?3:m.due>s.year+1?0:m.due>s.year?1:2;
+ const image=project&&!m.funded?'repair-interior':'housing-construction-'+stage;
+ const repair=project?(m.repair?'Repairs due Y'+project.due:'Tenant plan needed'):'';
+ const rows=m.openings.map(row=>'<span>'+htmlText(openingLabel(row))+'</span>').join('');
+ const summary='<img src="art/expansion/'+image+'.webp" alt=""><div><b>'+city().names[d]+
+  '</b><p>'+m.opened+' opened · '+m.funded+' funded</p><div class="opening-dates">'+rows+
+  (repair?'<span>'+htmlText(repair)+'</span>':'')+'</div></div>';
+ if(panel.innerHTML!==summary)panel.innerHTML=summary;
+}

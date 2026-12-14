@@ -1,10 +1,10 @@
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const assert=require('node:assert/strict');
 let saved=null;
-const ctx=vm.createContext({assert,structuredClone,console,localStorage:{
+const ctx=vm.createContext({htmlText:String,assert,structuredClone,console,localStorage:{
  getItem:()=>saved,setItem:(key,value)=>{saved=value}
 }});
-for(const file of ['policies','preservation','infrastructure-model','budget','simulation','hearings']){
+for(const file of ['policies','preservation','infrastructure-model','budget','outlook','simulation','hearings','construction-field','search-field','repair-field','access-field','infrastructure-field','responsive-city','expansion-motion','fieldwork']){
  vm.runInContext(fs.readFileSync(path.join(__dirname,'../dist',file+'.js'),'utf8'),ctx,{filename:file});
 }
 vm.runInContext(`
@@ -51,5 +51,5 @@ assert.equal(goals(s,0).filter(g=>g.met).length,1);
 advanceSimulation();
 assert.equal(s.unlocked,true);
 `,ctx);
-console.log('Annual timing, construction, saves, credit, restricted cash, elections and goal checks passed');
+if(require.main===module)console.log('Annual timing, construction, saves, credit, restricted cash, elections and goal checks passed');
 module.exports=ctx;

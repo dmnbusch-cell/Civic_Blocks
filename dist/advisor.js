@@ -2,7 +2,7 @@
 // How to Play, animated faces, and contextual lines.
 //
 // The player picks one of five advisors. The advisor frames each choice in
-// their own terms — consistent with their history and politics — but never
+// their own terms — based on their professional priorities — but never
 // makes the choice: both options stay open and the forecast table stays
 // neutral. Lines carry each advisor's bias as a plausible belief, never a
 // certain outcome, and must not contradict what the game shows on screen.
@@ -17,9 +17,9 @@ const ADVISORS = [
     initials: "ME",
     color: "#5b7a99",
     bio: "Ran Bayfield's budget office for 22 years under three mayors. She signed off on every bond the city ever issued — and talked two councils out of ones they couldn't afford.",
-    alignment: "Fiscal conservative · Republican",
+    alignment: "Fiscal stewardship",
     lines: {
-      welcome: "I'm Mara. I ran this city's budget for 22 years. Your job is one vote a year — spend it, or save it. But know what everything costs before you vote, because the bill always comes due.",
+      welcome: "I'm Mara. I ran this city's budget for 22 years. Your staff has three points each year. Make a plan or save your funds. But know what everything costs before you vote, because the bill always comes due.",
       hearingBuild: "The tax-credit building is the expensive choice, but it's an asset — 24 homes that stand for decades. Just remember: the money you spend here is money you can't spend next year.",
       hearingLease: "Vouchers are the cheap choice today — families housed this week, no construction, no debt. But the homes don't exist yet. You're renting a solution, not building one.",
       afterBuild: "You bought the building. It opens in year 3. Until then, those families are still waiting — and your treasury is lighter. Spend the next two years carefully.",
@@ -48,7 +48,7 @@ const ADVISORS = [
     initials: "DW",
     color: "#c96951",
     bio: "Grew up in public housing in Old Town, organized tenants for a decade, then took a desk inside city hall so the waiting list would have someone in the room.",
-    alignment: "Progressive · Democrat",
+    alignment: "Housing access",
     lines: {
       welcome: "I'm Dana. I grew up on the waiting list — my mother waited four years for our apartment. Your job is to move names off that list. Start with the people, not the buildings.",
       hearingBuild: "A new building is real, but it opens in year 3 — and the families with vouchers need a landlord this week. Ask yourself who you're helping first.",
@@ -79,7 +79,7 @@ const ADVISORS = [
     initials: "TO",
     color: "#dd955e",
     bio: "Housing economist who used to build the apartments he now studies. He has run the numbers on every stalled project in the region and reached the same conclusion each time: the city doesn't have a money problem, it has a homes problem.",
-    alignment: "Market liberal · Democrat (YIMBY)",
+    alignment: "Economic development",
     lines: {
       welcome: "I'm Theo. I built apartments before I studied them. The way I see it, there's one problem: not enough homes. Everything else — vouchers, repairs, bonds — is how you cope with it.",
       hearingBuild: "Build. Most of those 24 homes should go to families on the list, and they'll keep housing people for decades. The wait is the price — I'd pay it.",
@@ -110,7 +110,7 @@ const ADVISORS = [
     initials: "RD",
     color: "#7e9e78",
     bio: "Lifelong Bayfield resident and community board chair for 14 years. She knows every building on her block by its tenants, its boiler, and its landlord.",
-    alignment: "Neighborhood preservationist · Democrat",
+    alignment: "Neighborhood stability",
     lines: {
       welcome: "I'm Rosa. I've lived on the same block for forty years and chaired its community board for fourteen. A neighborhood is not a site — it's people. Keep them housed, and keep them together.",
       hearingBuild: "A new building is welcome — but watch the site. Construction can displace people, and a family moved out for two years doesn't always come back. Build, but build with a return.",
@@ -140,8 +140,8 @@ const ADVISORS = [
     role: "Former city manager",
     initials: "SW",
     color: "#9a92bb",
-    bio: "City manager of a mid-size city for 12 years. Hired by a Republican council, kept by a Democratic one, and fired by both — twice — for telling them what things actually cost.",
-    alignment: "Pragmatic centrist · Independent",
+    bio: "City manager of a mid-size city for 12 years. Worked with two councils to budget for roads, water and schools as the city grew.",
+    alignment: "Infrastructure resilience",
     lines: {
       welcome: "I'm Sam. I managed a city for twelve years and got fired by both parties for telling them the truth. The truth here: every choice costs something. My job is to show you the bill before you sign it.",
       hearingBuild: "The building is the long play — real homes, real delay. Two years is a long time to ask a family to wait, but it's a short time for a building that stands for fifty.",
@@ -227,7 +227,7 @@ function advisorTrigger() {
   if (recordHas(r, "Inspections closed")) return "closures";
   if (recordHas(r, "homes opened")) return "homesOpen";
   if (curbPending()) return "curb";
-  if (r && r.i === 0 && searchOpen()) return "searchBarrier";
+  if (r && (r.actions||[r]).some(a=>a.i===0) && searchOpen()) return "searchBarrier";
   if (s.cash < 2) return "lowCash";
   if (r && r.i === null) return "";
   if (searchOpen()) return "searchBarrier";
@@ -240,11 +240,15 @@ function advisorTrigger() {
 function advisorCardLine() {
   const a = advisor();
   if (!a) return "";
-  if (s.proposal === 5) return advisorLine("bond");
+  if(s.mode==='city'&&s.marketSpread>0){
+    return a.alignment==='Fiscal stewardship'?'Rates are a quarter point above the table. Check next year’s payment before signing.':
+     'Borrowing costs a quarter point more today. Weigh that against another year on the waiting list.';
+  }
+  if (s.agenda.some(a=>a.i===5)) return advisorLine("bond");
   const key = advisorTrigger();
   if (key) return advisorLine(key);
   const r = lastRecord();
-  if (s.proposal === null && r && r.i === null) return advisorLine("save");
+  if (!s.agenda.length && r && r.i === null) return advisorLine("save");
   return a.lines.motto;
 }
 
@@ -263,7 +267,7 @@ function renderAdvisorCard() {
 // --- Advisor picker ---
 
 function openAdvisorPicker() {
-  openModal('<div class="eyebrow">MEET YOUR ADVISORS</div><h2>Who is briefing you?</h2><p>Your advisor frames each choice in their own terms — consistent with their history and politics. Their reads are plausible, not guaranteed: check them against the forecast table. You always make the final call.</p><div class="pick">' + ADVISORS.map((a) =>
+  openModal('<div class="eyebrow">MEET YOUR ADVISORS</div><h2>Who is briefing you?</h2><p>Your advisor frames each choice in their own terms — based on their professional priorities. Their reads are plausible, not guaranteed: check them against the forecast table. You always make the final call.</p><div class="pick">' + ADVISORS.map((a) =>
     '<button type="button" onclick="chooseAdvisor(\'' + a.id + '\')"><div class="advisor-head">' + advisorFaceTag(a.id, 56) + '<div><h3>' + advisorEsc(a.name) + '</h3><div class="who">' + advisorEsc(a.role) + '</div></div></div><span class="align">' + advisorEsc(a.alignment) + '</span><p>' + advisorEsc(a.bio) + '</p></button>'
   ).join("") + "</div>");
   mountAdvisorFaces(by("modal"));
@@ -275,7 +279,7 @@ function chooseAdvisor(id) {
   advisorStore(ADVISOR_KEY, id);
   by("dialog").close();
   renderAdvisorCard();
-  if (!advisorRead(ONBOARD_KEY)) openHowTo(0, true);
+
 }
 window.chooseAdvisor = chooseAdvisor;
 
@@ -294,8 +298,8 @@ function howToSteps(firstRun) {
     },
     {
       eyebrow: "HOW TO PLAY · 2 OF 3",
-      title: "One year, one vote",
-      body: "<p>Each year starts at a town hall with two proposals. Compare them and pick one — or bring a different policy from the Budget Workshop, or save the money.</p><p>You also adopt next year's city budget: the property-tax rate and the level of city services. Bond payments come first, and nothing raises taxes for you.</p><p>Your vote advances the year. Most homes you fund open one or two years later, so plan ahead.</p><p>Your advisor's card sits beside the map and always shows the one thing worth knowing right now. The forecast table shows what each choice means now and at the end of your term.</p>"
+      title: "Set your annual agenda",
+      body: "<p>Choose policies at town hall or in the workshop. You have three staff points each year. Try building apartments for two points and helping families find rentals for one. Individual cases use no points, but may still cost money.</p><p>Arrange decisions in order. Check what’s left, then set next year’s tax rate and services. You can also save your funds. Overlapping bonds add a dedicated tax.</p><p>Your vote advances the year. Most homes you fund open one or two years later, so plan ahead.</p><p>Your advisor's card sits beside the map and always shows the one thing worth knowing right now. The forecast table shows what each choice means now and at the end of your term.</p>"
     },
     {
       eyebrow: "HOW TO PLAY · 3 OF 3",
@@ -400,10 +404,5 @@ window.showYearScene = function (page) { _advisorYearScene(page || 0); annotateY
 // The old Field Guide button becomes the How to Play entry point.
 by("guide").onclick = () => openHowTo(0, false);
 
-// First run: pick an advisor, then the three-screen intro.
+// First town hall teaches play directly on the map.
 renderAdvisorCard();
-if (!advisor()) {
-  openAdvisorPicker();
-} else if (!advisorRead(ONBOARD_KEY)) {
-  openHowTo(0, true);
-}

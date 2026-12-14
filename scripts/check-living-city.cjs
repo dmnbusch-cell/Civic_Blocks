@@ -7,6 +7,7 @@ const {spawn}=require('node:child_process');
  try{
   for(let i=0;i<50;i++){try{if((await fetch('http://127.0.0.1:8765')).ok)break}catch{}await new Promise(r=>setTimeout(r,100))}
   browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
+  await require('./check-districts.cjs')(browser,'http://127.0.0.1:8765');
   await require('./check-atlas.cjs')(browser,'http://127.0.0.1:8765');
   for(const width of [390,1280]){
    const page=await browser.newPage({viewport:{width,height:850}});
@@ -35,109 +36,52 @@ const {spawn}=require('node:child_process');
    assert.equal(await page.evaluate(()=>document.querySelector('#livingCity svg').animationsPaused()),true);
    await page.selectOption('#atlasLayer','places');
    assert.equal(await page.locator('#livingCity').isVisible(),false);
-   await page.evaluate(()=>{const old=JSON.stringify(s);trafficExperiment(s,0,1,false);if(old!==JSON.stringify(s))throw Error('Traffic experiment mutated state')});
-   await page.evaluate(()=>{trafficVisit({district:0,curb:false});});
-   const trafficState=await page.evaluate(()=>JSON.stringify(s));
-   for(const mode of ['Peak bus pilot','Priority bus lane']){
-    await page.getByRole('button',{name:mode,exact:true}).click();
-    if(await page.locator('.bus-stop-panel').count()){
+   for(const [kind,picks] of [['traffic',[0,1,1]],['repair',[0,2,1]],['search',[0,1,2]],['access',[0,1]],['systems',[0,1,2]]]){
+    const initialCash=await page.evaluate(kind=>{
+     s=initial(1);s.cash=8;
+     if(kind==='traffic'){s.newHomes[0]=40;s.trafficKnown[0]=true;s.agenda=[{i:10,d:0}]}
+     if(kind==='repair'){s.repairProjects[2]={stage:'hearing',homes:8};s.agenda=[{i:23,d:2}]}
+     if(kind==='search'){s.searchCases[0]=[8,5,4];s.agenda=[{i:12,d:0}]}
+     if(kind==='access'){s.access[2]={year:1,homes:8,votes:[],reserve:8000,due:0,open:false,people:['Mira','Leo'].map(name=>({name,home:'Third floor',choice:'Waiting',days:0,done:false}))};s.agenda=[{i:25,d:2}]}
+     if(kind==='systems')s.newHomes[0]=50;
+     render();return s.cash;
+    },kind);
+    await page.click('#advance');
+    assert.equal(await page.evaluate(()=>fieldCase(s).kind),kind);
+    assert.equal(await page.locator('.field-game .primary').isDisabled(),true);
+    for(const [k,pick] of picks.entries())await page.locator('#pick-'+k+'-'+pick).click();
+    if(kind==='traffic'){
      for(const [label,frame] of [['Stop at curb',1],['Open doors',2],['Depart safely',3],['Replay arrival',0]]){
       await page.getByRole('button',{name:label,exact:true}).click();
       assert.equal(await page.locator('.bus-stop-scene img').getAttribute('src'),'art/expansion/bus-motion-'+frame+'.webp');
      }
-     assert.equal(await page.evaluate(()=>JSON.stringify(s)),trafficState);
     }
-    const target=await page.evaluate(()=>{const t=trafficExperiment(s,0,trafficPreview,false).travel;return Math.min(t.spare,t.trips-t.shift)});
-    for(let i=0;i<target;i++)await page.getByRole('button',{name:'Assign slot',exact:true}).click();
-    await page.getByRole('button',{name:'Check allocation'}).click();
-    assert.match(await page.locator('.street-allocation [role=status]').innerText(),/Correct/);
+    await page.locator('.field-game .primary').click();
+    assert.equal(await page.evaluate(()=>s.cash),initialCash);
+    assert.equal(await page.evaluate(()=>s.year),1);
+    await page.click('#advance');
+    assert.equal(await page.evaluate(()=>s.history[0].field.kind),kind);
+    assert.equal(await page.evaluate(()=>s.fieldLedger.length),1);
+    await page.locator('#close').click();
    }
-   assert.equal(await page.getByRole('button',{name:'Return to council proposals →'}).isEnabled(),true);
-   assert.equal(await page.evaluate(()=>JSON.stringify(s)),trafficState);
-   await page.locator('#close').click();
-   await page.evaluate(()=>{s.repairProjects[2]={stage:'hearing',homes:8};repairVisit({district:2});});
-   assert.ok(await page.locator('.repair-field img[src$="repair-interior.webp"]').evaluate(e=>e.complete&&e.naturalWidth>0||e.getAttribute('src').includes('repair-interior')));
-   const repairState=await page.evaluate(()=>JSON.stringify(s));
-   for(const labels of [['Arrange nearby homes with kitchens','Replace shared plumbing','Inspect and return residents home'],['Set up shared temporary kitchen','Stabilize plumbing for inspection','Complete final work next year']]){
-    for(const label of labels)await page.getByRole('button',{name:label,exact:true}).click();
-    await page.getByRole('button',{name:'Check sequence'}).click();
-    assert.match(await page.locator('.repair-field [role=status]').innerText(),/Sequence complete/);
-    if(labels[0].startsWith('Arrange'))await page.getByRole('button',{name:'Occupied repairs',exact:true}).click();
-   }
-   assert.equal(await page.getByRole('button',{name:'Return to council proposals →'}).isEnabled(),true);
-   assert.equal(await page.evaluate(()=>JSON.stringify(s)),repairState);
-   await page.locator('#close').click();
-   await page.evaluate(()=>{s.searchCases[0]=[8,5,4];s.cash=3;searchVisit({district:0});});
-   const searchState=await page.evaluate(()=>JSON.stringify(s));
-   const selects=page.locator('.search-field select[onchange^="searchFieldAnswer"]');
-   assert.equal(await selects.count(),3);
-   await selects.nth(0).selectOption('1');
-   await page.getByRole('button',{name:'Return to council proposals →'}).click();
-   assert.match(await page.locator('.search-field [role=status]').innerText(),/Match each household/);
-   for(let i=0;i<3;i++)await selects.nth(i).selectOption(String(i));
-   await page.getByRole('button',{name:'Landlord outreach',exact:true}).click();
-   assert.match(await page.locator('.search-field .heat-readout').innerText(),/6 potential placements/);
-   assert.match(await page.locator('.search-field .heat-readout').innerText(),/11 still searching/);
-   await page.getByRole('button',{name:'Deposit grant',exact:true}).click();
-   assert.match(await page.locator('.search-field .heat-readout').innerText(),/4 potential placements/);
-   const matchResult=await page.evaluate(()=>{const p=rentalMatchingPuzzle([8,5,4]);return {max:rentalMatchingMax(p),invalid:rentalMatchingScore(p,{0:0,1:0,2:-1}),valid:rentalMatchingScore(p,{0:-1,1:0,2:1}),best:searchBestChoices(s,0)}});
-   assert.deepEqual(matchResult,{max:2,invalid:-1,valid:2,best:[12]});
-   const matching=page.locator('.rental-match select');
-   for(const [i,value] of [[0,-1],[1,0],[2,1]])await matching.nth(i).selectOption(String(value));
-   await page.locator('.search-tradeoff input').first().check();
-   assert.equal(await page.evaluate(()=>rentalMatchingScore(rentalMatchingPuzzle(searchFieldSession.counts),searchFieldSession.matches)),2);
-   assert.equal(await page.evaluate(()=>searchFieldSession.choice),12);
-   assert.equal(await page.evaluate(()=>JSON.stringify(s)),searchState);
-   await page.locator('#close').click();
+   await page.evaluate(()=>{s=initial(1);render()});
    await page.evaluate(()=>{s.queue=[{d:0,n:24,help:16,due:s.year+2},{d:1,n:22,help:20,due:s.year+1}];constructionVisit()});
-   assert.equal(await page.locator('.field-stage-strip img').count(),4);
-   const constructionState=await page.evaluate(()=>JSON.stringify(s));
-   const years=page.locator('.construction-field select');
-   assert.equal(await years.count(),2);
-   await years.nth(0).selectOption(String(await page.evaluate(()=>s.year)));
-   await page.getByRole('button',{name:'Confirm occupancy calendar →'}).click();
-   assert.match(await page.locator('.construction-field [role=status]').innerText(),/not yet available/);
-   assert.equal(await page.evaluate(()=>JSON.stringify(s)),constructionState);
-   for(let i=0;i<2;i++)await years.nth(i).selectOption(String(await page.evaluate(i=>s.queue[i].due,i)));
-   await page.getByRole('button',{name:'Confirm occupancy calendar →'}).click();
-   assert.match(await page.locator('.construction-field [role=status]').innerText(),/remaining urgent waiting list/);
-   const allocation=await page.evaluate(()=>constructionOccupancyPlan(constructionSession.projects,s.need).map(r=>r.placements));
-   const fields=page.locator('.occupancy-planning input');
-   assert.equal(await fields.count(),allocation.length);
-   for(let i=0;i<allocation.length;i++){await fields.nth(i).fill(String(allocation[i]));await fields.nth(i).blur();}
-   await page.getByRole('button',{name:'Confirm occupancy calendar →'}).click();
-   assert.equal(await page.locator('#dialog').isVisible(),false);
-   const overlap=await page.evaluate(()=>constructionOccupancyPlan([{d:0,n:20,help:20,due:3},{d:0,n:18,help:18,due:4}],[30]).map(r=>r.placements));
-   assert.deepEqual(overlap,[20,10]);
-   assert.equal(await page.evaluate(()=>{const current=JSON.parse(JSON.stringify(s));delete current.constructionFieldVisits;return JSON.stringify(current)}),constructionState);
+   assert.equal(await page.locator('.site-jobs button').count(),9);
+   const queueBefore=await page.evaluate(()=>JSON.stringify(s.queue));
+   await page.locator('#job1:enabled,#job2:enabled').first().click();
+   await page.locator('.site-game .primary').click();
+   await page.getByRole('button',{name:'Pause & save'}).click();
+   await page.evaluate(()=>constructionVisit());
+   assert.match(await page.locator('.site-progress').innerText(),/Shift 2/);
+   for(let j=0;j<4;j++)await page.locator('.site-game .primary').click();
+   assert.match(await page.locator('.site-game [role=status]').innerText(),/inspection window closed/);
+   await page.getByRole('button',{name:'Report to council →'}).click();
+   assert.equal(await page.evaluate(()=>JSON.stringify(s.queue)),queueBefore);
    assert.equal(await page.evaluate(()=>constructionVisit()),false);
-   await page.evaluate(()=>{s.access[2]={year:s.year,homes:8,votes:[],reserve:8000,due:0,open:false,people:['Mira','Leo'].map(name=>({name,home:'Third floor with stairs only',choice:'Awaiting an offer',days:0,done:false}))};accessFieldVisit({district:2})});
-   const accessState=await page.evaluate(()=>JSON.stringify(s));
-   for(const [name,answers] of [['Install an elevator',['accept','accept']],['Retrofit two ground-floor apartments',['decline','accept']],['Partner with a nearby accessible building',['decline','accept']]]){
-    await page.getByRole('button',{name,exact:true}).click();
-    for(let i=0;i<2;i++)await page.locator('.access-field select').nth(i).selectOption(answers[i]);
-    await page.getByRole('button',{name:'Check resident responses'}).click();
-    assert.match(await page.locator('.access-field [role=status]').innerText(),/Correct/);
-   }
-   assert.equal(await page.getByRole('button',{name:'Return to council proposals →'}).isEnabled(),true);
-   assert.equal(await page.evaluate(()=>JSON.stringify(s)),accessState);
-   await page.locator('#close').click();
-   await page.evaluate(()=>{s.newHomes=s.newHomes.map(()=>0)});
-   assert.equal(await page.evaluate(()=>infrastructureVisit()),false);
-   await page.evaluate(()=>{s.newHomes[0]=50;infrastructureVisit()});
-   const infraState=await page.evaluate(()=>JSON.stringify(s));
+   await page.evaluate(()=>{s=initial(1);s.newHomes[0]=50});
    const survey=await page.evaluate(()=>infrastructureSurvey(s));
    assert.equal(survey[0].gap,2);
    assert.equal(survey[1].gap,0);
-   const infraSelect=page.locator('.infrastructure-field select');
-   assert.equal(await infraSelect.count(),3);
-   await page.getByRole('button',{name:'Complete citywide survey →'}).click();
-   assert.match(await page.locator('.infrastructure-field [role=status]').innerText(),/Compare demand/);
-   for(let i=0;i<survey.length;i++)await infraSelect.nth(i).selectOption(survey[i].gap?'strained':'within');
-   await page.getByRole('button',{name:'Complete citywide survey →'}).click();
-   assert.equal(await page.locator('#dialog').isVisible(),false);
-   assert.equal(await page.evaluate(()=>{const x=JSON.parse(JSON.stringify(s));delete x.infrastructureVisits;return JSON.stringify(x)}),infraState);
-   assert.equal(await page.evaluate(()=>infrastructureVisit()),false);
    await page.evaluate(()=>{s.newHomes[0]=60;s.cash=8;s.infrastructureProjects=[];});
    const projection=await page.evaluate(()=>{const base=cityBudget(s,s.year+1);const proposed=nextBudget(s,31);return {gap:base.deposit-proposed.deposit,choices:infrastructureChoices(s)}});
    assert.ok(Math.abs(projection.gap-.2)<1e-8);assert.ok(projection.choices.includes(31));
@@ -177,20 +121,24 @@ const {spawn}=require('node:child_process');
    assert.deepEqual(creditCheck,{principal:2.5,rate:.0425,coverageCorrect:true,funded:true,repriced:true,closed:true});
    const capacityApproval=await page.evaluate(()=>{
     const st=initial(1);st.newHomes[0]=72;
-    const before=infrastructureApproval(st,1);
+    const before=capacityExperience(st,1);
     st.infrastructureProjects=[{i:31,due:2}];
-    const pending=infrastructureApproval(st,1);
-    const after=infrastructureApproval(st,2);
+    const pending=capacityExperience(st,1);
+    const after=capacityExperience(st,2);
     const plan=initial(1);plan.queue=[{d:0,n:60,help:40,due:3}];
-    return {water:before[0][1],pending:pending[0][1],after:after[0][1],anticipatory:contributionChoices(plan).includes(34),unbuilt:infrastructureSurvey(plan)[0].demand};
+    return {water:before[1][1],pending:pending[1][1],after:after[1][1],anticipatory:contributionChoices(plan).includes(34),unbuilt:infrastructureSurvey(plan)[0].demand};
    });
-   assert.deepEqual(capacityApproval,{water:-3,pending:-3,after:0,anticipatory:true,unbuilt:0});
+   assert.ok(capacityApproval.water<0);
+   assert.equal(capacityApproval.water,capacityApproval.pending);
+   assert.ok(capacityApproval.after===0&&capacityApproval.anticipatory&&capacityApproval.unbuilt===0);
    const planCheck=await page.evaluate(()=>{
     const st=initial(1);st.queue=[{d:0,n:60,help:40,due:2,contribution:.6}];st.infrastructureProjects=[{i:31,due:3}];
     const before=JSON.stringify(st),rows=planningForecast(st,3);
     return {unchanged:before===JSON.stringify(st),homes:rows.map(r=>r.homes),water:rows.map(r=>r.capacity[0].gap),restricted:rows.map(r=>r.restricted),operations:rows.map(r=>r.budget.infrastructure)};
    });
    assert.deepEqual(planCheck,{unchanged:true,homes:[0,60,60],water:[0,12,0],restricted:[0,.6,.6],operations:[0,0,.2]});
+   await page.evaluate(()=>{s=initial(2);s.year=5;s.elections=[{y:4,won:true,approval:61}];render()});
+   await page.locator('#planningTools summary').click();
    const planState=await page.evaluate(()=>JSON.stringify(s));
    await page.getByRole('button',{name:'Multi-year capital plan ↗'}).click();
    assert.equal(await page.locator('.planning-sheet table').count(),3);

@@ -62,11 +62,14 @@ function chooseHeatTrial(i){
  if(caseComplete()||s.boilerClues!==3||!heatTrials[i])return;
  s.boilerTrial=i;save();boilerCase();
 }
-function readHeatBill(over){
+function arrangeWinterHelp(option){
  const trial=heatTrials[s.boilerTrial];
  if(caseComplete()||s.boilerClues!==3||!trial)return;
- if(over!==(trial.bill>80)){boilerCase('Compare the meter reading with the $80 Rae has available. Try again.');return;}
- s.boilerChoice=s.boilerTrial;save();render();boilerCase();
+ if(!['stay','credit'].includes(option))return;
+ s.winterHelp=option;
+ s.winterReport=option==='stay'?'Rae has a heated room tonight. '+(trial.bill>80?'The bill still exceeds her budget.':'The bill fits her budget.'):
+  'A $15 building grant credit lowers this month’s bill to $'+(trial.bill-15)+'. '+(trial.hours<24?'The bedroom still loses heat at night.':'The feeder still needs attention.');
+ s.visitYear=s.year;s.boilerChoice=s.boilerTrial;save();render();boilerCase();
 }
 function boilerCase(hint=''){
  const done=caseComplete(),bits=s.boilerClues||0;
@@ -82,7 +85,8 @@ function boilerCase(hint=''){
  (bits&2?'<p><b>Meter box</b> · The electric bill is $55. Rae has $80 a month for electricity. The street feeder has 25 kW to spare.</p>':'')+
  (!done&&bits===3?'<p>Try a heating plan using the building’s separate grant.</p>'+heatTrials.map((t,i)=>'<button class="secondary" aria-pressed="'+(t===trial)+'" onclick="chooseHeatTrial('+i+')">'+t.name+'</button>').join(' '):'')+
  (trial?'<div class="heat-readout"><b>'+trial.name+'</b><p>Warm hours this winter: '+trial.hours+'/24 <meter min="0" max="24" value="'+trial.hours+'"></meter></p><p>Winter electric bill: <strong>$'+bill+'</strong> · Extra peak load: '+trial.peak+' kW</p><p>'+trial.detail+'</p></div>':'')+
- (!done&&trial?'<p>Before signing off, does this bill exceed Rae’s budget?</p><button class="secondary" onclick="readHeatBill(false)">It fits</button> <button class="secondary" onclick="readHeatBill(true)">It goes over</button><p role="status">'+hint+'</p>':'')+
+ (!done&&trial?'<p>The emergency grant covers one immediate need. Which support should the liaison arrange?</p><button class="secondary" onclick="arrangeWinterHelp(\'stay\')">Heated overnight stay</button> <button class="secondary" onclick="arrangeWinterHelp(\'credit\')">$15 utility credit</button>':'')+
+ (done&&s.winterReport?'<p>'+htmlText(s.winterReport)+'</p>':'')+
  (done?'<p>Field visit complete. The city survey lists '+sum(s.risk)+' homes at risk. Where should the council direct its grant money?</p><button class="primary" onclick="preservationHearing()">Return to City Hall</button>':'')+'</section>');
 }
 function preservationHearing(){
@@ -100,7 +104,7 @@ function lastPreservationStatus(){
 function proposeGrant(i){
  if(caseRequired()){boilerCase();return;}
  if(!preservationOpen(s)||(i!==null&&(!citywideGrant(i)||reason(i))))return;
- s.proposal=i;s.alternative=null;by('dialog').close();render();
+ proposeAction(i,s.d);
 }
 
 for(const plan of preservationPlans){

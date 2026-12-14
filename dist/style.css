@@ -66,3 +66,13 @@
 .tone-good{color:#2f6b3c}.tone-warn{color:#8a5a00}.tone-bad{color:#9d3b26}
 .rating{display:inline-block;font:700 11px/1.6 "IBM Plex Mono",monospace;padding:0 6px;border-radius:5px;background:#dcd6ee;color:#2d2850}
 .rating.r-BB,.rating.r-B{background:#f3c3b5;color:#6e1f10}.rating.r-BBB{background:#f8e2ad;color:#5a420c}
+#plan{background:#eff4ea;border:1px solid #c3d2c1;border-radius:14px;padding:14px;margin:16px 0}
+#plan .agenda-head{display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+#plan .agenda-head span{background:#193c36;color:white;border-radius:18px;padding:5px 10px;font-size:13px;font-weight:700}
+#plan ol{padding-left:20px;margin:8px 0}
+#plan li{padding:10px 0;border-bottom:1px solid #c3d2c1}
+#plan li button{padding:6px 11px;margin:5px 4px 0 0;min-height:42px;min-width:42px;color:#193c36;border:1px solid #8da79a;background:white;border-radius:10px}
+#plan li button:disabled{opacity:.4}
+#plan [role=alert]{color:#8b3126;font-weight:700}
+#plan p{margin:10px 0;font-size:14px}
+#plan:focus-visible{outline:3px solid #197359}

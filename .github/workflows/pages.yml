@@ -1,8 +1,7 @@
 name: Deploy Civic Blocks to GitHub Pages
 on:
-  push:
-    branches: [main]
-    paths: ['dist/**', '.github/workflows/pages.yml']
+  # Keep the existing Pages build live during 2.0 playtesting.
+  # Restore automatic publication once the observed sessions are complete.
   workflow_dispatch:
 permissions:
   contents: read

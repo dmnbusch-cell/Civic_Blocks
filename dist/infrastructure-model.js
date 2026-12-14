@@ -15,11 +15,13 @@ function infrastructureSurvey(state,year=state.year,projected=false){
  {id:'school',name:'Schools',unit:'additional student places',demand:Math.ceil(homes*.25),capacity:a.school+added('school')},
  {id:'services',name:'Municipal services',unit:'additional household equivalents',demand:homes,capacity:Math.floor(a.services*(1-cut))+added('services')}
  ];
- return rows.map(r=>({...r,gap:Math.max(0,r.demand-r.capacity)}));
+ return rows.map((r,k)=>{
+  const relief=state.relief?.year===year?state.relief.amounts[k]:0;
+  return {...r,relief,gap:Math.max(0,r.demand-r.capacity-relief)};
+ });
 }
-function infrastructureApproval(state,year){return infrastructureSurvey(state,year).map(r=>[r.name+' capacity ('+r.gap+' unserved)',r.gap===0?0:-Math.min(6,6*r.gap/Math.max(1,r.capacity))]);}
-function infrastructureChoices(state){
- const rows=infrastructureSurvey(state);
+function infrastructureChoices(state,preventive=false){
+ const rows=preventive?infrastructureSurvey(state,state.year+2,true):infrastructureSurvey(state);
  return Object.keys(infrastructurePlans).map(Number).filter(i=>rows.some(r=>r.id===infrastructurePlans[i].id&&r.gap>0)&&!(state.infrastructureProjects||[]).some(p=>p.i===i&&p.due>state.year));
 }
 for(const [id,p] of Object.entries(infrastructurePlans)){
@@ -49,10 +51,10 @@ for(const [id,rate] of Object.entries(contributionRates)){
 /* Infrastructure bonds fund only the unfunded capital cost, never operating expenses. */
 function infrastructureBondPolicy(i){return Number.isInteger(i)&&i>=37&&i<=39}
 function infrastructureBasePolicy(i){return infrastructureBondPolicy(i)?i-6:i}
-function infrastructureBondChoices(state){return state.rating==='B'?[]:infrastructureChoices(state).filter(i=>infrastructurePlans[i].cost-infrastructureCapitalShare(state,i)>0).map(i=>i+6)}
+function infrastructureBondChoices(state,preventive=false){return state.rating==='B'?[]:infrastructureChoices(state,preventive).filter(i=>infrastructurePlans[i].cost-infrastructureCapitalShare(state,i)>0).map(i=>i+6)}
 function infrastructureBond(state,i){
  const base=infrastructureBasePolicy(i),p=infrastructurePlans[base],principal=round3(p.cost-infrastructureCapitalShare(state,base));
- return newBond(state.year,state.d,state.rating,state.bonds,principal,'infrastructure',base);
+ return newBond(state.year,state.d,state.rating,state.bonds,principal,'infrastructure',base,state.marketSpread);
 }
 for(let i=37;i<=39;i++){
  const p=infrastructurePlans[i-6];
