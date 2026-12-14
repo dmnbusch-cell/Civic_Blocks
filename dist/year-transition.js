@@ -2,12 +2,20 @@
 function yearVisualSnapshot(state,year){
  const c=cities[state.level];
  return {year,stock:state.stock,need:housingNeed(state),cash:state.cash,rating:state.rating,approval:state.approval,
- districts:c.names.map((name,d)=>({name,opened:state.newHomes[d],risk:state.risk[d],overflow:corridor(state,d,year).overflow})),
+ districts:c.names.map((name,d)=>({name,...districtSchedule(state,d),opened:state.newHomes[d],risk:state.risk[d],overflow:corridor(state,d,year).overflow})),
  systems:infrastructureSurvey(state,year).map(r=>({id:r.id,name:r.name,gap:r.gap,capacity:r.capacity})),debt:outstanding(state,year)};
 }
 function yearVisualChanges(before,after){
  const out=[];
- after.districts.forEach((d,k)=>{const b=before.districts[k];if(d.opened>b.opened)out.push({title:d.name+' · housing opens',sprite:'apartments',detail:(d.opened-b.opened)+' new homes opened',from:b.opened,to:d.opened});if(d.risk!==b.risk)out.push({title:d.name+' · inspection list',sprite:'at-risk',detail:'Homes on inspection list (not a count of repairs)',from:b.risk,to:d.risk});if(d.overflow!==b.overflow)out.push({title:d.name+' · peak traffic',sprite:'car',detail:'Trips above road capacity',from:b.overflow,to:d.overflow});});
+ after.districts.forEach((d,k)=>{
+  const b=before.districts[k];
+  if(d.openings?.length&&JSON.stringify(b.openings)!==JSON.stringify(d.openings)){
+   out.push({title:d.name+' · funded homes',sprite:'crane',detail:d.openings.map(openingLabel).join(' · '),from:b.funded,to:d.funded});
+  }
+  if(d.opened>b.opened)out.push({title:d.name+' · housing opens',sprite:'apartments',detail:(d.opened-b.opened)+' new homes opened',from:b.opened,to:d.opened});
+  if(d.risk!==b.risk)out.push({title:d.name+' · inspection list',sprite:'at-risk',detail:'Homes on inspection list (not a count of repairs)',from:b.risk,to:d.risk});
+  if(d.overflow!==b.overflow)out.push({title:d.name+' · peak traffic',sprite:'car',detail:'Trips above road capacity',from:b.overflow,to:d.overflow});
+ });
  after.systems.forEach((r,k)=>{const b=before.systems[k];if(r.capacity!==b.capacity)out.push({title:r.name+' · available capacity',sprite:'crane',detail:'Capacity after scheduled projects and service settings',from:b.capacity,to:r.capacity});if(r.gap!==b.gap)out.push({title:r.name+' · capacity pressure',sprite:'maintained',detail:'Demand above capacity',from:b.gap,to:r.gap});});
  return out;
 }

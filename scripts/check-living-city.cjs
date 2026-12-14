@@ -7,6 +7,7 @@ const {spawn}=require('node:child_process');
  try{
   for(let i=0;i<50;i++){try{if((await fetch('http://127.0.0.1:8765')).ok)break}catch{}await new Promise(r=>setTimeout(r,100))}
   browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
+  await require('./check-districts.cjs')(browser,'http://127.0.0.1:8765');
   await require('./check-atlas.cjs')(browser,'http://127.0.0.1:8765');
   for(const width of [390,1280]){
    const page=await browser.newPage({viewport:{width,height:850}});
@@ -35,7 +36,7 @@ const {spawn}=require('node:child_process');
    assert.equal(await page.evaluate(()=>document.querySelector('#livingCity svg').animationsPaused()),true);
    await page.selectOption('#atlasLayer','places');
    assert.equal(await page.locator('#livingCity').isVisible(),false);
-   for(const [kind,picks] of [['traffic',[0,1,1]],['repair',[0,1,1,2]],['search',[0,1,2]],['access',[0,1]],['systems',[0,1,2]]]){
+   for(const [kind,picks] of [['traffic',[0,1,1]],['repair',[0,2,1]],['search',[0,1,2]],['access',[0,1]],['systems',[0,1,2]]]){
     const initialCash=await page.evaluate(kind=>{
      s=initial(1);s.cash=8;
      if(kind==='traffic'){s.newHomes[0]=40;s.trafficKnown[0]=true;s.agenda=[{i:10,d:0}]}

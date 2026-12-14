@@ -1,10 +1,8 @@
 /* A schematic continuous city, not a geographically exact map or a unit-count model. */
 function livingDistrictMetrics(state,d){
  const c=cities[state.level],opened=Math.max(0,state.newHomes[d]||0),risk=Math.max(0,state.risk[d]||0);
- const projects=state.queue.filter(q=>q.d===d),funded=projects.reduce((n,q)=>n+q.n,0);
- const due=projects.length?Math.min(...projects.map(q=>q.due)):null;
  const t=corridor(state,d,Math.min(state.year,c.years));
- return {opened,risk,funded,due,repair:state.repairProjects?.[d]?.stage==='phased',trips:t.trips,shift:t.shift,overflow:t.overflow};
+ return {opened,risk,...districtSchedule(state,d),repair:state.repairProjects?.[d]?.stage==='phased',trips:t.trips,shift:t.shift,overflow:t.overflow};
 }
 function renderLivingCity(state){
  const root=document.getElementById('livingCity');if(!root)return;
@@ -36,13 +34,13 @@ function renderLivingCity(state){
     const stage=m.due>state.year+1?0:m.due>state.year?1:2;
     expanded('housing-construction-'+stage,x+25,y-100,76,86,site);
     const hook=add('line',{x1:x+65,y1:y-60,x2:x+65,y2:y-42,stroke:'#635e50','stroke-width':1.5},site);add('animate',{attributeName:'y2',values:(y-42)+';'+(y-25)+';'+(y-42),dur:'3s',repeatCount:'indefinite'},hook);
-    const due=add('text',{x:x+55,y:y+9,'text-anchor':'middle','font-size':9,fill:'#263e35'},site);due.textContent='Due Y'+m.due;
+    const due=add('text',{x:x+55,y:y+9,'text-anchor':'middle','font-size':9,fill:'#263e35'},site);due.textContent=m.openings[0].n+' due Y'+m.due;
    }
    if(m.repair){const p=add('circle',{cx:x+58,cy:y-70,r:4,fill:'#e5ab43'},g);add('animate',{attributeName:'opacity',values:'1;.3;1',dur:'2s',repeatCount:'indefinite'},p)}
    g.style.cursor='pointer';g.addEventListener('click',()=>selectDistrict(d));
    const label=add('text',{x,y:y+20,'text-anchor':'middle','font-size':13,'font-weight':'bold',fill:'#263e35'},g);label.textContent=c.names[d];
    const stats=add('text',{x,y:y+34,'text-anchor':'middle','font-size':10,fill:'#263e35'},g);stats.textContent=m.opened+' new · '+m.risk+' at risk';
-   const title=add('title',{},g);title.textContent=c.names[d]+': '+m.funded+' funded homes'+(m.due!==null?', next opening year '+m.due:'')+'; '+m.overflow+' peak trips over capacity';
+   const title=add('title',{},g);title.textContent=c.names[d]+': '+m.funded+' funded homes'+(m.funded?', '+m.openings.map(openingLabel).join(', '):'')+'; '+m.overflow+' peak trips over capacity';
    if(m.trips>0){
     const n=Math.min(3,Math.ceil(Math.max(0,m.trips-m.shift)/8));
     for(let j=0;j<n;j++){const a=add('g',{class:'living-moving'});sprite('car',-15,-13,30,22,a);add('animateMotion',{path:'M'+Math.max(0,x-70)+' 276 H'+Math.min(1000,x+95),dur:(m.overflow?13:6)+'s',begin:(-j*2)+'s',repeatCount:'indefinite'},a)}
@@ -71,8 +69,8 @@ function renderLivingCity(state){
    const [x,y]=(count===3?[[19,68],[49,27],[79,64]]:[[18,66],[25,22],[50,48],[76,21],[81,76]])[d];
    b.style.left=x+'%';b.style.top=y+'%';
    const m=livingDistrictMetrics(state,d),status=document.createElement('small');
-   status.textContent=m.repair?'Repairs':m.funded?m.funded+' due Y'+m.due:m.overflow?m.overflow+' excess trips':m.risk+' at risk';
-   b.append(status);b.onclick=()=>{selectDistrict(d);if(window.innerWidth<850)by('plan').focus()};controls.append(b)});
+   status.textContent=m.repair?'Repairs':m.funded?m.openings[0].n+' due Y'+m.due:m.overflow?m.overflow+' excess trips':m.risk+' at risk';
+   b.append(status);b.onclick=()=>{selectDistrict(d);if(window.innerWidth<850)(by('districtDelivery')||by('plan')).focus()};controls.append(b)});
   const motion=document.createElement('button');motion.type='button';motion.className='secondary living-motion';motion.onclick=()=>{root.dataset.paused=root.dataset.paused==='true'?'false':'true';syncLivingMotion(root)};root.append(motion);
  }
  let visit=root.querySelector('.living-visit');if(!visit){visit=document.createElement('button');visit.type='button';visit.className='secondary living-visit';root.append(visit)}visit.textContent='Walk through '+c.names[state.d]+' →';visit.onclick=()=>openLivingNeighborhood(state.d);
@@ -92,7 +90,7 @@ function neighborhoodVoices(state,d){
  const m=livingDistrictMetrics(state,d),waiting=state.need[d]+state.rentNeed[d];
  return [
   {role:'Resident',sprite:'walkers',text:waiting?waiting+' households here still need housing assistance. '+(m.opened?'New homes have opened, but not everyone has found a place.':'We are still waiting for more housing options.'):'The current housing assistance waiting list here is clear.'},
-  {role:'Construction worker',sprite:'crane',text:m.funded?m.funded+' homes are funded, with the next opening scheduled for year '+m.due+'. Funding a project is not the same as opening it.':m.opened?m.opened+' new homes have opened. There are no funded homes in the construction queue today.':'No new homes are currently funded here.'},
+  {role:'Construction worker',sprite:'crane',text:m.funded?m.funded+' homes are funded. '+m.openings.map(openingLabel).join(' · ')+'. We count them as open only after delivery.':m.opened?m.opened+' new homes have opened. There are no funded homes in the construction queue today.':'No new homes are currently funded here.'},
   {role:'Maintenance worker',sprite:m.repair?'renovation':'at-risk',text:m.repair?'Phased repairs are underway. '+m.risk+' homes remain on the inspection list.':m.risk?m.risk+' homes are on the inspection list. The council must weigh preservation against new development.':'No homes are currently on the inspection list; that does not mean every building is newly repaired.'},
   {role:'Commuter',sprite:m.shift?'bus':'car',text:m.trips?m.trips+' additional peak trips come from opened homes. '+m.shift+' shift to buses; '+m.overflow+' exceed road capacity.':'New housing has not yet added peak trips in this district.'}
  ];

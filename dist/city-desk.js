@@ -7,18 +7,32 @@ function guidedBriefing(){
 }
 function firstTownHall(){
  const {candidates,voices}=hearingAgenda();
+ const current=validateAgenda(s);
  const cards=candidates.map(([i,d],k)=>{
-  const selected=s.agenda.some(a=>a.i===i&&a.d===d);
-  const result=validateAgenda(s,[...s.agenda,{i,d}]);
-  return '<article><h3>'+city().names[d]+'</h3><p>'+voices[k]+'</p><b>'+policies[i].name+
-   '</b><p>'+money(policies[i].cost)+' · '+actionPoints[i]+' staff pts · '+
-   (i===1?'24 apartments planned for year 3.':'Up to '+s.listings[d]+' leases this year.')+'</p>'+
-   '<button class="secondary" onclick="familyInterview('+d+',0,false,true)">Family interview</button>'+
+  const index=s.agenda.findIndex(a=>a.i===i&&a.d===d);
+  const selected=index>=0;
+  const before=selected?validateAgenda(s,s.agenda.slice(0,index)):current;
+  const result=validateAgenda(s,selected?s.agenda.slice(0,index+1):[...s.agenda,{i,d}]);
+  const action=result.turn.actions.at(-1);
+  let detail='';
+  if(result.ok){
+   const project=result.working.queue.at(-1);
+   const leases=before.working.listings[d]-result.working.listings[d];
+   const benefit=i===1?
+    project.n+' homes planned for year '+project.due+'. Up to '+project.help+' households could leave the urgent list.':
+    'Up to '+leases+' households can rent this year. Uses existing homes.';
+   detail='<p>'+benefit+'</p><div class="decision-cost">'+money(action.cost)+' · '+action.points+
+    (action.points===1?' staff point':' staff points')+(selected?'':' · '+money(result.working.cash)+' left')+'</div>';
+  }
+  return '<article><h3>'+city().names[d]+'</h3><p>'+voices[k]+'</p><b>'+policies[i].name+'</b>'+detail+
+   '<div class="decision-actions"><button class="secondary" onclick="familyInterview('+d+',0,false,true)">Family interview</button>'+
    '<button class="primary" onclick="proposeAction('+i+','+d+')" '+(selected||!result.ok?'disabled':'')+'>'+
-   (selected?'On the agenda':result.ok?'Add to agenda':result.error)+'</button></article>';
+   (selected?'On the agenda':result.ok?'Add to agenda':result.error)+'</button></div></article>';
  }).join('');
+ const remaining=agendaLimit-current.points;
+ const status=current.ok?money(current.working.cash)+' available · '+remaining+' staff '+(remaining===1?'point':'points')+' left':current.error;
  openModal('<div class="eyebrow">FIRST TOWN HALL · 2 OF 3</div><h2>Rent now or build for later?</h2>'+
-  '<p>You have three staff points and '+money(s.cash)+'. You can choose both projects, browse other policies or save funds.</p>'+
+  '<p><b>'+status+'</b><br>'+(s.agenda.length?'Review or remove choices before the vote.':'Choose either, combine both or save the money.')+'</p>'+
   '<div class="first-choices">'+cards+'</div><button class="link" onclick="returnToAgenda()">Review agenda →</button>');
 }
 function updateDesk(check){

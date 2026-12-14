@@ -186,3 +186,80 @@ commitAgenda(1);
 assert.equal(JSON.stringify(fixed),JSON.stringify(s));
 `,ctx);
 console.log('Seed variation, forecast isolation, classroom parity and interrupted replay passed');
+
+require('node:vm').runInContext(`{
+ // Two real funding decisions. Do not summarize the entire queue as due in Y3.
+ s=initial(1);
+ for(let year=1;year<=2;year++){
+  s.agenda=[{i:1,d:0}];
+  assert.ok(commitAgenda(year));
+ }
+ const split=districtSchedule(s,0);
+ assert.equal(split.funded,48);
+ assert.deepEqual(split.openings.map(openingLabel),['24 due Y3','24 due Y4']);
+ const site=constructionCase(s);
+ s.siteDraft={id:site.id,shifts:[[],[],[],[],[]],submitted:true,picks:[]};
+ commitAgenda(3);
+ localStorage.setItem(key,JSON.stringify(s));s=loadCity();
+ assert.equal(s.newHomes[0],0);
+ assert.deepEqual(districtSchedule(s,0).openings.map(openingLabel),['48 due Y4 (24 delayed by inspection)']);
+ commitAgenda(4);
+ assert.equal(s.newHomes[0],48);
+ assert.equal(districtSchedule(s,0).funded,0);
+ assert.equal(districtSchedule(s,0).due,null);
+ s=initial(2);
+ s.queue=[{n:18,due:2,d:1,help:6},{n:12,due:1,d:1,help:4}];
+ applyOutlook(s,{notes:[]},{kind:'weather',d:1});
+ const order=JSON.stringify(s);
+ assert.equal(districtSchedule(s,1).openings.map(openingLabel).join(),'30 due Y2 (12 delayed by rain)');
+ assert.equal(JSON.stringify(s),order);
+
+ const results=[];
+ for(const level of [1,2])for(const i of [23,24]){
+  s=initial(level);s.repairProjects[2]={stage:'hearing',homes:8};s.agenda=[{i,d:2}];
+  const task=fieldCase(s),empty=fieldModel(s,task,[]);
+  const before=JSON.stringify(s);
+  let valid=0,passed=0,best=-1,winners=[];
+  const shifts=empty.visit+1;
+  for(let n=0;n<3**shifts;n++){
+   const picks=Array.from({length:shifts},(_,k)=>Math.floor(n/3**k)%3);
+   const model=fieldModel(s,task,picks);
+   if(!model.ready)continue;
+   valid++;
+   assert.equal(model.outcome.waiting+model.served,8);
+   if(model.outcome.extra)continue;
+   assert.ok(picks.includes(0)&&picks.includes(1));
+   passed++;
+   if(model.served>best){best=model.served;winners=[]}
+   if(model.served===best)winners.push(picks.join(''));
+  }
+  assert.ok(passed>1&&valid>passed);
+  assert.equal(JSON.stringify(s),before);
+  results.push({level,i,valid,passed,best,winners});
+ }
+ assert.ok(!results[0].winners.some(p=>results[1].winners.includes(p)));
+ console.log('Repair schedules',JSON.stringify(results));
+ s=initial(1);s.agenda=[{i:3,d:2},{i:24,d:2}];
+ let task=fieldCase(s);
+ assert.equal(task.homes,12);
+ assert.equal(repairAlternative(s,task).ok,true);
+ s.cash=2;
+ assert.equal(repairAlternative(s,task).ok,false);
+ s.fieldDraft={id:task.id,picks:[1,0,2],submitted:true};
+ assert.equal(fieldOutcome(s),null);
+ s.fieldDraft.picks=[0,2,1];
+ const planned=fieldOutcome(s);
+ assert.equal(planned.duration,10);
+ assert.equal(planned.extra,0);
+ assert.equal(previewAgenda(s).working.events.some(e=>e.label==='Delayed tenant support'),false);
+ const adopted=commitAgenda(1);
+ assert.equal(adopted.record.field.waiting,planned.waiting);
+ assert.equal(s.cash,2);
+ assert.equal(s.repairProjects[2].stage,'phased');
+ assert.equal(s.events.filter(e=>e.label==='Delayed tenant support').length,1);
+ assert.equal(commitAgenda(1),null);
+ s=initial(1);s.repairProjects[2]={stage:'hearing',homes:8};s.agenda=[{i:23,d:2}];
+ s.fieldDraft={id:'repair-1-1-1-23-2',picks:[0,1,1,2],submitted:true};
+ assert.equal(fieldOutcome(s).extra,0);
+ assert.equal(commitAgenda(1).record.field.waiting,undefined);
+}`,ctx);
