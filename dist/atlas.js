@@ -41,7 +41,16 @@ function renderAtlas(){
    facts=travel.trips+' additional peak trips, '+travel.shift+' shifted to buses, '+travel.overflow+' over road capacity. '+(s.priorityLane[d]?curbReport(s,d):'No permanent bus lane on this block.');
   }
   pin.textContent=name;
-  if(badge){const small=document.createElement('small');small.textContent=badge;pin.append(small)}
+  if(badge){
+   const small=document.createElement('small');
+   if(layer==='places'){
+    const funding=document.createElement('span');
+    funding.className='pin-funding';
+    funding.textContent=' · '+pipeline+' funded';
+    small.append(s.risk[d]+' at risk',funding);
+   }else small.textContent=badge;
+   pin.append(small);
+  }
   const extra=s.busThrough[d]>=Math.min(s.year,c.years),priority=s.priorityLane[d];
   const service=[extra&&'Extra buses',priority&&'Bus priority lane'].filter(Boolean).join(', ');
   if(service){

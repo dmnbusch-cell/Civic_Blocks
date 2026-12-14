@@ -15,8 +15,11 @@ module.exports=async function checkAtlas(browser,url){
   await motion.scrollIntoViewIfNeeded();
   assert.equal(await motion.evaluate(svg=>svg.animationsPaused()),true);
   const before=await page.evaluate(()=>JSON.stringify(s));
-  for(const width of [320,390,1280]){
+  for(const width of [320,360,390,480,1280]){
    await page.setViewportSize({width,height:850});
+   const label=page.locator('.atlas-pin').first();
+   assert.match(await label.getAttribute('aria-label'),/at risk .* funded/);
+   assert.equal(await label.locator('.pin-funding').isVisible(),width>=480);
    const layout=await page.evaluate(()=>{
     const scene=by('atlasScene').getBoundingClientRect();
     const pins=Array.from(by('atlasPins').children,p=>p.getBoundingClientRect());
@@ -28,6 +31,11 @@ module.exports=async function checkAtlas(browser,url){
    });
    assert.deepEqual(layout,{aspect:true,inside:true,separate:true},'Map layout at '+width+' in city '+level);
   }
+  await page.setViewportSize({width:320,height:850});
+  await page.click('#atlasZoom');
+  assert.equal(await page.locator('.pin-funding').first().isVisible(),true);
+  await page.click('#atlasZoom');
+  await page.setViewportSize({width:1280,height:850});
   assert.equal(await motion.locator('image[href*="map-"]').count(),0);
   // Sweep a complete crossing in scene pixels, including the loop seam.
   const samples=await motion.evaluate(svg=>{

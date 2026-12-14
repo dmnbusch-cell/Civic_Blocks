@@ -67,3 +67,10 @@ body.first-year .living-city svg .living-infrastructure-band{visibility:hidden}
 .city-panorama .living-select button:focus-visible{outline:4px solid #ffba54}
 .city-panorama .living-select small{display:block;font-weight:500;margin-top:2px}
 @media(max-width:600px){.city-panorama .living-select button{font-size:12px;padding:4px;max-width:31%}.city-panorama .living-select small{font-size:11px}}
+
+/* Leave room for all five Grandhaven pins. Zoom restores both counts. */
+#atlasScene{container-type:inline-size}
+@container (max-width:430px){
+ .atlas-pin .pin-funding{display:none}
+ .atlas-pin{width:max-content}
+}
