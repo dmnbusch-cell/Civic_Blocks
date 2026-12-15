@@ -1,12 +1,12 @@
 # Gameplay progress
 
-## Balance candidate · election and field results
+## 2026-12-15 · Election and fieldwork balance
 
-Candidate branch: `balance/election-and-field-impact`.
+Merged in [PR 40](https://github.com/dmnbusch-cell/Civic_Blocks/pull/40) as `36355fd`.
 
-- Re-election now requires 56% approval instead of 51%, so modestly successful budgets can lose office while strong housing and fiscal results remain viable.
-- Submitted field results now change that year's approval: resident support, housing matches, accessible visits, standby services, transit dispatch and construction inspection each have a bounded effect. Their result appears in the council minutes and fades by half each year. Successful work can protect a close election; missed support and delays can cost it.
-- These are proposed fictional teaching weights. The 168-run Bayfield critique has not yet been rerun against this branch, and no observed player sessions have been recorded. Calibrate strategy outcomes and verify that low borrowing remains viable before treating the values as settled.
+- Re-election now requires 56% approval instead of 51%. Submitted field results affect that year's approval, appear in council minutes, and fade by half each year. Repair support, housing matches, accessible visits, standby services, transit dispatch and construction inspection have bounded effects.
+- GitHub Actions run [49450970256](https://github.com/dmnbusch-cell/Civic_Blocks/actions/runs/49450970256) passed syntax and simulation checks, balance and seeded/holdout calibration scripts, and browser checks at 390 and 1280 px.
+- The balance sample shows weak Bayfield plans losing at the new threshold while the tax-credit and mixed plans still win. The CI calibration scripts passed, but the exact 168-run Bayfield experiment has not yet been reproduced. New weights remain provisional pending that comparison and observed player sessions.
 
 ## 2026-12-13 · Baseline
 [PR 27](https://github.com/dmnbusch-cell/Civic_Blocks/pull/27) · gameplay-v2-baseline at 6b46800, identical game to main 2dbe7ee. Node 24.22.3, Python 3.12.14. No game or paid asset changes. Grid branch a997119 deferred. CI on 6b46800 passed.
