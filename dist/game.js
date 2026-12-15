@@ -155,7 +155,38 @@ function report(){
  const lostText=s.lost?'<div class="bond-panel"><b>Election after year '+s.lost.y+': '+s.lost.approval+'% approval</b><p>The council needed '+WIN_APPROVAL+'%. Here is what residents were reacting to:</p>'+approvalTable()+'</div>':'';
  openModal((won?parade:'')+'<div class="eyebrow">CITY '+s.level+' · TERM REPORT</div><h2>'+title+'</h2>'+lostText+'<p>Housing goals met: '+(scores.filter(g=>g.met).map(g=>g.name).join(', ')||'none')+'.</p><div class="goal-list">'+goalPanel()+'</div><p>You began with '+sum(c.need)+' households needing help. You finished with <b>'+housingNeed(s)+'</b> against a goal of '+c.goal+' or fewer.</p>'+c.names.map((n,d)=>'<p>'+n+' · '+c.need[d]+' → '+(s.need[d]+s.rentNeed[d])+' households in need.</p>').join('')+'<p>'+s.stock+' affordable homes remain. '+sum(s.queue.map(q=>q.n))+' homes are still to open. '+sum(c.names.map((_,d)=>corridor(s,d,done).overflow))+' peak trips exceed road capacity citywide.</p><p>Housing fund: '+money(s.cash)+'. Credit rating: '+s.rating+'. Bond principal still owed: '+money(outstanding(s,done))+', with '+money(debtService(done+1,s.bonds))+' of debt service due next year.'+(s.services?' Service funding continues at $1M per year.':'')+' Tax rate: '+s.taxRate+' mills (bills '+billText(cityBudget(s,done).billChange)+' vs. year 1)'+(s.serviceCut?', services cut '+Math.round(s.serviceCut*100)+'%':'')+'. Final approval: '+s.approval+'%.</p>'+(s.elections.length?'<p>Elections: '+s.elections.map(e=>'year '+e.y+' · '+e.approval+'% · '+(e.won?'won':'lost')).join(' · ')+'.</p>':'')+'<p>Which neighborhood gained the most? Who still needs help? Who paid for it?</p>'+(s.level===1&&s.unlocked&&!s.lost?'<button class="primary" onclick="graduation()">Enter Grandhaven →</button>':'<button class="primary" onclick="restartDialog()">Replay this city</button>'));
 }
-by('guide').onclick=()=>{const c=city();openModal('<div class="eyebrow">FIELD GUIDE · CITY '+s.level+'</div><h2>Welcome to '+c.name+'</h2><p>'+by('mission').textContent+'</p><p>Hear two competing proposals each year or bring a different policy from the workshop. One goal earns a win. Net stock counts affordable apartments after losses. Closures avoided compares real losses in your city with what would have closed through the same year if you had taken no action. One vote advances a year. Closing the results returns you to the map. Cranes mark funded homes under construction. When those homes open, check the district’s road capacity. If the new trips exceed it, your council can hear transit proposals.</p><p>The city starts with $'+c.cash+'M. Each later budget receives $'+c.revenue+'M before levies and commitments. One more household per district needs help each year. Every second year, some unrepaired homes close.</p><p>Each district tracks eight additional households renting without assistance. Their monthly cushions after essentials range from $1 to $40. At annual renewal, owners of an example $200,000-per-unit property recover 25%, 50% or 75% of the extra tax through rent, depending on local vacancies. Rent pressure falls at renewal when taxes fall. These are fictional assumptions. City costs, residents and project outcomes are fictional. Each card links to its real policy source.</p><button class="primary" onclick="openArchive()">Explore the program library →</button>')};
+const openingTourKey='civic-blocks-opening-tour-v1';
+const openingTourSteps=[
+ {title:'Your goal',text:'Help families find homes, grow affordable housing, or keep neighbors housed. Meet any one goal and keep enough public support to win the next election.',part:'Open Housing goals & progress at the top to see how each goal is measured.'},
+ {title:'Read the city',text:'The six cards show the housing fund, affordable homes, households in need, homes being built, approval and credit rating. The map and district tabs help you see where pressure is greatest.',part:'Select a neighborhood to read its concern and explore the map layers.'},
+ {title:'Make a plan',text:'The council desk holds proposals and your annual agenda. Hear the town hall options or add policies from the Budget Workshop below the map. Money, staff points and timing limit what you can do.',part:'Compare who benefits, what it costs, and when homes or services arrive.'},
+ {title:'Budget and elections',text:'Review the budget before you vote. Debt payments, taxes and service cuts affect future choices and public approval. Elections happen every four years; you need 56% approval to stay in office.',part:'One vote adopts the agenda and advances the year. Council minutes explain what changed.'},
+ {title:'Field visits and city hall',text:'After adopting some agendas, you may complete a field visit that can improve or hurt public approval. Pause and save during a visit. Use City hall or How to play whenever you need help.',part:'Start with the first town hall, then learn by trying a policy.'}
+];
+function openingWalkthrough(step=0){
+ const close=()=>by('dialog').close();
+ const draw=()=>{
+  const item=openingTourSteps[step],last=step===openingTourSteps.length-1;
+  openModal('<section class="opening-tour" aria-label="Game walkthrough">'+
+   '<div class="eyebrow">WELCOME · '+(step+1)+' OF '+openingTourSteps.length+'</div>'+
+   '<h2 id="tourTitle" tabindex="-1">'+item.title+'</h2><p>'+item.text+'</p>'+
+   '<div class="tour-pointer"><b>On screen</b><p>'+item.part+'</p></div>'+
+   '<div class="tour-actions">'+(step?'<button class="secondary" id="tourBack">Back</button>':'<span></span>')+'<div><button class="link" id="tourSkip">Skip tour</button> '+
+   '<button class="primary" id="tourNext">'+(last?'Start playing':'Next →')+'</button></div></div></section>');
+  by('tourTitle').focus({preventScroll:true});
+  by('tourSkip').onclick=close;
+  if(step)by('tourBack').onclick=()=>openingWalkthrough(step-1);
+  by('tourNext').onclick=last?close:()=>openingWalkthrough(step+1);
+ };
+ draw();
+}
+function maybeStartOpeningWalkthrough(){
+ if(s.level===1&&s.year===1&&!s.history.length&&!localStorage.getItem(openingTourKey)){
+  try{localStorage.setItem(openingTourKey,'seen')}catch{}
+  openingWalkthrough();
+ }
+}
+by('guide').onclick=()=>openingWalkthrough(0);
 function htmlText(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function researchList(filed=[]){return filed?.length?'<h3>Program research</h3>'+filed.slice().reverse().map(r=>'<p>Year '+r.year+' · <a target="_blank" rel="noopener" href="'+htmlText(r.url)+'">'+htmlText(r.name)+'</a> · '+htmlText(r.status)+'</p>').join(''):''}
 function minutes(){openModal('<h2>Council minutes</h2>'+researchList(s.research)+(s.history.length?s.history.slice().reverse().map(entry).join(''):'<p>Your first vote will appear here.</p>'))}
@@ -165,6 +196,7 @@ function restartDialog(){
  by('confirmReset').onclick=()=>{const previous=s;s=newTerm(s.level,by("classMode").checked);s.unlocked=previous.unlocked;s.bayfield=previous.bayfield;by('dialog').close();render()};
 }
 by('debt').onclick=ledger;by('advance').onclick=yearEnd;by('history').onclick=minutes;by('reset').onclick=restartDialog;by('reset').textContent='Replay this city';by('close').onclick=()=>by('dialog').close();render();
+maybeStartOpeningWalkthrough();
 document.querySelector('.policies details')?.addEventListener('toggle',()=>window.paintScenes?.());
 
 by('dialog').addEventListener('close',()=>by('modal').querySelector('audio')?.pause());

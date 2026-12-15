@@ -79,3 +79,5 @@ img.advisor-face{object-fit:cover;background:#f6e6bf;box-shadow:0 0 0 1px #193c3
 #plan [role=alert]{color:#8b3126;font-weight:700}
 #plan p{margin:10px 0;font-size:14px}
 #plan:focus-visible{outline:3px solid #197359}
+
+.opening-tour{max-width:620px;padding:8px 4px}.opening-tour h2{font-size:clamp(25px,5vw,36px);margin:10px 0}.opening-tour>p{font-size:17px;line-height:1.55}.tour-pointer{background:#edf2e7;border-left:4px solid #6d8b58;border-radius:8px;padding:10px 14px;margin:18px 0}.tour-pointer p{margin:5px 0}.tour-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:20px}.tour-actions>div{display:flex;align-items:center;gap:10px}@media(max-width:480px){.tour-actions{align-items:flex-start}.tour-actions>div{gap:5px}.opening-tour>p{font-size:15px}}
