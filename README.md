@@ -24,7 +24,7 @@ See [the gameplay log](docs/gameplay-v2-progress.md) for measurements and [the p
 - **Debt first.** Housing bonds are $8M, 20-year level-payment general obligation bonds priced at the city's current rating. Payments come off the top. Overlapping issues add a dedicated tax. If commitments outgrow revenue, the council raises the tax rate (±1 mill a year) or cuts services (5/10/15%), or the year cannot end. Cuts of 10% or more thin code enforcement, so more buildings close at inspection.
 - **Coverage and ratings.** Coverage = (revenue − core services − other recurring program commitments) ÷ debt service. Floors: AA 2.5×, A 1.75×, BBB 1.35×, BB 1.1×. A housing fund below 5% of revenue costs one notch. Downgrades move one notch a year. Upgrades need two strong budgets in a row. Base quotes run from 3.75% (AA) to 8.5% (B). New market quotes can vary by 0.25 percentage points in either direction. Issued rates are fixed. At B the market is closed and a state monitor bars using reserves for recurring bills.
 - **Approval.** Starts at 60. Household exposure to overlapping transport, school, water and municipal service problems shares a set of issue weights. Standing conditions include tax and debt strain, cuts, access, housing supply and urgent need. Prior conditions carry 25% weight. News affects sentiment immediately and fades by half each year. The budget panel itemizes the result.
-- **Elections.** After every fourth year. Below 51% the council is voted out and the term ends.
+- **Elections.** After every fourth year. Below 56% approval the council is voted out and the term ends.
 
 All figures are fictional teaching assumptions.
 
@@ -39,5 +39,7 @@ Each campaign level gives the council a citywide policy or budget decision. A di
 - **Keep cases local.** A case decision changes the affected households or building. Extending an approach across the city takes an explicit program vote with a budget and implementation capacity. Investigations and case decisions fit within the current turn.
 - **Connect testimony to scale.** Pair a resident's account with district or city data showing how many other households face the problem. At year-end show aggregate results, their distribution, and future commitments.
 - **Allow different paths to graduation.** City progression rewards meeting housing goals through different strategies. The annual schedule prioritizes one visit. A completed case stays complete on reload and on repeat hearings in that city.
+
+Completed field visits feed a bounded approval effect into that year’s result. Good outcomes can protect a close election; missed support, poor matches, or delays can cost approval. The effect is reported in the council minutes and fades by half each year.
 
 Expansion is paused pending observed playtests of the core game. See the gameplay log for deferred work.
