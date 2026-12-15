@@ -31,7 +31,7 @@ module.exports = async function checkInterviews(browser, base) {
             familyInterview(0, index, follow);
             const player = document.querySelector('.interview audio');
             const story = familyStories[key];
-            const path = new URL(player.src).pathname;
+            const path = new URL(player.querySelector('source').src).pathname;
             if (!path.endsWith('/voices/' + key + '-' + (follow ? 2 : 1) + '.mp3') ||
                 document.querySelector('.interview blockquote').textContent !== '“' + story[follow ? 4 : 2] + '”' ||
                 player.getAttribute('aria-label') !== 'Listen to ' + story[0].split(',')[0] ||
