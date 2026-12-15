@@ -1,5 +1,5 @@
 // Advisor + onboarding for Civic Blocks — slices 1–2: pickable advisors,
-// How to Play, animated faces, and contextual lines.
+// How to Play, illustrated portraits, and contextual lines.
 //
 // The player picks one of five advisors. The advisor frames each choice in
 // their own terms — based on their professional priorities — but never
@@ -187,8 +187,8 @@ function advisorMono(a, size) {
   return '<span class="mono" style="background:' + a.color + ';' + (size ? "width:" + size + "px;height:" + size + "px;" : "") + '">' + a.initials + "</span>";
 }
 function advisorFaceTag(id, size) {
-  if (typeof window !== "undefined" && window.AdvisorFaces) return window.AdvisorFaces.html(id, size || 64);
   const a = ADVISORS.find((x) => x.id === id) || ADVISORS[0];
+  if (typeof window !== "undefined" && window.AdvisorFaces) return window.AdvisorFaces.html(a.id, size || 64, advisorEsc(a.name));
   return advisorMono(a, size);
 }
 function mountAdvisorFaces(root) {
@@ -268,7 +268,7 @@ function renderAdvisorCard() {
 
 function openAdvisorPicker() {
   openModal('<div class="eyebrow">MEET YOUR ADVISORS</div><h2>Who is briefing you?</h2><p>Your advisor frames each choice in their own terms — based on their professional priorities. Their reads are plausible, not guaranteed: check them against the forecast table. You always make the final call.</p><div class="pick">' + ADVISORS.map((a) =>
-    '<button type="button" onclick="chooseAdvisor(\'' + a.id + '\')"><div class="advisor-head">' + advisorFaceTag(a.id, 56) + '<div><h3>' + advisorEsc(a.name) + '</h3><div class="who">' + advisorEsc(a.role) + '</div></div></div><span class="align">' + advisorEsc(a.alignment) + '</span><p>' + advisorEsc(a.bio) + '</p></button>'
+    '<button type="button" onclick="chooseAdvisor(\'' + a.id + '\')"><div class="advisor-head">' + advisorFaceTag(a.id, 88) + '<div><h3>' + advisorEsc(a.name) + '</h3><div class="who">' + advisorEsc(a.role) + '</div></div></div><span class="align">' + advisorEsc(a.alignment) + '</span><p>' + advisorEsc(a.bio) + '</p></button>'
   ).join("") + "</div>");
   mountAdvisorFaces(by("modal"));
 }

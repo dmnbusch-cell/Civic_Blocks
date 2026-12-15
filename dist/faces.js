@@ -1,5 +1,5 @@
-// Advisor faces — canvas portraits in the game's flat illustration style
-// (same palette and shape language as interlude.js's street scenes).
+// Illustrated advisors use a still portrait. The original animated canvas
+// doubles as an offline fallback if a portrait cannot be decoded.
 // Each face blinks, breathes, and talks while a new line is showing.
 // Respects prefers-reduced-motion: one static frame, no loop.
 // A mounted face stops itself when its canvas leaves the document.
@@ -191,19 +191,28 @@ function mountAdvisorFace(canvas, advisorId) {
   return controller;
 }
 
-function mountAdvisorFaces(root) {
-  if (!root || typeof root.querySelectorAll !== "function") return [];
-  const found = [];
-  root.querySelectorAll("canvas.advisor-face").forEach((canvas) => {
-    const controller = mountAdvisorFace(canvas, canvas.dataset.advisor || "sam");
-    if (controller) { controller.speak(); found.push(controller); }
+function mountAdvisorPortraits(root) {
+  if (!root || typeof root.querySelectorAll !== "function") return;
+  root.querySelectorAll("img.advisor-face").forEach((image) => {
+    function fallback() {
+      if (!image.isConnected) return;
+      const canvas = document.createElement("canvas");
+      canvas.className = image.className;
+      canvas.dataset.advisor = image.dataset.advisor;
+      canvas.setAttribute("role", "img");
+      canvas.setAttribute("aria-label", image.alt);
+      image.replaceWith(canvas);
+      mountAdvisorFace(canvas, canvas.dataset.advisor)?.speak();
+    }
+    image.onerror = fallback;
+    if (image.complete && !image.naturalWidth) fallback();
   });
-  return found;
 }
 
-function advisorFaceHTML(id, size) {
-  const a = faceFeatures(id);
-  return '<canvas class="advisor-face" data-advisor="' + id + '" width="' + (size || 96) + '" height="' + (size || 96) + '" role="img" aria-label="Portrait of ' + id + '"></canvas>';
+function advisorFaceHTML(id, size, name) {
+  const advisorId = Object.hasOwn(ADVISOR_FACES, id) ? id : "sam";
+  return '<img class="advisor-face" data-advisor="' + advisorId + '" width="' + size + '" height="' + size +
+    '" src="art/advisors/' + advisorId + '.webp" alt="Portrait of ' + name + '">';
 }
 
 if (typeof window !== "undefined") {
@@ -211,7 +220,7 @@ if (typeof window !== "undefined") {
     features: faceFeatures,
     paint: paintAdvisorFace,
     mount: mountAdvisorFace,
-    mountAll: mountAdvisorFaces,
+    mountAll: mountAdvisorPortraits,
     html: advisorFaceHTML
   };
 }
