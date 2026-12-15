@@ -1,5 +1,13 @@
 # Gameplay progress
 
+## Balance candidate · election and field results
+
+Candidate branch: `balance/election-and-field-impact`.
+
+- Re-election now requires 56% approval instead of 51%, so modestly successful budgets can lose office while strong housing and fiscal results remain viable.
+- Submitted field results now change that year's approval: resident support, housing matches, accessible visits, standby services, transit dispatch and construction inspection each have a bounded effect. Their result appears in the council minutes and fades by half each year. Successful work can protect a close election; missed support and delays can cost it.
+- These are proposed fictional teaching weights. The 168-run Bayfield critique has not yet been rerun against this branch, and no observed player sessions have been recorded. Calibrate strategy outcomes and verify that low borrowing remains viable before treating the values as settled.
+
 ## 2026-12-13 · Baseline
 [PR 27](https://github.com/dmnbusch-cell/Civic_Blocks/pull/27) · gameplay-v2-baseline at 6b46800, identical game to main 2dbe7ee. Node 24.22.3, Python 3.12.14. No game or paid asset changes. Grid branch a997119 deferred. CI on 6b46800 passed.
 

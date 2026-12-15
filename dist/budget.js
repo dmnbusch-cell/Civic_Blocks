@@ -33,7 +33,7 @@ const BOND = { principal: 8, term: 20, homes: 22, urgent: 20 };
 const DISTRESS = { BB: -4, B: -8 };
 const TAX_STEP = 0.25, TAX_MOVE = 1, TAX_MIN = -2, TAX_MAX = 5; // mills, relative to the city's base rate
 const SERVICE_CUTS = [0, 0.05, 0.1, 0.15];
-const ELECTION_EVERY = 4, WIN_APPROVAL = 51;
+const ELECTION_EVERY = 4, WIN_APPROVAL = 56;
 const round3 = n => Math.round(n * 1000) / 1000;
 
 function levelPayment(principal, rate, term) {

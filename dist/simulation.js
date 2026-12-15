@@ -530,6 +530,48 @@ function previewAgenda(state,agenda=state.agenda,inputs=state){
  if(result.ok)result.outcome=inWorkingCity(result.working,()=>finishYear(result.turn));
  return result;
 }
+// Submitted fieldwork now feeds a bounded, visible approval swing into the
+// same year-end result. Strong field decisions can protect a close election;
+// missed support or a delayed site can put it at risk.
+function fieldApprovalEffect(field){
+ if(!field)return null;
+ let value=0,label='Fieldwork results';
+ switch(field.kind){
+  case 'repair':
+   value=(field.served-field.waiting)*.25-(field.extra?Math.min(1,field.homes*.08):0);
+   label='Repair support and disruption';
+   break;
+  case 'search': {
+   const count=Math.min(3,s.searchCases[field.d][field.i-12],searchLimits[field.i-12]);
+   const placed=count-field.unmatched;
+   value=(placed-field.unmatched)*.5;
+   label='Housing matches';
+   break;
+  }
+  case 'access': {
+   const count=s.access[field.d]?.people.length||field.late.length;
+   value=(count-2*field.late.length)*.75;
+   label='Accessible visit results';
+   break;
+  }
+  case 'systems':
+   value=Math.min(2.5,sum(field.relief||[])*.25);
+   label='Standby service teams';
+   break;
+  case 'traffic':
+   value=-Math.min(2.5,Math.max(0,field.missed||0)*.75);
+   label='Transit dispatch';
+   break;
+ }
+ return value?{label,value}:null;
+}
+function recordFieldEffect(state,turn,effect){
+ if(!effect)return;
+ addEvent(state,effect.label,effect.value);
+ const value=Math.round(effect.value*10)/10;
+ turn.notes.push('Field results changed public approval by '+(value>0?'+':'')+value+' points this year. The effect fades by half each year.');
+}
+
 function commitAgenda(expectedYear){
  if(expectedYear!==s.year||evaluatingCity)return null;
  const result=validateAgenda(s,s.agenda,s,true);
@@ -539,9 +581,14 @@ function commitAgenda(expectedYear){
   if(field){
    s.fieldLedger=[...(s.fieldLedger||[]),{id:field.id,kind:field.kind}];
    result.turn.notes.push(field.report);
+   recordFieldEffect(s,result.turn,fieldApprovalEffect(field));
   }
   delete s.fieldDraft;
   if(typeof settleConstruction==='function')settleConstruction(s,result.turn);
+  if(result.turn.site){
+   const impact=result.turn.site.delay?-2:1;
+   recordFieldEffect(s,result.turn,{label:'Construction inspection',value:impact});
+  }
   if(s.mode==='city')applyOutlook(s,result.turn,cityEvent(s));
   return finishYear(result.turn);
  });
