@@ -17,6 +17,7 @@ Start timing on the city screen. Let the player find the town hall and choose ho
 | Where did they hesitate, reread, miss a control or request help? | |
 | How did they combine actions or decide to save? | |
 | Field visit name, duration, retries, outcome and enjoyment | |
+| Did the field result appear in the council minutes, and how did approval change? | |
 | Could they explain one housing outcome and one budget consequence? | |
 | What did they expect at the election? Did it feel fair? | |
 | Total time, year reached, approval, goals and ending | |
@@ -44,3 +45,17 @@ In Bayfield, add the Harbor Point tax-credit apartments and vote. Use Look ahead
 From a fresh Bayfield term, select Old Town, then Browse policies. Add Repair aging homes. Browse again and add Offer nearby temporary homes or Phase repairs around residents. Choose Adopt agenda to start the visit. Ask the player to explain which residents they prioritized, what changing the plan would cost and what happens if the inspection slips. Let them choose the schedule. Ask them to pause, reload and finish. After the report they still need to vote.
 
 Record the time spent, the chosen plan, any surprising blocked choices, whether the player could find the result in the recap and what they would try next. Run at least one phone session. Keep explanations and difficulties in the player's own words without names or identifying details.
+
+## Fieldwork impact and election fairness
+
+Run these prompts only after the unassisted session. Use a fresh classroom-mode Bayfield term for each comparison and keep the agenda, tax rate, and service choices the same. Change only the submitted field result. Do not explain the approval weights before the player sees the council minutes.
+
+### Compare field results
+
+Choose a year with an eligible field visit. In one term, submit a strong field plan; in the other, submit a weaker but valid plan. Ask the player to compare the council minutes and approval item. Record whether they noticed the difference without prompting, which choice they believe caused it, and whether the consequence felt proportionate. Keep screenshots or the two year-end records with the session notes.
+
+### Check a close election
+
+Play through the year-four election in a fresh term. Before voting, ask the player what approval they expect and whether their field choice could change the result. After the election, ask whether the result matched their expectation and felt fair. Record approval, field outcome, election result, and any explanation they give. Do not coach toward a winning route.
+
+Treat these as prompted comparisons, separate from the unassisted session. They measure whether the new rules are legible and consequential; they do not replace the three to five independent play sessions or prove the weights are balanced across strategies.
