@@ -4,7 +4,6 @@ const parade='<canvas data-graduation aria-hidden="true"></canvas>';
 function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
 function openModal(html){
  by('modal').querySelector('audio')?.pause();
- window.speechSynthesis?.cancel();
  by('modal').innerHTML=html;
  if(!by('dialog').open)by('dialog').showModal();
  by('dialog').scrollTop=0;window.paintScenes?.();
@@ -168,4 +167,4 @@ function restartDialog(){
 by('debt').onclick=ledger;by('advance').onclick=yearEnd;by('history').onclick=minutes;by('reset').onclick=restartDialog;by('reset').textContent='Replay this city';by('close').onclick=()=>by('dialog').close();render();
 document.querySelector('.policies details')?.addEventListener('toggle',()=>window.paintScenes?.());
 
-by('dialog').addEventListener('close',()=>{by('modal').querySelector('audio')?.pause();window.speechSynthesis?.cancel()});
+by('dialog').addEventListener('close',()=>by('modal').querySelector('audio')?.pause());

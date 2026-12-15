@@ -9,6 +9,7 @@ Open `dist/index.html` in a browser or serve the `dist` directory with a static 
 ## Project structure
 
 - `dist/` contains the playable game, illustrated assets, campaign lattice, and interview audio.
+- [`scripts/render-interviews.py`](scripts/render-interviews.py) generates the two MP3 answers for each fictional resident from `dist/interviews.js` using [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) locally. Players only load the selected recording. Review both takes after dialogue changes and run `node scripts/check-living-city.cjs` to check playback.
 - `scripts/build-lattice.py` validates the challenge graph and regenerates its SVG view.
 - `scripts/check-art.py` fails if any image in `dist/art` is truncated or is not really an image.
 - `scripts/check-balance.js` plays scripted strategies through the rules and prints approval, elections, ratings and goals. Run it after changing `dist/budget.js`.
