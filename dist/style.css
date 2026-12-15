@@ -34,8 +34,11 @@
 
 /* Advisor faces (faces.js) */
 .advisor-face{display:block;border-radius:50%;flex-shrink:0}
-.advisor-head .advisor-face{width:56px;height:56px}
-.pick .advisor-face{width:56px;height:56px}
+img.advisor-face{object-fit:cover;background:#f6e6bf;box-shadow:0 0 0 1px #193c3633}
+.advisor-head .advisor-face{width:64px;height:64px}
+.pick .advisor-head{gap:16px}
+.pick .advisor-face{width:clamp(64px,20vw,88px);height:auto;aspect-ratio:1}
+.pick button:focus-visible{outline:3px solid #21473d;outline-offset:2px}
 .advisor-note .advisor-face{float:left;width:44px;height:44px;margin:2px 10px 4px 0}
 
 /* City budget, credit and approval (budget.js, budget-ui.js) */

@@ -1,0 +1,57 @@
+{
+  "model": "gemini-nano-banana-3",
+  "run": "https://github.com/dmnbusch-cell/Civic_Blocks/actions/runs/49436030910",
+  "artifact": 16830837607,
+  "sourceResolution": 1024,
+  "outputResolution": 320,
+  "pricing": "https://ai.google.dev/gemini-api/docs/pricing",
+  "usdPerMillionTokens": {
+    "prompt": 1.5,
+    "image": 30,
+    "thinking": 7.5
+  },
+  "estimatedUsd": 0.2247765,
+  "actualBilledUsd": null,
+  "images": [
+    {
+      "source": "mara.jpg",
+      "sha256": "43babc3fab50a7bf22ac9403a0671c436b371eab1603ea534fc35a364ee20cfe",
+      "path": "dist/art/advisors/mara.webp",
+      "promptTokens": 267,
+      "imageTokens": 1120,
+      "thinkingTokens": 972
+    },
+    {
+      "source": "dana.jpg",
+      "sha256": "5d4e8d2fed1fa8c8f7f6c4289d9937612dbafaacc40200febc4d22d8740aa636",
+      "path": "dist/art/advisors/dana.webp",
+      "promptTokens": 269,
+      "imageTokens": 1120,
+      "thinkingTokens": 1929
+    },
+    {
+      "source": "theo.jpg",
+      "sha256": "4744a14bb5b0a2ba1f637394681cd69635839bafa3010472011bb8aa6b666629",
+      "path": "dist/art/advisors/theo.webp",
+      "promptTokens": 261,
+      "imageTokens": 1120,
+      "thinkingTokens": 1805
+    },
+    {
+      "source": "rosa.jpg",
+      "sha256": "492c81e380f333fb1e479b72c7143654086dbe02678ab447fd3c6a02eb4cb996",
+      "path": "dist/art/advisors/rosa.webp",
+      "promptTokens": 264,
+      "imageTokens": 1120,
+      "thinkingTokens": 1099
+    },
+    {
+      "source": "sam.jpg",
+      "sha256": "410bac766a872653ddc6a3593a1be75c6029381997cbf79656f72c1fafdd8595",
+      "path": "dist/art/advisors/sam.webp",
+      "promptTokens": 260,
+      "imageTokens": 1120,
+      "thinkingTokens": 1501
+    }
+  ]
+}
