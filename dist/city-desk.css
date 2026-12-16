@@ -95,3 +95,55 @@ body.first-year .living-city svg .living-infrastructure-band{visibility:hidden}
  .first-choices article{padding:10px;font-size:14px;gap:4px}
  .decision-cost,.decision-actions button{font-size:13px}
 }
+
+/* Keep guidance beside the controls it explains. */
+#turnGuide{
+ scroll-margin-top:12px;
+ padding:14px 16px;
+ margin-bottom:12px;
+ color:#183934;
+ background:#fffbf0;
+ border:1px solid #d6c9a7;
+ border-radius:12px;
+}
+.guide-head,.goal-options{display:flex;gap:10px;align-items:center}
+.guide-head{justify-content:space-between}
+.guide-head h2{font-size:24px}
+#turnGuide .link{flex:none;min-height:36px;margin:0;color:#284f50}
+#turnGuide p,.hall-task{font-size:14px;line-height:1.45;margin:3px 0}
+.goal-options{align-items:stretch;margin-top:10px}
+.goal-options button{
+ display:flex;
+ flex:1;
+ flex-direction:column;
+ align-items:start;
+ text-align:left;
+ padding:10px 12px;
+ color:#193c36;
+ background:#fff;
+ border:1px solid #9cafa3;
+ border-radius:8px;
+ font-size:15px;
+}
+.goal-options button:hover,.goal-options button:focus-visible{background:#edf4e9;border-color:#255749}
+.goal-options span,.stat-tip{display:block;color:#405d52;font-size:13px}
+.stat-tip{margin-top:3px;line-height:1.3}
+.vote-tip,.choice-tip{
+ background:#fff8e6;
+ border-left:4px solid #d39937;
+ border-radius:5px;
+ padding:10px 12px;
+ margin:10px 0;
+ color:#213d38;
+}
+#plan .vote-tip p,.street-recap .vote-tip p{margin:3px 0}
+#plan .vote-tip .link{font-weight:700;padding:8px 0;margin:0}
+@media(max-width:700px){
+ #turnGuide{padding:10px 12px}
+ .guide-head h2{font-size:21px}
+ .goal-options{flex-direction:column;gap:6px}
+ .goal-options button{flex:auto;padding:7px 10px}
+ .stat-tip{font-size:12px}
+ main:has(#turnGuide:not([hidden])) #stats .stat{min-width:0}
+ main:has(#turnGuide:not([hidden])) #stats .stat .icon{display:none}
+}
