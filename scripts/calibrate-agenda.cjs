@@ -14,7 +14,56 @@ const families={
  acquisition:[9,7,1,3,0],
  reform:[2,11,24,3,13,0]
 };
-function agendaRun(level,family,fiscal,seed){
+// The browser normally redraws the heating dialog after submission.
+function save(){}
+function render(){}
+boilerCase=()=>{};
+// Use the same priority as yearEnd. Compare two valid ways of handling
+// each visit without inspecting future economic draws or election results.
+function submitVisit(profile){
+ if(caseRequired()){
+  s.boilerClues=3;
+  s.boilerTrial=0;
+  arrangeWinterHelp(profile==='careful'?'stay':'credit');
+  return 'heating';
+ }
+ const site=constructionCase(s);
+ if(site){
+  const schedules=[
+   [[0,2],[1,4],[3],[5,6],[7]],
+   [[0,1],[2,3],[4,5],[6],[7]],
+   [[1,2],[0],[3,4],[5,6],[7]]
+  ];
+  const shifts=profile==='careful'?schedules[site.seed]:[[],[],[],[],[]];
+  s.siteDraft={id:site.id,shifts,submitted:true};
+  assert.ok(siteOutcome(s));
+  return 'construction';
+ }
+ const task=fieldCase(s);
+ if(!task)return null;
+ const groups=fieldModel(s,task,[]).groups;
+ let best=null;
+ function choose(picks){
+  if(picks.length<groups.length){
+   groups[picks.length].options.forEach((_,v)=>choose([...picks,v]));
+   return;
+  }
+  const model=fieldModel(s,task,picks);
+  if(!model.ready)return;
+  const o=model.outcome;
+  const score=({search:-o.unmatched,traffic:-o.missed,access:-o.late?.length,
+   repair:o.served-20*o.extra,systems:sum(o.relief||[])})[task.kind];
+  assert.ok(Number.isFinite(score));
+  if(!best||(profile==='careful'?score>best.score:score<best.score))best={score,picks};
+ }
+ choose([]);
+ assert.ok(best,task.kind);
+ s.fieldDraft={id:task.id,picks:best.picks,submitted:true};
+ assert.ok(fieldOutcome(s));
+ return task.kind;
+}
+
+function agendaRun(level,family,fiscal,seed,profile){
  s=initial(level);
  if(seed!==undefined){s.mode="city";s.seed=seed}
  const trace=[];
@@ -48,17 +97,19 @@ function agendaRun(level,family,fiscal,seed){
     s.agenda=next;check=candidate;break;
    }
   }
+  const visit=profile==='baseline'?null:submitVisit(profile);
   const r=commitAgenda(y);
   if(!r)throw Error([level,family,fiscal,y,check.error]);
   peak=Math.max(peak,s.cash);
   assert.ok(s.cash>=0&&s.infrastructureReserve>=0&&Number.isFinite(s.approval));
   assert.equal(Math.round(city().approval+sum(approvalParts(s,y).map(p=>p[1]))),s.approval);
-  trace.push({y,actions:r.record.actions,approval:s.approval,cash:s.cash,need:housingNeed(s),stock:s.stock,
+  if(visit)assert.ok(r.record.field?.kind===visit||r.record.site&&visit==='construction'||visit==='heating'&&caseComplete());
+  trace.push({y,visit,field:r.record.field,site:r.record.site,actions:r.record.actions,approval:s.approval,cash:s.cash,need:housingNeed(s),stock:s.stock,
    gaps:infrastructureSurvey(s,y).map(v=>v.gap),debt:outstanding(s,y),coverage:s.fundedBudget?.coverage,
    tax:s.taxRate,cut:s.serviceCut,rating:s.rating});
  }
  const goalsMet=goals(s,completedYears(s)).filter(g=>g.met).map(g=>g.name.split(' ')[0]);
- return {level,family,fiscal,seed,peak,trace,elections:s.elections,goalsMet,won:!s.lost&&goalsMet.length>0};
+ return {level,family,fiscal,seed,profile,peak,trace,elections:s.elections,goalsMet,won:!s.lost&&goalsMet.length>0};
 }
 this.agendaRun=agendaRun;this.families=Object.keys(families);
 `,ctx);
@@ -66,10 +117,14 @@ const rows=[];
 for(const level of [1,2])for(const family of ctx.families)for(const fiscal of ['steady','low','invest']){
  if(!process.argv.includes('--holdout')&&['acquisition','reform'].includes(family))continue;
  const seeds=process.argv.includes('--seeds')?[11,29,47,71,103,251,503,1021]:[undefined];
- for(const seed of seeds)rows.push(ctx.agendaRun(level,family,fiscal,seed));
+ for(const seed of seeds){
+  const profiles=process.argv.includes('--seeds')?['baseline','careful','partial']:['baseline'];
+  for(const profile of profiles)rows.push(ctx.agendaRun(level,family,fiscal,seed,profile));
+ }
 }
 for(const level of [1,2]){
- const city=rows.filter(r=>r.level===level);
+ const city=rows.filter(r=>r.level===level&&r.profile==='baseline');
+ assert.ok(!rows.some(r=>r.level===level&&r.family==='borrowing'&&r.won));
  const wins=city.filter(r=>r.won);
  assert.ok(new Set(wins.map(r=>r.family)).size>=3);
  assert.deepEqual([...new Set(wins.flatMap(r=>r.goalsMet))].sort(),['Grow','Help','Keep']);

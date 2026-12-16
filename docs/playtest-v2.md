@@ -59,3 +59,22 @@ Choose a year with an eligible field visit. In one term, submit a strong field p
 Play through the year-four election in a fresh term. Before voting, ask the player what approval they expect and whether their field choice could change the result. After the election, ask whether the result matched their expectation and felt fair. Record approval, field outcome, election result, and any explanation they give. Do not coach toward a winning route.
 
 Treat these as prompted comparisons, separate from the unassisted session. They measure whether the new rules are legible and consequential; they do not replace the three to five independent play sessions or prove the weights are balanced across strategies.
+
+## Following a goal through the first election
+
+Use the same candidate build for three to five independent sessions. Let players choose their own goal. Before giving hints, note the first action in year two and whether the player can describe what progress would look like. Record the year the approval warning first appeared, whether the player opened the breakdown, and any decision they changed. Record “unseen” if no warning appeared.
+
+After the independent session, use a fresh term for each prompted task.
+
+- Follow Keep. Find a repair in Old Town and explain what else the building needs before work can start. Record the first place the player looked.
+- Follow Grow and fund apartments. After the vote, explain why the home count changed or stayed the same. Reload, open How to play, and check which goal appears.
+- In year three, ask the player how much approval the council needs and when. Compare their prediction with the election result.
+- In Grandhaven compare 10 and 10.5 mills with the same agenda. Ask where the extra revenue goes, when someone might move, and who bears the cost.
+
+| Session | Goal and first year-two action | Repair route found | Warning noticed and response | Election expected / actual | Next change |
+|---|---|---|---|---|---|
+| 1 | | | | | |
+| 2 | | | | | |
+| 3 | | | | | |
+| 4 | | | | | |
+| 5 | | | | | |

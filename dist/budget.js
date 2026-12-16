@@ -82,12 +82,15 @@ function cityBudget(state, year, over = {}) {
   
   const transit = over.transit ?? sum((state.busPlan || []).map(id => id === null ? 0 : policies[id].cost));
   const infrastructure=over.infrastructure ?? infrastructureOperating(state,year);
-  const available = round3(revenue - core - services - transit - infrastructure);
+  // Grandhaven dedicates half of additional rate revenue to a rental
+  // search contract, up to one $1M team. Levies and bond taxes are separate.
+  const outreach = state.level===2 ? Math.min(1,Math.max(0,round3((propertyTax-baseTax(c))/2))) : 0;
+  const available = round3(revenue - core - services - transit - infrastructure - outreach);
   const deposit = round3(available - ds);
   const coverage = ds > 0 ? available / ds : Infinity;
   const base = baseTax(c);
   return {
-    year, rate, cut, propertyTax, otherRevenue: c.otherRevenue, levy, bondTax, revenue, core, ds, services, transit, infrastructure, available, deposit, coverage,
+    year, rate, cut, propertyTax, otherRevenue: c.otherRevenue, levy, bondTax, revenue, core, ds, services, transit, infrastructure, outreach, available, deposit, coverage,
     taxAbove: round3(Math.max(0, propertyTax + bondTax - base) + levy),
     billChange: (propertyTax + levy + bondTax) / base - 1
   };
@@ -247,7 +250,7 @@ function settleBudget(state) {
     state.adoptedRate = state.taxRate;
     notes.push('Year ' + (y + 1) + ' budget: ' + money(budget.revenue) + ' revenue (' + state.taxRate + ' mills, bills ' + billText(budget.billChange) + ' vs. start), ' +
       money(budget.core) + ' core services' + (budget.cut ? ' after a ' + Math.round(budget.cut * 100) + '% cut' : '') + ', ' + money(budget.ds) + ' debt service' +
-      (budget.services ? ', $1M supportive services' : '') + (budget.transit ? ', '+money(budget.transit)+' transit contracts' : '') + (budget.infrastructure ? ', '+money(budget.infrastructure)+' infrastructure operations' : '') + '. Coverage ' + coverageText(budget.coverage) + '. ' + money(budget.deposit) + ' goes to the housing fund.');
+      (budget.outreach ? ', '+money(budget.outreach)+' for rental outreach' : '') + (budget.services ? ', $1M supportive services' : '') + (budget.transit ? ', '+money(budget.transit)+' transit contracts' : '') + (budget.infrastructure ? ', '+money(budget.infrastructure)+' infrastructure operations' : '') + '. Coverage ' + coverageText(budget.coverage) + '. ' + money(budget.deposit) + ' goes to the housing fund.');
     // Rating review.
     const target = indicatedRating(budget, state.cash);
     const cur = RATINGS.indexOf(state.rating), want = RATINGS.indexOf(target);

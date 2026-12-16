@@ -13,5 +13,5 @@ function accessModel(state,{i,d},picks){
  return {title:'A Route Home',scene:fieldScene('accessibility-interior','Apartment lobby and stairs'),groups,
   intro:policies[i].name+' · '+money(policies[i].cost)+'. Schedule one accessible viewing per time slot. The liaison follows up a week later if a time does not work. Residents decide whether to accept.'+
    (i===25?' The lift includes temporary housing and guaranteed return. Annual owner maintenance is $40,000.':' A transfer requires the resident’s agreement.'),
-  ready:choicesMade(groups,picks),outcome:{late},report:response.join(' · ')+'. Only consenting households can move.'};
+  ready:choicesMade(groups,picks),outcome:{late,participants:people.filter(p=>i===25||p.name==='Leo').length},report:response.join(' · ')+'. Only consenting households can move.'};
 }

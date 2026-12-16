@@ -430,6 +430,22 @@ function finishYear(turn){
   accessNotes.push(...accessLines(a));
  }
  notes.push(...accessNotes);
+ // Use only this year's funded contract and actual vacancies remaining
+ // after the agenda. Do not bypass a household's unresolved search barrier.
+ const outreach=s.fundedBudget?.year===y?s.fundedBudget.outreach:0;
+ if(outreach){
+  const capacity=Math.floor(outreach*4);
+  let placed=0;
+  while(placed<capacity){
+   const eligible=s.need.map((n,d)=>s.listings[d]>0?n-sum(s.searchCases[d]):0);
+   const largest=Math.max(...eligible);
+   if(largest<=0)break;
+   const district=eligible.indexOf(largest);
+   s.listings[district]--;
+   placed+=help(district,1);
+  }
+  notes.push('Rental outreach used '+money(outreach)+' to place '+placed+' of up to '+capacity+' households in vacant rentals.');
+ }
  s.listings=s.listings.map((n,k)=>Math.min(c.vacancies[k],n+Math.ceil(c.vacancies[k]/3)));
  s.need=s.need.map(n=>n+1);notes.push('One more household in each of the '+c.names.length+' districts needed help.');
  const rentTax=taxCollected(),priorRent=sum(s.rentNeed);
@@ -538,18 +554,19 @@ function fieldApprovalEffect(field){
  let value=0,label='Fieldwork results';
  switch(field.kind){
   case 'repair':
+   if(field.served==null)return null;
    value=(field.served-field.waiting)*.25-(field.extra?Math.min(1,field.homes*.08):0);
    label='Repair support and disruption';
    break;
   case 'search': {
-   const count=Math.min(3,s.searchCases[field.d][field.i-12],searchLimits[field.i-12]);
+   const count=field.sampleSize;
    const placed=count-field.unmatched;
    value=(placed-field.unmatched)*.5;
    label='Housing matches';
    break;
   }
   case 'access': {
-   const count=s.access[field.d]?.people.length||field.late.length;
+   const count=field.participants;
    value=(count-2*field.late.length)*.75;
    label='Accessible visit results';
    break;
