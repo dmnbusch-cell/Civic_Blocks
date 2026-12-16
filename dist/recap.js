@@ -8,6 +8,7 @@ function showYearScene(page=0){
  let caption;
  if(page===0){
   caption='<h3>'+r.title+' · '+r.place+'</h3><p>'+r.notes[0]+'</p>';
+  caption+=guideRecap(r);
   if(r.event?.message)caption+='<p><b>City news</b> · '+r.event.message+'</p>';
   if(r.field&&r.field.kind!=='repair')caption+='<p><b>Field report</b> · '+r.field.report+'</p>';
   if(r.site)caption+='<p><b>Site report</b> · '+r.site.message+'</p>';

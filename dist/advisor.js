@@ -1,5 +1,4 @@
-// Advisor + onboarding for Civic Blocks — slices 1–2: pickable advisors,
-// How to Play, illustrated portraits, and contextual lines.
+// Pickable advisors, illustrated portraits and contextual advice.
 //
 // The player picks one of five advisors. The advisor frames each choice in
 // their own terms — based on their professional priorities — but never
@@ -168,7 +167,6 @@ const ADVISORS = [
 ];
 
 const ADVISOR_KEY = "civic-blocks-advisor";
-const ONBOARD_KEY = "civic-blocks-onboarded";
 
 function advisorStore(key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
 function advisorRead(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
@@ -260,7 +258,7 @@ function renderAdvisorCard() {
     box.innerHTML = '<div class="advisor"><div class="eyebrow">YOUR ADVISOR</div><p>No advisor yet. Pick one — they will frame each choice in their own terms, and you make the final call.</p><div class="row"><button class="primary" onclick="openAdvisorPicker()">Choose your advisor →</button></div></div>';
     return;
   }
-  box.innerHTML = '<div class="advisor"><div class="eyebrow">YOUR ADVISOR</div><div class="advisor-head">' + advisorFaceTag(a.id, 64) + '<div><h3>' + advisorEsc(a.name) + '</h3><div class="who">' + advisorEsc(a.role) + '</div></div></div><span class="align">' + advisorEsc(a.alignment) + '</span><p>“' + advisorEsc(advisorCardLine()) + '”</p><div class="row"><button class="secondary" onclick="openHowTo(0,false)">How to play</button><button class="secondary" onclick="openAdvisorPicker()">Change advisor</button></div></div>';
+  box.innerHTML = '<div class="advisor"><div class="eyebrow">YOUR ADVISOR</div><div class="advisor-head">' + advisorFaceTag(a.id, 64) + '<div><h3>' + advisorEsc(a.name) + '</h3><div class="who">' + advisorEsc(a.role) + '</div></div></div><span class="align">' + advisorEsc(a.alignment) + '</span><p>“' + advisorEsc(advisorCardLine()) + '”</p><div class="row"><button class="secondary" onclick="openHowTo()">How to play</button><button class="secondary" onclick="openAdvisorPicker()">Change advisor</button></div></div>';
   mountAdvisorFaces(box);
 }
 
@@ -282,56 +280,6 @@ function chooseAdvisor(id) {
 
 }
 window.chooseAdvisor = chooseAdvisor;
-
-// --- How to play (three screens; replaces the old Field Guide wall of text) ---
-
-function howToSteps(firstRun) {
-  const a = advisor();
-  const c = city();
-  const goalHtml = typeof goalPanel === "function" ? '<div class="goal-list">' + goalPanel() + "</div>" : "";
-  const finePrint = "<p>The housing fund starts with $" + c.cash + "M. At the starting tax rate, " + c.name + "'s general fund leaves $" + c.revenue + "M a year for housing after core city services — before bond payments and other commitments. One more household per district needs help each year. Every second year, some unrepaired homes close.</p><p>Each district also tracks eight households renting without assistance. At annual renewal, owners of an example $200,000-per-unit property recover 25%, 50% or 75% of any tax above the year-1 level through rent, depending on local vacancies. Rent pressure falls at renewal when taxes fall.</p><p>Cranes mark funded homes under construction. When those homes open, check the district's road capacity. If the new trips exceed it, your council can hear transit proposals.</p>";
-  return [
-    {
-      eyebrow: "HOW TO PLAY · 1 OF 3",
-      title: "Your job",
-      body: "<p>You're the housing council for " + advisorEsc(c.name) + ", a city of " + c.names.length + " neighborhoods. You have " + c.years + " years and a $" + c.cash + "M opening budget.</p><p>Three goals, and you only need one: bring the waiting list down, add affordable homes, or keep neighbors housed.</p>" + (a && firstRun ? '<blockquote>“' + advisorEsc(a.lines.welcome) + '” — ' + advisorEsc(a.name) + "</blockquote>" : "")
-    },
-    {
-      eyebrow: "HOW TO PLAY · 2 OF 3",
-      title: "Set your annual agenda",
-      body: "<p>Choose policies at town hall or in the workshop. You have three staff points each year. Try building apartments for two points and helping families find rentals for one. Individual cases use no points, but may still cost money.</p><p>Arrange decisions in order. Check what’s left, then set next year’s tax rate and services. You can also save your funds. Overlapping bonds add a dedicated tax.</p><p>Your vote advances the year. Most homes you fund open one or two years later, so plan ahead.</p><p>Your advisor's card sits beside the map and always shows the one thing worth knowing right now. The forecast table shows what each choice means now and at the end of your term.</p>"
-    },
-    {
-      eyebrow: "HOW TO PLAY · 3 OF 3",
-      title: "Winning, and where to find help",
-      body: "<p>Meet any one goal by the end of your term:</p>" + goalHtml + "<p>And stay in office: elections follow every fourth year, and you need " + (typeof WIN_APPROVAL === "number" ? WIN_APPROVAL : 51) + "% approval. Residents dislike higher taxes, service cuts, traffic and squeezed renters.</p>" + '<p>The Program Library explains every policy, and the Campaign Map shows where your decisions can lead.</p><details class="year-notes"><summary>The fine print</summary>' + finePrint + "</details>"
-    }
-  ];
-}
-
-function openHowTo(step, firstRun) {
-  const steps = howToSteps(firstRun);
-  const n = Math.max(0, Math.min(steps.length - 1, step || 0));
-  const last = n === steps.length - 1;
-  const done = () => { advisorStore(ONBOARD_KEY, "1"); by("dialog").close(); };
-  openModal('<div class="eyebrow">' + steps[n].eyebrow + "</div><h2>" + steps[n].title + "</h2>" + steps[n].body +
-    '<div class="howto-nav">' +
-    (n > 0 ? '<button class="secondary" onclick="openHowTo(' + (n - 1) + "," + !!firstRun + ')">← Back</button>' : "") +
-    (last
-      ? '<button class="primary" onclick="finishHowTo()">' + (firstRun ? "Take office →" : "Close") + "</button>"
-      : '<button class="primary" onclick="openHowTo(' + (n + 1) + "," + !!firstRun + ')">Next →</button>') +
-    (!last ? '<button class="link" onclick="finishHowTo()">Skip</button>' : "") +
-    '<span class="howto-dots">' + (n + 1) + " / " + steps.length + "</span></div>" +
-    (last && typeof openArchive === "function" ? '<p><button class="link" onclick="openArchive()">Explore the program library ↗</button></p>' : ""));
-  window._howToFirstRun = firstRun;
-}
-window.openHowTo = openHowTo;
-
-function finishHowTo() {
-  advisorStore(ONBOARD_KEY, "1");
-  by("dialog").close();
-}
-window.finishHowTo = finishHowTo;
 
 // --- Advisor beats ---
 
@@ -401,8 +349,4 @@ window.hearing = function () { _advisorHearing(); annotateHearing(); };
 const _advisorYearScene = window.showYearScene;
 window.showYearScene = function (page) { _advisorYearScene(page || 0); annotateYearScene(page || 0); };
 
-// The old Field Guide button becomes the How to Play entry point.
-by("guide").onclick = () => openHowTo(0, false);
-
-// First town hall teaches play directly on the map.
 renderAdvisorCard();
