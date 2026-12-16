@@ -147,3 +147,7 @@ body.first-year .living-city svg .living-infrastructure-band{visibility:hidden}
  main:has(#turnGuide:not([hidden])) #stats .stat{min-width:0}
  main:has(#turnGuide:not([hidden])) #stats .stat .icon{display:none}
 }
+
+#turnGuide.compact{padding:3px 12px;font-size:14px;line-height:1.5}
+#electionReminder{padding:9px 12px;margin:0 0 12px;background:#fff0d4;border-left:4px solid #a44f16;color:#583213;font-size:14px}
+#electionReminder .link{margin:0;font-weight:700}

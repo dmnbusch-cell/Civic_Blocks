@@ -2,7 +2,7 @@ function guidedYear(){return s.level===1&&s.year===1}
 // The guide follows a real council turn. Only the player's reading preference
 // travels with the save. The simulation still evaluates all three goals.
 function guidingTurn(){
- return s.year<=city().years && s.turnGuide!==false &&
+ return s.year<=city().years && s.turnGuide!==false && !s.turnGuide?.hidden &&
   (guidedYear() || s.turnGuide?.year===s.year);
 }
 function followedGoal(){
@@ -11,7 +11,7 @@ function followedGoal(){
 }
 function openHowTo(){
  if(s.year>city().years){report();return}
- followGoal(guidingTurn()?followedGoal():null);
+ followGoal(followedGoal());
 }
 function followGoal(goal){
  s.turnGuide={year:s.year,goal};
@@ -20,7 +20,7 @@ function followGoal(goal){
  by('turnGuide').scrollIntoView({block:'start'});
 }
 function hideTurnGuide(){
- s.turnGuide=false;
+ s.turnGuide={goal:followedGoal(),hidden:true};
  render();
  by('hearing').querySelector('button').focus();
 }
@@ -28,11 +28,33 @@ function goalTarget(g,k){
  return k===0?g.target+' or fewer households waiting':
   k===1?'Add '+g.target+' homes after losses':'Prevent '+g.target+' closures';
 }
+function electionReminder(){
+ const vote=nextElection(),margin=s.approval-WIN_APPROVAL;
+ const prior=s.approvalHistory.at(-2)?.approval??city().approval;
+ const drop=prior-s.approval;
+ const show=vote&&s.year>=2&&s.year<=city().years&&(margin<=4||drop>=3);
+ const box=by('electionReminder');
+ box.hidden=!show;
+ if(!show){box.replaceChildren();return}
+ const gap=margin===0?'right at the threshold':Math.abs(margin)+' point'+(Math.abs(margin)===1?'':'s')+(margin<0?' below':' above')+' the threshold';
+ box.innerHTML='<b>Year '+vote+' election · '+WIN_APPROVAL+'% needed</b> Your approval is '+s.approval+'%'+
+  (drop>0?', down '+drop+' since last year':'')+'. You’re '+gap+'. '+
+  '<button class="link" onclick="openBudget()">See what affects approval →</button>';
+}
 function renderTurnGuide(check){
+ electionReminder();
  const panel=by('turnGuide');
  panel.hidden=!guidingTurn();
- if(panel.hidden){panel.replaceChildren();return}
  const list=goals(s,completedYears(s)),k=followedGoal(),goal=list[k];
+ const compact=panel.hidden&&goal&&!s.turnGuide?.hidden&&s.year<=ELECTION_EVERY;
+ panel.classList.toggle('compact',!!compact);
+ if(compact){
+  panel.hidden=false;
+  panel.innerHTML='<b id="tourTitle">'+goal.name+'</b> · '+goal.value+' '+goal.unit+
+   ' · target '+(k===0?'≤ ':'≥ ')+goal.target+' <button class="link" onclick="openHowTo()">Show guide</button>';
+  return;
+ }
+ if(panel.hidden){panel.replaceChildren();return}
  const election=nextElection();
  const tips=[
   'Cash you can spend now', 'Homes open today', 'Families who need help',
@@ -63,7 +85,11 @@ function renderTurnGuide(check){
    '<button class="link" onclick="followGoal(null)">Change goal</button></p><p>'+lessons[k]+'</p>':start);
  const chosen=s.agenda.length>0;
  const prompt=chosen?'You can remove a proposal or change the order. <a href="#plan">Go to agenda ↓</a>':
-  guidedYear()?'Which plan helps people move this year? Hear from residents and add a proposal to try it.':
+  guidedYear()?([
+   'Which proposal helps families move this year?',
+   'Which proposal adds homes, and when will they open?',
+   'How much would each plan leave for repairs? Find “'+policies[3].name+'” in the Budget Workshop.'
+  ][k]||'Compare the proposals. Who can move now and who has to wait?'):
   'Compare the proposals. Check who benefits and when, then add one to your agenda.';
  by('hearing').querySelector('h2').insertAdjacentHTML('afterend','<p class="hall-task">'+prompt+'</p>');
  const plan=by('plan');
@@ -84,7 +110,7 @@ function renderTurnGuide(check){
   '<p>One vote advances a year. If a field visit opens, report back and finish the vote. Your work can change approval.</p></div>');
 }
 function guideRecap(record){
- if(s.turnGuide?.year!==record.y||followedGoal()===null)return '';
+ if(s.turnGuide?.hidden||!s.turnGuide||record.y>ELECTION_EVERY&&s.turnGuide.year!==record.y||followedGoal()===null)return '';
  const k=followedGoal(),g=goals(s,record.y)[k];
  const change=[record.needChange,record.stockChange][k];
  const result=Number.isFinite(change)?(g.value-change)+' → '+g.value+' '+g.unit:g.value+' '+g.unit+' so far';
@@ -129,14 +155,15 @@ function firstTownHall(){
  const tips=[
   'Compare who can sign a lease now with who has to wait for construction.',
   'Which choice adds homes? Check when those homes will open.',
-  'Neither proposal repairs existing homes. Check how much cash and staff time each would leave for repairs.'
+  'Neither proposal repairs homes. In the Budget Workshop choose “'+policies[3].name+'”. In Old Town, also add a tenant plan to start work.'
  ];
  const tip=guidingTurn()?tips[followedGoal()]:null;
  const status=current.ok?money(current.working.cash)+' available · '+remaining+' staff '+(remaining===1?'point':'points')+' left':current.error;
  openModal('<div class="eyebrow">FIRST TOWN HALL</div><h2>Rent now or build for later?</h2>'+
   '<p><b>'+status+'</b><br>'+(s.agenda.length?'Review or remove choices before the vote.':'Choose either, combine both or save the money.')+'</p>'+
   (tip?'<p class="choice-tip">'+tip+' Adding a proposal only changes your draft.</p>':'')+
-  '<div class="first-choices">'+cards+'</div><button class="link" onclick="returnToAgenda()">Review agenda →</button>');
+  '<div class="first-choices">'+cards+'</div><button class="link" onclick="returnToAgenda()">Review agenda →</button>'+
+  (tip&&followedGoal()===2?'<button class="secondary" onclick="by(\'dialog\').close();browseActions()">Find repairs in the Budget Workshop →</button>':''));
 }
 function updateDesk(check){
  const borrowing=s.agenda.some(a=>a.i===5||infrastructureBondPolicy(a.i));

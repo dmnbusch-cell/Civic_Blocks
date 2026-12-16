@@ -26,6 +26,6 @@ function matchModel(state,{i,d},picks){
  });
  return {title:'Housing Matchmaker',scene:fieldScene('housing-search','Families viewing available apartments'),groups,
   intro:policies[i].name+' covers the '+['owner paperwork','deposit','location search'][i-12]+'. Match these participating rentals to households. Each home can be used once. Unmatched families keep their place on the waiting list.',
-  ready:count>0&&choicesMade(groups,picks),outcome:{unmatched:count-used.size},
+  ready:count>0&&choicesMade(groups,picks),outcome:{sampleSize:count,unmatched:count-used.size},
   report:messages.join(' · ')+'. '+used.size+' of '+count+' sample leases ready. The program appropriation stays fixed.'};
 }
