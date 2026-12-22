@@ -7,6 +7,7 @@ const {spawn}=require('node:child_process');
  try{
   for(let i=0;i<50;i++){try{if((await fetch('http://127.0.0.1:8765')).ok)break}catch{}await new Promise(r=>setTimeout(r,100))}
   browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
+  await require('./check-dictionary.cjs')(browser,'http://127.0.0.1:8765');
   await require('./check-interviews.cjs')(browser,'http://127.0.0.1:8765');
   await require('./check-advisors.cjs')(browser,'http://127.0.0.1:8765');
   await require('./check-districts.cjs')(browser,'http://127.0.0.1:8765');
@@ -143,6 +144,8 @@ const {spawn}=require('node:child_process');
    await page.locator('#planningTools summary').click();
    const planState=await page.evaluate(()=>JSON.stringify(s));
    await page.getByRole('button',{name:'Multi-year capital plan ↗'}).click();
+   assert.deepEqual(await page.locator('#wordCards h3').allTextContents(),['Capital plan','Forecast']);
+   await page.click('#wordDone');
    assert.equal(await page.locator('.planning-sheet table').count(),3);
    await page.getByRole('button',{name:'10 years',exact:true}).click();
    assert.equal(await page.locator('.planning-sheet table').first().locator('tbody tr').count(),10);

@@ -101,5 +101,6 @@ function openBudget() {
     (projection ? '<p><b>If you end the year with this budget and agenda:</b> approval about ' + projection.approval + '%, rating ' + projection.rating + (projection.lost ? '. <b>The council would lose the election.</b>' : '.') + '</p>' : '') +
     '<p>Elections are held after every fourth year. The council needs ' + WIN_APPROVAL + '% approval to stay in office. Residents dislike higher tax bills, service cuts, rush-hour congestion, missed deliveries, renters squeezed at renewal and a growing waiting list. The model estimates exposure among occupied affordable homes and waiting households. Traffic, water, schools and services share one impact, weighted 35%, 25%, 20% and 20%. A quarter of last year’s standing conditions carries forward. News fades by half each year. Tax bills more than 10% above the starting bill add financial strain. When debt takes over half of revenue after core services, residents see less room for future choices.</p>' + history + elections +
     '<p class="bond-note">All amounts, ratings and reactions are fictional teaching assumptions.</p></section>');
+  dictionary.teach("Debt service", "Debt service coverage");
 }
 window.openBudget = openBudget;

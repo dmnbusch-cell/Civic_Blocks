@@ -33,6 +33,7 @@ module.exports = async function checkAdvisors(browser, base) {
     await page.reload();
     await page.locator(selected).evaluate(img => img.decode());
     await page.evaluate(() => hearing());
+    await page.click('#wordDone');
     await page.locator('.advisor-note img[data-advisor="theo"]').evaluate(img => img.decode(), null, { timeout: 3000 });
     await page.locator('#close').click();
 

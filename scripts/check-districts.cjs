@@ -16,6 +16,7 @@ module.exports=async function checkDistricts(browser,url){
   await page.goto(url);
   if(await page.isVisible('#dialog'))await press('#close');
   await press('#hearing button');
+  await press('#wordDone');
   assert.match(await page.innerText('.first-choices'),/16 households/);
   assert.match(await page.innerText('.first-choices'),/17 households/);
   await press('.first-choices .primary');
