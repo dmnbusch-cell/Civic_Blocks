@@ -8,6 +8,7 @@ module.exports = async function checkInterviews(browser, base) {
     await page.goto(base);
     if (await page.isVisible('#dialog')) await page.locator('#close').click();
     await page.evaluate(() => hearing());
+    await page.click('#wordDone');
     await page.getByRole('button', { name: /^Family interview/ }).first().click();
     const audio = page.locator('.interview audio');
     const first = await audio.elementHandle();

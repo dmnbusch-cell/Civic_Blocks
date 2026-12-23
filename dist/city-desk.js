@@ -18,6 +18,7 @@ function followGoal(goal){
  render();
  by('tourTitle').focus({preventScroll:true});
  by('turnGuide').scrollIntoView({block:'start'});
+ if(goal!==null)dictionary.teach(['Household','Affordable stock','Closure'][goal],'Agenda');
 }
 function hideTurnGuide(){
  s.turnGuide={goal:followedGoal(),hidden:true};
@@ -164,6 +165,7 @@ function firstTownHall(){
   (tip?'<p class="choice-tip">'+tip+' Adding a proposal only changes your draft.</p>':'')+
   '<div class="first-choices">'+cards+'</div><button class="link" onclick="returnToAgenda()">Review agenda →</button>'+
   (tip&&followedGoal()===2?'<button class="secondary" onclick="by(\'dialog\').close();browseActions()">Find repairs in the Budget Workshop →</button>':''));
+ dictionary.teachPolicies(...candidates.map(([i])=>i));
 }
 function updateDesk(check){
  const borrowing=s.agenda.some(a=>a.i===5||infrastructureBondPolicy(a.i));

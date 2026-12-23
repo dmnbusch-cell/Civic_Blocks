@@ -56,4 +56,5 @@ function card(i){
  const appended=validateAgenda(s,[...s.agenda,{i,d}]);
  const why=appended.budget?'':appended.error;
  inWorkingCity(check.budget?check.working:structuredClone(s),()=>policyCard(i,why));
+ dictionary.teachPolicies(i);
 }

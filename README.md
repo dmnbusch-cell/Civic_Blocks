@@ -6,6 +6,12 @@ An educational city policy game about affordable housing, local budgets, and the
 
 Open `dist/index.html` in a browser or serve the `dist` directory with a static file server. The game uses browser local storage for its city save.
 
+## Game dictionary
+
+Choose **Dictionary** in the header, on the advisor card, or inside a decision to look up a word without leaving the current screen. No advisor selection is required. New words appear before related choices. Turn off **Show new words as I play** to keep only manual lookup. The browser remembers this setting and previously introduced words separately from the city save, including across replays.
+
+Definitions, examples, search terms and policy mappings live in `dist/dictionary.js`. The browser suite in `scripts/check-living-city.cjs` includes dictionary tests.
+
 ## Project structure
 
 - `dist/` contains the playable game, illustrated assets, campaign lattice, and interview audio.

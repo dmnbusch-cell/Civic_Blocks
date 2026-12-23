@@ -19,6 +19,7 @@ const {spawn}=require('node:child_process');
    await dismiss();
    assert.equal(await page.evaluate(()=>s.mode),'city');
    await press('#hearing button');
+   await press('#wordDone');
    assert.doesNotMatch(await page.innerText('#modal'),/re-elected|voted out/);
    await dismiss();
    await page.evaluate(level=>{s=newTerm(level);s.seed=29;render()},level);

@@ -96,6 +96,7 @@ function preservationHearing(){
  '<button class="secondary" onclick="boilerCase()">'+(caseComplete()?'Revisit Rae’s building':'Visit Rae’s building')+'</button>'+
  (s.boilerChoice!=null?'<p>Your building case is recorded. Compare whether a citywide grant should emphasize deep repairs, geographic reach, or tenant protections.</p>':'')+
  (preservationOpen(s)?preservationPlans.map((p,k)=>'<div class="motion"><b>'+p.name+' · '+money(p.cost)+'</b><p>'+p.summary+'</p><p>First-round awards: '+previewAwards(28+k)+'</p><button class="primary" '+(s.cash<p.cost?'disabled':'')+' onclick="proposeGrant('+(28+k)+')">'+(s.cash<p.cost?'Insufficient housing funds':'Propose this program')+'</button></div>').join('')+'<button class="secondary" onclick="proposeGrant(null)">Defer and carry funds forward</button>':lastPreservationStatus()));
+ dictionary.teach("Preservation", "Grant");
 }
 function lastPreservationStatus(){
  if(s.preservation)return '<p>Program adopted: '+policies[s.preservation.i].name+'. Funding remaining for future rounds: '+money(s.preservation.rounds===1?policies[s.preservation.i].cost/2:0)+'.</p>';

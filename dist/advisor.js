@@ -255,10 +255,10 @@ function renderAdvisorCard() {
   if (!box) return;
   const a = advisor();
   if (!a) {
-    box.innerHTML = '<div class="advisor"><div class="eyebrow">YOUR ADVISOR</div><p>No advisor yet. Pick one — they will frame each choice in their own terms, and you make the final call.</p><div class="row"><button class="primary" onclick="openAdvisorPicker()">Choose your advisor →</button></div></div>';
+    box.innerHTML = '<div class="advisor"><div class="eyebrow">YOUR ADVISOR</div><p>No advisor yet. Pick one — they will frame each choice in their own terms, and you make the final call.</p><div class="row"><button class="secondary" onclick="dictionary.open()">Dictionary</button><button class="primary" onclick="openAdvisorPicker()">Choose your advisor →</button></div></div>';
     return;
   }
-  box.innerHTML = '<div class="advisor"><div class="eyebrow">YOUR ADVISOR</div><div class="advisor-head">' + advisorFaceTag(a.id, 64) + '<div><h3>' + advisorEsc(a.name) + '</h3><div class="who">' + advisorEsc(a.role) + '</div></div></div><span class="align">' + advisorEsc(a.alignment) + '</span><p>“' + advisorEsc(advisorCardLine()) + '”</p><div class="row"><button class="secondary" onclick="openHowTo()">How to play</button><button class="secondary" onclick="openAdvisorPicker()">Change advisor</button></div></div>';
+  box.innerHTML = '<div class="advisor"><div class="eyebrow">YOUR ADVISOR</div><div class="advisor-head">' + advisorFaceTag(a.id, 64) + '<div><h3>' + advisorEsc(a.name) + '</h3><div class="who">' + advisorEsc(a.role) + '</div></div></div><span class="align">' + advisorEsc(a.alignment) + '</span><p>“' + advisorEsc(advisorCardLine()) + '”</p><div class="row"><button class="secondary" onclick="dictionary.open()">Dictionary</button><button class="secondary" onclick="openHowTo()">How to play</button><button class="secondary" onclick="openAdvisorPicker()">Change advisor</button></div></div>';
   mountAdvisorFaces(box);
 }
 

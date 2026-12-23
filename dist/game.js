@@ -89,6 +89,7 @@ function ledger(){
  const list=s.bonds.map((b,k)=>'<li>Issue '+(k+1)+' · '+c.names[b.d]+' · Year '+b.year+' · '+b.rating+' at '+(b.rate*100).toFixed(2)+'%<br>'+(b.legacy?'Earlier five-payment issue':b.purpose==='infrastructure'?infrastructurePlans[b.project].name:BOND.homes+' apartments')+' · '+money(b.payment)+' a year, years '+(b.year+1)+'–'+(b.year+b.term)+' · '+money(round3(bondBalance(b,through)))+' still owed</li>').join('');
  const last=issued?Math.min(Math.max(...s.bonds.map(b=>b.year+b.term)),first+7):0;
  openModal('<div class="eyebrow">CITY TREASURY</div><h2>Housing bond ledger</h2><p>City credit rating: '+ratingBadge(s.rating)+' · New bonds cost '+rateFor(s.rating,s.marketSpread)+'.</p>'+(issued?'<p>'+issued+' issue'+(issued===1?'':'s')+' · '+money(round3(sum(s.bonds.map(b=>b.principal))))+' borrowed · <b>'+money(outstanding(s,through))+' principal still owed</b>.</p><ul>'+list+'</ul>'+(last>=first?bondSchedule(s.bonds,first,last):'<p>All scheduled payments are complete.</p>'):'<p>The city has issued no municipal bonds. Open the housing capital bond card to see what the first project would cost.</p>')+'<p><button class="link" onclick="openBudget()">Open the city budget ↗</button></p>');
+ dictionary.teach("Bond", "Credit rating");
 }
 function policyCard(i,why){
  const c=city(),p=policies[i],d=s.d;

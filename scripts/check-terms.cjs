@@ -20,10 +20,13 @@ const assert=require('node:assert/strict');
    const close=()=>click('#close');
    assert.match(await page.locator('#tourTitle').textContent(),/Your goal/);
    await click('#tourNext');
+   assert.deepEqual(await page.locator('#wordCards h3').allTextContents(),['Household','Agenda']);
+   await click('#wordDone');
    assert.match(await page.locator('#tourTitle').textContent(),/Read the city/);
    await click('#tourSkip');
    assert.ok(await page.locator('.living-motion').isDisabled());
    await click('#hearing button');
+   await click('#wordDone');
    await click('.first-choices .secondary');
    assert.ok(await page.locator('.interview audio[controls]').count());
    const audio=await page.evaluate(async()=>{
