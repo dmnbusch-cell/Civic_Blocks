@@ -65,8 +65,18 @@ const {spawn}=require('node:child_process');
     await page.click('#advance');
     assert.equal(await page.evaluate(()=>s.history[0].field.kind),kind);
     assert.equal(await page.evaluate(()=>s.fieldLedger.length),1);
+    assert.match(await page.innerText('.street-recap'),/toward approval for four years/);
     await page.locator('#close').click();
    }
+   await page.evaluate(()=>{s=initial(1);commitAgenda(1);commitAgenda(2);render()});
+   assert.match(await page.innerText('.housing-alert'),/6 temporary/);
+   await page.locator('.housing-alert button').last().click();
+   assert.equal(await page.evaluate(()=>s.d),2);
+   await page.evaluate(()=>{commitAgenda(3);render();showYearScene(1)});
+   assert.match(await page.innerText('.street-recap'),/homelessness: 0 → 11/);
+   await page.click('#close');
+   await page.reload();
+   assert.match(await page.innerText('.housing-alert'),/6 without a home/);
    await page.evaluate(()=>{s=initial(1);render()});
    await page.evaluate(()=>{s.queue=[{d:0,n:24,help:16,due:s.year+2},{d:1,n:22,help:20,due:s.year+1}];constructionVisit()});
    assert.equal(await page.locator('.site-jobs button').count(),9);

@@ -104,7 +104,7 @@ function agendaRun(level,family,fiscal,seed,profile){
   assert.ok(s.cash>=0&&s.infrastructureReserve>=0&&Number.isFinite(s.approval));
   assert.equal(Math.round(city().approval+sum(approvalParts(s,y).map(p=>p[1]))),s.approval);
   if(visit)assert.ok(r.record.field?.kind===visit||r.record.site&&visit==='construction'||visit==='heating'&&caseComplete());
-  trace.push({y,visit,field:r.record.field,site:r.record.site,actions:r.record.actions,approval:s.approval,cash:s.cash,need:housingNeed(s),stock:s.stock,
+  trace.push({y,visit,visitPoints:r.record.visit?.value||0,...r.record.housing,field:r.record.field,site:r.record.site,actions:r.record.actions,approval:s.approval,cash:s.cash,need:housingNeed(s),stock:s.stock,
    gaps:infrastructureSurvey(s,y).map(v=>v.gap),debt:outstanding(s,y),coverage:s.fundedBudget?.coverage,
    tax:s.taxRate,cut:s.serviceCut,rating:s.rating});
  }
@@ -125,6 +125,14 @@ for(const level of [1,2])for(const family of ctx.families)for(const fiscal of ['
 for(const level of [1,2]){
  const city=rows.filter(r=>r.level===level&&r.profile==='baseline');
  assert.ok(!rows.some(r=>r.level===level&&r.family==='borrowing'&&r.won));
+ if(process.argv.includes('--seeds')&&process.argv.includes('--holdout')){
+  const terms=rows.filter(r=>r.level===level&&r.family!=='borrowing');
+  const winsFor=profile=>terms.filter(r=>r.profile===profile&&r.won).length;
+  assert.ok(winsFor('careful')>winsFor('partial'),'Visit quality should affect term results');
+  const steady=terms.filter(r=>r.profile==='baseline'&&r.trace.every(t=>t.tax===10));
+  assert.ok(steady.some(r=>r.elections.some(e=>!e.won)&&r.trace.at(-1).homeless>0));
+  assert.ok(steady.some(r=>r.won),'Steady taxes must remain viable');
+ }
  const wins=city.filter(r=>r.won);
  assert.ok(new Set(wins.map(r=>r.family)).size>=3);
  assert.deepEqual([...new Set(wins.flatMap(r=>r.goalsMet))].sort(),['Grow','Help','Keep']);

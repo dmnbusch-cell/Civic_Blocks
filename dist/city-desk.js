@@ -108,7 +108,7 @@ function renderTurnGuide(check){
   !chosen?district+' Leave the agenda empty to carry your money forward.':'Resolve the issue above before voting.';
  plan.insertAdjacentHTML('beforeend','<div class="vote-tip"><p>'+reminder+'</p>'+
   '<button class="link" onclick="hearing()">'+(chosen?'Compare proposals again':'Hear from residents')+' →</button>'+
-  '<p>One vote advances a year. If a field visit opens, report back and finish the vote. Your work can change approval.</p></div>');
+  '<p>One vote advances a year. If a field visit opens, report back and finish the vote. Voters remember each visit for four years.</p></div>');
 }
 function guideRecap(record){
  if(s.turnGuide?.hidden||!s.turnGuide||record.y>ELECTION_EVERY&&s.turnGuide.year!==record.y||followedGoal()===null)return '';
@@ -166,6 +166,21 @@ function firstTownHall(){
   '<div class="first-choices">'+cards+'</div><button class="link" onclick="returnToAgenda()">Review agenda →</button>'+
   (tip&&followedGoal()===2?'<button class="secondary" onclick="by(\'dialog\').close();browseActions()">Find repairs in the Budget Workshop →</button>':''));
  dictionary.teachPolicies(...candidates.map(([i])=>i));
+}
+function housingAlert(){
+ const year=completedYears(s);
+ const {temporary,homeless}=housingStatus(s,year);
+ if(!temporary&&!homeless)return '';
+ const finished=s.year>city().years;
+ const districts=city().names.map((name,d)=>{
+  const h=housingStatus(s,year,d);
+  if(!h.temporary&&!h.homeless)return '';
+  const label=finished?name:'<button class="link" onclick="selectDistrict('+d+');browseActions()">'+name+' →</button>';
+  return '<p>'+label+' · '+h.temporary+' temporary · '+h.homeless+' without a home</p>';
+ }).join('');
+ return '<section class="vote-tip housing-alert"><b>Households displaced from their homes</b>'+districts+
+  '<p>These households are already on the waiting list.</p>'+
+  (finished?'':'<p>Temporary stays end after this year’s vote. Help people move in time with vouchers or homes opening here. Repairs can prevent more closures.</p>')+'</section>';
 }
 function updateDesk(check){
  const borrowing=s.agenda.some(a=>a.i===5||infrastructureBondPolicy(a.i));

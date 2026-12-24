@@ -263,3 +263,71 @@ require('node:vm').runInContext(`{
  assert.equal(fieldOutcome(s).extra,0);
  assert.equal(commitAgenda(1).record.field.waiting,undefined);
 }`,ctx);
+
+require('node:vm').runInContext(`{
+ // Keep taxes unchanged. A housing placement in time averts homelessness.
+ s=initial(1);
+ commitAgenda(1);
+ const second=commitAgenda(2).record;
+ assert.deepEqual(second.housing,{temporary:11,homeless:0});
+ assert.equal(housingNeed(s),137);
+ localStorage.setItem(key,JSON.stringify(s));
+ s=loadCity();
+ const before=JSON.stringify(s);
+ assert.equal(agendaRange(s).homeless,'11');
+ assert.equal(previewAgenda(s,[act(0,2)]).outcome.record.housing.homeless,5);
+ assert.equal(JSON.stringify(s),before);
+ assert.deepEqual(commitAgenda(3).record.housing,{temporary:0,homeless:11});
+ assert.equal(housingNeed(s),140);
+ assert.ok(approvalParts(s,3).some(([label,v])=>label.includes('homelessness')&&v<0));
+ const third=structuredClone(s);
+ commitAgenda(4);
+ assert.equal(s.taxRate,10);
+ assert.equal(s.lost.y,4);
+ assert.deepEqual(housingStatus(s),{temporary:11,homeless:11});
+ // Move-ins prioritize the oldest cohort. Purchases don't vacate apartments.
+ s=third;
+ placeHouseholds(2,5,true);
+ assert.equal(housingStatus(s).homeless,11);
+ placeHouseholds(2,5);
+ assert.equal(housingStatus(s).homeless,6);
+ s=loadCity();
+ s.agenda=[act(0),act(0,1),act(0,2)];
+ commitAgenda(3);
+ assert.equal(s.displaced.length,0);
+ commitAgenda(4);
+ assert.equal(s.taxRate,10);
+ assert.equal(s.lost,null);
+ assert.equal(housingStatus(s).homeless,0);
+
+ // An old save has no recorded displacement. Rent stress alone isn't homelessness.
+ const old=initial(1);
+ delete old.displaced;
+ old.rentNeed[0]=4;
+ localStorage.setItem(key,JSON.stringify(old));
+ s=loadCity();
+ assert.equal(housingNeed(s),124);
+ assert.deepEqual(housingStatus(s),{temporary:0,homeless:0});
+ applyOutlook(s,{notes:[]},{kind:'inspection',d:0,spread:0});
+ assert.equal(housingStatus(s,1).temporary,1);
+ assert.equal(visitEffect({...s,visitYear:1,boilerChoice:0,winterHelp:'stay'}).value,1);
+ assert.equal(visitEffect({...s,visitYear:1,boilerChoice:1,winterHelp:'stay'}).value,-1);
+ assert.equal(visitEffect({...s,visitYear:1,boilerChoice:1,winterHelp:'credit'}).value,1);
+
+ // One score per visit, persistent through the next election and capped.
+ const points=y=>approvalParts(s,y).find(([name])=>name.startsWith('Field visits'))?.[1]||0;
+ s=initial(1);
+ s.agenda=[act(12)];
+ s.searchCases[0]=[8,0,0];
+ s.fieldDraft={id:fieldCase(s).id,picks:[2,1,0],submitted:true};
+ const visit=commitAgenda(1).record.visit;
+ assert.equal(visit.value,3);
+ assert.equal(approvalScore(s,1),s.approval);
+ assert.equal(points(4),3);
+ assert.equal(points(5),0);
+ s.history.push({y:2,visit},{y:3,visit});
+ assert.equal(points(4),6);
+ for(const row of s.history)row.visit={value:-3};
+ assert.equal(points(4),-6);
+}`,ctx);
+console.log('Temporary housing, placements, steady-rate elections and four-year field scores passed');

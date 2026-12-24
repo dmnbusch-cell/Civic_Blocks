@@ -33,13 +33,15 @@ function agendaHtml(check){
    button(-1,'Move up','↑',k===0)+button(1,'Move down','↓',k===s.agenda.length-1)+button(0,'Remove','Remove')+'</div></li>';
  }).join('');
  const field=fieldOutcome(s);
- const delay=siteOutcome(s)?.delay;
+ const site=siteOutcome(s),delay=site?.delay;
+ const effect=visitEffect(s,field,site);
  const outlook=check.ok&&!delay&&!field?agendaRange(s):null;
  const method=s.mode==='city'?'This year across local events, before fieldwork':'Classroom · fixed conditions before fieldwork';
  const summary=check.budget?'<p>'+money(s.cash-check.working.cash)+' committed · <b>'+money(check.working.cash)+' left</b> before next budget</p>':'';
  return '<div class="agenda-head"><b>Annual agenda</b><span>'+points+' / '+agendaLimit+' staff pts</span></div>'+
   (rows?'<ol>'+rows+'</ol><small>Decisions take effect in this order.</small>':'<p>Choose a town hall proposal or browse policies. Leave the agenda empty to save funds.</p>')+
-  summary+(field&&check.ok?'<p>'+field.report+'</p>':delay&&check.ok?'<p>Site delay · '+siteOutcome(s).n+' homes move to year '+(siteOutcome(s).due+1)+'.</p>':outlook?'<p>'+method+' · '+outlook.homes+' affordable homes · '+outlook.need+' waiting</p>':
+  (effect&&check.ok?'<p class="choice-tip"><b>'+effect.label+'</b> · '+(effect.value>0?'+':'')+effect.value+' toward voter approval for four years.</p>':'')+
+  summary+(field&&check.ok?'<p>'+field.report+'</p>':delay&&check.ok?'<p>Site delay · '+site.n+' homes move to year '+(site.due+1)+'.</p>':outlook?'<p>'+method+' · '+outlook.homes+' affordable homes · '+outlook.need+' waiting'+(outlook.homeless!=='0'?' · '+outlook.homeless+' without a home':'')+'</p>':
    '<p role="alert">'+(check.index!=null?'Item '+(check.index+1)+' · ':'')+check.error+'</p>')+
   '<button class="secondary" onclick="browseActions()">Browse policies in '+city().names[s.d]+' ↓</button>';
 }

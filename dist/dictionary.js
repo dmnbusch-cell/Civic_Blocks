@@ -29,6 +29,7 @@ const dictionary = (() => {
     'General fund': ['The main pot of money a city uses for everyday work.', 'Your city pays for basic services from this pot before putting money toward housing.', 'core services'],
     'Grant': ['Money given for a certain job that usually does not need to be paid back.', 'A grant can help a family pay the cost of moving in.'],
     'Hearing': ['A meeting where people speak to the council before it decides.', 'At town hall you hear from residents who need different kinds of help.', 'testimony town hall'],
+    'Homelessness': ['When people have no safe, steady place to live.', 'If a building closes, a family might stay with friends for a while. When that stay ends, they may need a shelter until they find a home.', 'homeless unhoused temporary housing'],
     'Household': ['One person or a group of people who live together in one home.', 'A person living alone counts as one household. So does a family of five.', 'households in need'],
     'Housing access': ['How easy it is for people to find and move into a home they can afford.', 'A family may have money for rent but need help finding a home near school.'],
     'Housing fund': ['Money the city has set aside for homes.', 'You can use this money for repairs or save it for a bigger project.', 'cash treasury'],

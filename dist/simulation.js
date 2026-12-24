@@ -11,7 +11,7 @@ const cities={
 const sum=values=>values.reduce((total,value)=>total+value,0);
 function initial(level=1){
  const c=cities[level], blank=()=>c.names.map(()=>false);
- return {schema:2,mode:"classroom",marketSpread:0,agenda:[],level,year:1,cash:c.cash,stock:c.stock,need:[...c.need],risk:[...c.risk],preservation:null,preservationIntroduced:false,boilerChoice:null,access:c.names.map(()=>null),repairProjects:c.names.map(()=>null),sites:blank(),land:blank(),landUsed:blank(),acquired:blank(),busThrough:c.names.map(()=>0),pilotGap:blank(),busPlan:c.names.map(()=>null),priorityLane:blank(),curbVote:c.names.map(()=>null),trafficKnown:blank(),newHomes:c.names.map(()=>0),searchCases:c.names.map(()=>[0,0,0]),rentNeed:c.names.map(()=>0),rentBills:c.names.map(()=>0),listings:[...c.vacancies],queue:[],infrastructureProjects:[],infrastructureReserve:0,contributionRate:0,contracts:[],services:false,levy:false,bonds:[],history:[],research:[],d:0,proposal:null,unlocked:level===2,
+ return {schema:2,mode:"classroom",marketSpread:0,agenda:[],level,year:1,cash:c.cash,stock:c.stock,need:[...c.need],displaced:[],risk:[...c.risk],preservation:null,preservationIntroduced:false,boilerChoice:null,access:c.names.map(()=>null),repairProjects:c.names.map(()=>null),sites:blank(),land:blank(),landUsed:blank(),acquired:blank(),busThrough:c.names.map(()=>0),pilotGap:blank(),busPlan:c.names.map(()=>null),priorityLane:blank(),curbVote:c.names.map(()=>null),trafficKnown:blank(),newHomes:c.names.map(()=>0),searchCases:c.names.map(()=>[0,0,0]),rentNeed:c.names.map(()=>0),rentBills:c.names.map(()=>0),listings:[...c.vacancies],queue:[],infrastructureProjects:[],infrastructureReserve:0,contributionRate:0,contracts:[],services:false,levy:false,bonds:[],history:[],research:[],d:0,proposal:null,unlocked:level===2,
   taxRate:c.baseRate,adoptedRate:c.baseRate,serviceCut:0,rating:c.rating,upgradeWatch:0,approval:c.approval,approvalHistory:[],events:[],elections:[],lost:null,fundedBudget:null};
 }
 const key='civic-blocks-city-v1';
@@ -37,6 +37,11 @@ function loadCity(){
    for(const record of state.history)if(!Array.isArray(record.notes))record.notes=[];
    if(!Number.isFinite(state.adoptedRate))state.adoptedRate=c.baseRate;
    if(!SERVICE_CUTS.includes(state.serviceCut))state.serviceCut=0;
+   if(!Array.isArray(state.displaced)||state.displaced.some(row=>
+     !Number.isInteger(row?.d)||row.d<0||row.d>=c.names.length||
+     !Number.isInteger(row.y)||row.y<1||row.y>=state.year||
+     !Number.isInteger(row.n)||row.n<=0)||
+     state.need.some((n,d)=>sum(state.displaced.filter(row=>row.d===d).map(row=>row.n))>n))state.displaced=[];
    if(!Array.isArray(state.fieldLedger))delete state.fieldLedger;
    if(!Array.isArray(state.siteLedger))delete state.siteLedger;
    if(!Array.isArray(old.bonds)&&old.bondIssued){
@@ -274,7 +279,38 @@ function reason(i,preventive=false){
  if(i===9&&s.acquired[s.d])return 'The nonprofit already purchased this district’s building.';
  return '';
 }
-function placeHouseholds(k,n){const amount=Math.min(s.need[k],n);s.need[k]-=amount;
+// Displaced households are a subset of urgent need. Each cohort has a
+// temporary place until the next year's placements have been made.
+function displace(state,d,n){
+ if(!n)return;
+ state.need[d]+=n;
+ state.displaced.push({d,y:state.year,n});
+}
+function housingStatus(state,year=completedYears(state),district=null){
+ let temporary=0,homeless=0;
+ for(const row of state.displaced){
+  if(district!==null&&row.d!==district)continue;
+  if(row.y===year)temporary+=row.n;
+  if(row.y<year)homeless+=row.n;
+ }
+ return {temporary,homeless};
+}
+function placeHouseholds(k,n,occupied=false){
+  // A preservation purchase helps sitting tenants only. Actual move-ins
+  // serve the longest-displaced households in this district first.
+  const unavailable=occupied?sum(s.displaced.filter(r=>r.d===k).map(r=>r.n)):0;
+  const amount=Math.min(s.need[k]-unavailable,n);
+  s.need[k]-=amount;
+  if(!occupied){
+   let left=amount;
+   for(const row of s.displaced){
+    if(row.d!==k)continue;
+    const placed=Math.min(left,row.n);
+    row.n-=placed;
+    left-=placed;
+   }
+   s.displaced=s.displaced.filter(row=>row.n);
+  }
   // If other programs house these families, retire any overlapping cases.
   let overlap=Math.max(0,sum(s.searchCases[k])-s.need[k]);
   for(let j=0;j<3&&overlap;j++){const closed=Math.min(s.searchCases[k][j],overlap);s.searchCases[k][j]-=closed;overlap-=closed}
@@ -303,7 +339,7 @@ function applyPolicy(i,d,notes,field){
   break}
  case 1:{const land=s.land[d];schedule(land?42:24,land?30:16,2);if(land){s.land[d]=false;s.landUsed[d]=true}notes.push((land?'Your land bank parcel lowered today’s cost and made room for 42':'Your financing closed the gap for 24')+' apartments. They open in year '+(y+2)+'.');break}
  case 2:{s.sites[d]=true;const feasibility=zoningFeasibility(s,d),n=feasibility.homes;if(n){
-   const moves=zoningMoves(s,d);s.stock-=moves;s.risk[d]-=moves;s.need[d]+=moves;
+   const moves=zoningMoves(s,d);s.stock-=moves;s.risk[d]-=moves;displace(s,d,moves);
    if(moves){notes.push('The selected site includes '+moves+' occupied apartments on the inspection list. Redevelopment displaces those households this year.');addEvent(s,'Families displaced by redevelopment',-moves*cityScale(s))}
    schedule(n,n,1);s.queue.at(-1).contribution=feasibility.contribution;
   }notes.push(n?n+' affordable homes are due in year '+(y+1)+'.':(c.zoning[d]?'The contribution exceeds modeled project headroom; no builder broke ground.':'Rents would not cover construction costs here, so no builder broke ground.'));break}
@@ -354,7 +390,7 @@ function applyPolicy(i,d,notes,field){
  case 6:{const n=Math.min(22,s.risk[d]);s.risk[d]-=n;s.contracts.push({d,n,end:y+3});notes.push(n+' homes can cover their operating bills. Their protection runs through year '+(y+2)+'.');break}
  case 7:s.land[d]=true;notes.push('The city secured a vacant parcel. Fund tax-credit apartments in '+c.names[d]+' to build on it.');break;
  case 8:s.services=true;schedule(30,26,1);notes.push('A provider signed on for 30 supportive homes. Its $1M annual service budget starts next year.');break;
- case 9:s.acquired[d]=true;s.stock+=20;notes.push('The nonprofit secured 20 occupied apartments at affordable rents. '+help(d,20)+' existing households left the urgent list. No new building was needed.');break;
+ case 9:s.acquired[d]=true;s.stock+=20;notes.push('The nonprofit secured 20 occupied apartments at affordable rents. '+help(d,20,true)+' existing households left the urgent list. No new building was needed.');break;
  case 10:s.busThrough[d]=y+2;notes.push('Extra peak buses run in '+c.names[d]+' through year '+(y+2)+'. The $3M operating cost is paid up front.');break;
  case 20:case 21:case 22:{
   s.busPlan[d]=i;s.pilotGap[d]=false;
@@ -397,7 +433,7 @@ function finishYear(turn){
  notes.push(...trafficNews);
  const grantReport=s.preservation?allocateGrant(s):null;
  if(grantReport&&s.preservation.rounds===2)s.preservation=null;
- if(y%2===0){const thin=(s.fundedBudget?.cut||0)>=0.1?1:0;const lost=s.risk.map((n,k)=>Math.min(n,c.loss[k]+thin));lost.forEach((n,k)=>{s.risk[k]-=n;s.stock-=n;s.need[k]+=n});if(sum(lost)){notes.push('Inspections closed '+sum(lost)+' homes. Their tenants joined the urgent list.'+(thin?' Service cuts left fewer code inspectors to catch problems early, so more buildings failed.':''));addEvent(s,'Building closures',-0.4*sum(lost)*cityScale(s))}}
+ if(y%2===0){const thin=(s.fundedBudget?.cut||0)>=0.1?1:0;const lost=s.risk.map((n,k)=>Math.min(n,c.loss[k]+thin));lost.forEach((n,k)=>{s.risk[k]-=n;s.stock-=n;displace(s,k,n)});if(sum(lost)){notes.push('Inspections closed '+sum(lost)+' homes. Their tenants joined the urgent list.'+(thin?' Service cuts left fewer code inspectors to catch problems early, so more buildings failed.':''));addEvent(s,'Building closures',-0.4*sum(lost)*cityScale(s))}}
  for(let k=0;k<c.names.length;k++){
   const project=s.repairProjects[k];
   if(project?.stage==='hearing'){
@@ -457,7 +493,11 @@ function finishYear(turn){
  }
  const rentEvent=rentTax||priorRent?'At year '+y+' renewals, citywide taxes above baseline were $'+rentTax+'M. '+sum(s.rentNeed)+' previously stable renter households now need help after credits ('+(sum(rentDelta)>0?'+':'')+sum(rentDelta)+' since last year). They still have their homes.':'';
  if(rentEvent)notes.push(rentEvent);
- const settled=settleBudget(s);
+ const housing=housingStatus(s,y);
+ if(housing.temporary||housing.homeless||turn.previousDisplaced){
+  notes.push('Of the households waiting, '+housing.temporary+' have temporary housing and '+housing.homeless+' are experiencing homelessness.');
+ }
+ const settled=settleBudget(s,turn.visit);
  notes.push('Treasury opened at '+money(start)+'. Council spent '+money(cost)+'. Available balance: '+money(s.cash)+'.');
  notes.push(...settled.notes);
  if(y>=c.years&&!s.lost)notes.push('The term closes with '+money(s.cash)+' in the housing fund. The next council inherits '+money(debtService(y+1,s.bonds))+' of debt service in year '+(y+1)+' and '+money(outstanding(s,y))+' of bond principal.');
@@ -466,13 +506,13 @@ function finishYear(turn){
   grantReport.risk=s.risk.slice();
   notes.push(grantReport.protectedHomes+' homes repaired citywide; '+grantReport.retained+' households stayed or returned. '+grantReport.relocated+' relocated. '+sum(s.risk)+' homes remain at risk. '+money(grantReport.reserved)+' reserved for next year.');
  }
- const record={y,i,actions,event:turn.event,field:turn.field,site:turn.site,grantReport,accessNotes,rentEvent,rentDelta,trafficNews,approval:s.approval,rating:s.rating,election:s.elections.find(e=>e.y===y)||null,title:actions.length>1?actions.map(a=>policies[a.i].name+' · '+actionPlace(a)).join(' + '):i===null?'Carry funds forward':policies[i].name,place:actions.length>1||infrastructureBondPolicy(i)||contributionPolicy(i)||infrastructurePolicy(i)||citywideGrant(i)||i===4||i===15||i===null?c.name:c.names[d],notes,needChange:housingNeed(s)-oldNeed,stockChange:s.stock-oldStock};
+ const record={y,i,housing,visit:turn.visit,actions,event:turn.event,field:turn.field,site:turn.site,grantReport,accessNotes,rentEvent,rentDelta,trafficNews,approval:s.approval,rating:s.rating,election:s.elections.find(e=>e.y===y)||null,title:actions.length>1?actions.map(a=>policies[a.i].name+' · '+actionPlace(a)).join(' + '):i===null?'Carry funds forward':policies[i].name,place:actions.length>1||infrastructureBondPolicy(i)||contributionPolicy(i)||infrastructurePolicy(i)||citywideGrant(i)||i===4||i===15||i===null?c.name:c.names[d],notes,needChange:housingNeed(s)-oldNeed,stockChange:s.stock-oldStock};
  s.agenda=[];s.history.push(record);s.year=s.lost?c.years+1:s.year+1;s.proposal=null;return {record,graduated:!hadUnlock&&s.unlocked};
 }
 
 // Scripts and the independent single-motion sandbox retain their original timing.
 function startTurn(){
- const turn={start:s.cash,oldNeed:housingNeed(s),oldStock:s.stock,hadUnlock:s.unlocked,notes:[],actions:[]};
+ const turn={previousDisplaced:s.displaced.length,start:s.cash,oldNeed:housingNeed(s),oldStock:s.stock,hadUnlock:s.unlocked,notes:[],actions:[]};
  if(preservationOpen(s))s.preservationIntroduced=true;
  return turn;
 }
@@ -555,38 +595,47 @@ function fieldApprovalEffect(field){
  switch(field.kind){
   case 'repair':
    if(field.served==null)return null;
-   value=(field.served-field.waiting)*.25-(field.extra?Math.min(1,field.homes*.08):0);
+   value=4*field.served/Math.max(1,field.homes)-(field.extra?4:1);
    label='Repair support and disruption';
    break;
   case 'search': {
    const count=field.sampleSize;
    const placed=count-field.unmatched;
-   value=(placed-field.unmatched)*.5;
+   value=3*(placed-field.unmatched)/Math.max(1,count);
    label='Housing matches';
    break;
   }
   case 'access': {
    const count=field.participants;
-   value=(count-2*field.late.length)*.75;
+   value=3*(count-2*field.late.length)/Math.max(1,count);
    label='Accessible visit results';
    break;
   }
   case 'systems':
-   value=Math.min(2.5,sum(field.relief||[])*.25);
+   value=sum(field.relief)?Math.min(2,sum(field.relief)*.5):-2;
    label='Standby service teams';
    break;
   case 'traffic':
-   value=-Math.min(2.5,Math.max(0,field.missed||0)*.75);
+   value=2-2*field.missed;
    label='Transit dispatch';
    break;
  }
- return value?{label,value}:null;
+ return {label,value:Math.round(value*10)/10};
 }
-function recordFieldEffect(state,turn,effect){
+function visitEffect(state,field,site){
+ if(state.visitYear===state.year&&state.winterHelp&&heatTrials[state.boilerChoice]){
+  const cold=heatTrials[state.boilerChoice].hours<24;
+  const helped=state.winterHelp===(cold?'stay':'credit');
+  return {label:'Rae’s heating visit',value:helped?1:-1};
+ }
+ if(site)return {label:'Construction inspection',value:site.delay?-3:2};
+ return fieldApprovalEffect(field);
+}
+function recordFieldEffect(turn,effect){
  if(!effect)return;
- addEvent(state,effect.label,effect.value);
- const value=Math.round(effect.value*10)/10;
- turn.notes.push('Field results changed public approval by '+(value>0?'+':'')+value+' points this year. The effect fades by half each year.');
+ const {value}=effect;
+ turn.visit=effect;
+ turn.notes.push(effect.label+' · '+(value>0?'+':'')+value+' points toward the four-year field visit score.');
 }
 
 function commitAgenda(expectedYear){
@@ -598,14 +647,10 @@ function commitAgenda(expectedYear){
   if(field){
    s.fieldLedger=[...(s.fieldLedger||[]),{id:field.id,kind:field.kind}];
    result.turn.notes.push(field.report);
-   recordFieldEffect(s,result.turn,fieldApprovalEffect(field));
   }
   delete s.fieldDraft;
   if(typeof settleConstruction==='function')settleConstruction(s,result.turn);
-  if(result.turn.site){
-   const impact=result.turn.site.delay?-2:1;
-   recordFieldEffect(s,result.turn,{label:'Construction inspection',value:impact});
-  }
+  recordFieldEffect(result.turn,visitEffect(s,field,result.turn.site));
   if(s.mode==='city')applyOutlook(s,result.turn,cityEvent(s));
   return finishYear(result.turn);
  });

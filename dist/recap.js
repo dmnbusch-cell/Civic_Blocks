@@ -12,6 +12,7 @@ function showYearScene(page=0){
   if(r.event?.message)caption+='<p><b>City news</b> · '+r.event.message+'</p>';
   if(r.field&&r.field.kind!=='repair')caption+='<p><b>Field report</b> · '+r.field.report+'</p>';
   if(r.site)caption+='<p><b>Site report</b> · '+r.site.message+'</p>';
+  if(r.visit)caption+='<p class="choice-tip"><b>'+htmlText(r.visit.label)+'</b> · '+signed(r.visit.value)+' toward approval for four years. All visits together can shift approval by up to 6 points.</p>';
   const prev=s.history.at(-2),was=prev?.approval??city().approval;
   if(r.election)caption+='<div class="bond-panel"><b>Election night · '+r.election.approval+'% approval</b><p>'+(r.election.won?'Voters kept this council in office. The next election follows after year '+(r.y+ELECTION_EVERY)+'.':'The council needed '+WIN_APPROVAL+'%. Voters chose new leadership.')+'</p></div>';
   else if(Number.isFinite(r.approval))caption+='<p>Approval: '+was+'% → <b>'+r.approval+'%</b>'+(nextElection()?' · election after year '+nextElection():'')+'.</p>';
@@ -26,6 +27,15 @@ function showYearScene(page=0){
     (finished?'':' <button class="link" onclick="viewRecapDistrict('+d+')">View '+name+' →</button>')+'</li>':'';
   }).join('');
   caption=(schedule?'<h3>Scheduled openings</h3><ul class="recap-dates">'+schedule+'</ul>':'<p>No funded homes are waiting to open.</p>')+'<p>Housing fund: '+money(s.cash)+'. Credit rating: '+s.rating+'. Bond principal owed: '+money(remainingDebt())+'.'+(s.fundedBudget&&s.fundedBudget.year===s.year?' Year '+s.year+' budget: '+money(s.fundedBudget.ds)+' debt service, coverage '+coverageText(s.fundedBudget.coverage)+', '+money(s.fundedBudget.deposit)+' to housing.':'')+'</p>'+(finished?'':'<p><button class="link" onclick="openBudget()">Review next year’s tax rate and services ↗</button></p>');
+ }
+ if(page===1&&r.housing){
+  const {temporary,homeless}=r.housing;
+  const prior=s.history.at(-2)?.housing;
+  if(temporary||homeless||prior?.homeless||prior?.temporary){
+   caption+='<div class="bond-panel"><b>Housing after displacement</b><p>Of those waiting, '+temporary+' have a temporary place to stay. Households experiencing homelessness: '+(prior?.homeless||0)+' → '+homeless+'.</p>'+
+    (homeless?'<p>When temporary stays run out, families may need shelter. Voters want the council to find homes for them.</p>':'')+
+    (!finished&&(temporary||homeless)?'<p>Look for rentals in the affected neighborhoods. The people who lost homes first get first choice.</p>':'')+'</div>';
+  }
  }
  if(page===2)for(const a of (r.actions||[r]).filter(a=>a.i===0||(a.i>=12&&a.i<=14))){
   const d=a.d??city().names.indexOf(r.place);
