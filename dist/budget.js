@@ -160,7 +160,7 @@ function capacityExperience(state,year){
  return exposures.map((n,k)=>[labels[k]+' · '+Math.round(100*n/households)+'% exposed',
   -sentiment.exposureScale*sentiment.weights[k]*n/households]);
 }
-function sentimentReport(state, year = Math.min(state.year - 1, cities[state.level].years)) {
+function sentimentReport(state, year = Math.min(state.year - 1, cities[state.level].years), visit) {
   const c = cities[state.level];
   const budget = state.fundedBudget || cityBudget(state, Math.max(1, year));
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -190,6 +190,8 @@ function sentimentReport(state, year = Math.min(state.year - 1, cities[state.lev
   // list here is the urgent list only.
   const start = sum(c.need), now = sum(state.need);
   parts.push(['Urgent waiting list (' + start + ' → ' + now + ')', clamp((start - now) * 24 / start, -12, 12)]);
+  const {homeless}=housingStatus(state,year);
+  if(homeless)parts.push(['Households experiencing homelessness ('+homeless+')',-Math.min(12,homeless*42/start)]);
   // Durable benefit of net affordable stock, separate from urgent-list placements.
   const netHomes=Math.max(0,state.stock-c.stock),stockTarget=start*sentiment.needShare;
   parts.push(['Net affordable housing supply ('+netHomes+' added)',sentiment.supply*Math.min(1,netHomes/stockTarget)]);
@@ -198,6 +200,11 @@ function sentimentReport(state, year = Math.min(state.year - 1, cities[state.lev
   // already have their own half-life and hit immediately.
   const standing=sum(parts.map(p=>p[1]));
   if(Number.isFinite(prior?.standing))parts.push(['Previous year’s conditions (25% weight)',sentiment.memory*(prior.standing-standing)]);
+  // Visits represent how the council puts its policies into practice.
+  // Keep a rolling four-year record, separate from short-lived news.
+  const visits = state.history.filter(r => Number.isFinite(r.visit?.value) && r.y <= year && r.y > year-ELECTION_EVERY);
+  const impact = sum(visits.map(r=>r.visit.value)) + (visit?.value || 0);
+  if(impact)parts.push(['Field visits · last four years',clamp(impact,-6,6)]);
   const recent = new Map();
   for (const e of state.events) {
     const v = eventEffect(state, e, year);
@@ -229,7 +236,7 @@ function addEvent(state, label, value) {
 
 // Year-end budget adoption, rating review, approval and election. Runs at
 // the end of advanceSimulation. Returns notes for the council minutes.
-function settleBudget(state) {
+function settleBudget(state,visit) {
   const c = cities[state.level], y = state.year, notes = [];
   let budget = null;
   if (y < c.years) {
@@ -274,7 +281,7 @@ function settleBudget(state) {
       if (budget.ds > 0 && budget.coverage < RATING_FLOOR[state.rating] * 1.15 && state.rating !== 'B') notes.push('Rating agencies warned that coverage is close to the floor for an ' + state.rating + ' rating.');
     }
   }
-  const {approval,standing} = sentimentReport(state, y);
+  const {approval,standing} = sentimentReport(state, y, visit);
   state.approval = approval;
   state.approvalHistory.push({ y, approval, standing });
   if (y % ELECTION_EVERY === 0) {

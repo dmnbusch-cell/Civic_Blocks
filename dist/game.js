@@ -50,6 +50,7 @@ function render(){
  updateDesk(check);
  renderBudgetDesk();
  by('plan').innerHTML=finished?(s.lost?'Voters replaced this council after year '+s.lost.y+'.':'Your council term is complete.'):agendaHtml(check);
+ by('plan').insertAdjacentHTML('afterbegin',housingAlert());
  by('advance').textContent=finished?'Read term report':caseRequired()?'Visit Rae’s building →':!check.ok?(check.gap<0?'Balance next year’s budget':'Review agenda'):s.agenda.length?'Adopt agenda & end year →':'Save funds & end year →';
  by('cards').innerHTML=finished?'':inWorkingCity(check.budget?check.working:structuredClone(s),()=>availablePolicies(true).map(i=>{const p=policies[i];return '<button class="card" onclick="card('+i+')">'+art(i)+'<span class="tag">'+actionPoints[i]+' pts · '+p.tag+(i===5?' · $'+BOND.principal+'M issue':' · '+money(price(i)))+'</span><h3>'+p.name+'</h3><p>'+p.summary+'</p></button>'}).join(''));
  renderTurnGuide(check);

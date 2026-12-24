@@ -85,7 +85,7 @@ function boilerCase(hint=''){
  (bits&2?'<p><b>Meter box</b> · The electric bill is $55. Rae has $80 a month for electricity. The street feeder has 25 kW to spare.</p>':'')+
  (!done&&bits===3?'<p>Try a heating plan using the building’s separate grant.</p>'+heatTrials.map((t,i)=>'<button class="secondary" aria-pressed="'+(t===trial)+'" onclick="chooseHeatTrial('+i+')">'+t.name+'</button>').join(' '):'')+
  (trial?'<div class="heat-readout"><b>'+trial.name+'</b><p>Warm hours this winter: '+trial.hours+'/24 <meter min="0" max="24" value="'+trial.hours+'"></meter></p><p>Winter electric bill: <strong>$'+bill+'</strong> · Extra peak load: '+trial.peak+' kW</p><p>'+trial.detail+'</p></div>':'')+
- (!done&&trial?'<p>The emergency grant covers one immediate need. Which support should the liaison arrange?</p><button class="secondary" onclick="arrangeWinterHelp(\'stay\')">Heated overnight stay</button> <button class="secondary" onclick="arrangeWinterHelp(\'credit\')">$15 utility credit</button>':'')+
+ (!done&&trial?'<p>Rae needs a warm room tonight and a bill she can afford. Which problem is still urgent after your heating plan? Voters will remember how you helped.</p><button class="secondary" onclick="arrangeWinterHelp(\'stay\')">Heated overnight stay</button> <button class="secondary" onclick="arrangeWinterHelp(\'credit\')">$15 utility credit</button>':'')+
  (done&&s.winterReport?'<p>'+htmlText(s.winterReport)+'</p>':'')+
  (done?'<p>Field visit complete. The city survey lists '+sum(s.risk)+' homes at risk. Where should the council direct its grant money?</p><button class="primary" onclick="preservationHearing()">Return to City Hall</button>':'')+'</section>');
 }

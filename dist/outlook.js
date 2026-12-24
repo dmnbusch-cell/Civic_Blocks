@@ -43,7 +43,7 @@ function applyOutlook(state,turn,event){
   state.need[d]+=2;
   message='A tight rental market in '+name+' leaves two more households searching and up to two fewer listings before turnover.';
  }else if(kind==='inspection'&&state.risk[d]>0){
-  state.risk[d]--;state.stock--;state.need[d]++;
+  state.risk[d]--;state.stock--;displace(state,d,1);
   addEvent(state,'Emergency closure',-.4*cityScale(state));
   message='An emergency inspection closes an at-risk apartment in '+name+'. One household joins the waiting list.';
  }
@@ -65,8 +65,8 @@ function agendaRange(state,agenda=state.agenda){
    delete working.seed;
    inWorkingCity(working,()=>{
     if(kind!=='steady')applyOutlook(working,turn,{kind,d,spread:0});
-    finishYear(turn);
-    rows.push({need:housingNeed(s),homes:s.stock,approval:s.approval});
+    const {record}=finishYear(turn);
+    rows.push({need:housingNeed(s),homeless:record.housing.homeless,homes:s.stock,approval:s.approval});
    });
   }
  }
@@ -74,5 +74,5 @@ function agendaRange(state,agenda=state.agenda){
   const values=rows.map(r=>r[k]),lo=Math.min(...values),hi=Math.max(...values);
   return lo===hi?String(lo):lo+'–'+hi;
  };
- return {need:range('need'),homes:range('homes'),approval:range('approval')};
+ return {need:range('need'),homeless:range('homeless'),homes:range('homes'),approval:range('approval')};
 }
