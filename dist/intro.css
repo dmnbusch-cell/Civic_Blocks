@@ -2,7 +2,7 @@ body:has(#bayfieldIntro[open]){overflow:hidden}
 #bayfieldIntro {
  position:fixed;inset:0;width:100%;height:100%;max-height:none;max-width:none;
  margin:0;padding:0;border:none;border-radius:0;overflow:hidden;
- background:#1f334a url("art/bayfield.webp") 78% center/cover;color:#fff7e2;
+ background:#1f334a;color:#fff7e2;
  isolation:isolate;--edge:clamp(18px,4vw,64px)
 }
 #bayfieldIntro::backdrop{background:#14263c}
@@ -41,8 +41,8 @@ body:has(#bayfieldIntro[open]){overflow:hidden}
 #introStart small{font-size:14px;border-left:1px solid #3f483967;padding-left:12px;font-variant-numeric:tabular-nums}
 #bayfieldIntro #introStart:hover{background:#ffedb7}
 .intro-captions{position:absolute;bottom:max(6%,28px);left:5%;width:90%;text-align:center;text-shadow:0 2px 5px #001a37}
-.intro-captions span{font:750 clamp(11px,1.2vw,15px)/1.4 system-ui;letter-spacing:.16em;text-transform:uppercase;color:#ffda98}
-#bayfieldIntro .intro-captions p{font:600 clamp(22px,2.65vw,40px)/1.28 Georgia,serif;color:#fff9ea;margin:10px auto 0;max-width:38ch;text-wrap:balance}
+.intro-captions span{font:750 clamp(11px,1.2vw,15px)/1.4 system-ui;letter-spacing:.1em;text-transform:uppercase;color:#ffda98}
+#bayfieldIntro .intro-captions p{font:600 clamp(20px,min(2.65vw,4.55vh),40px)/1.28 Georgia,serif;color:#fff9ea;margin:10px auto 0;max-width:38ch;text-wrap:balance}
 .intro-progress{position:absolute;inset:auto 0 0;height:5px;background:#ffffff29}
 .intro-progress i{display:block;background:#ffcf85;height:100%;transform-origin:left}
 #opening .replay-intro{position:absolute;left:14px;top:14px;font-size:12px;min-height:34px;padding:0 12px}

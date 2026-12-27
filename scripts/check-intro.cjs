@@ -22,15 +22,21 @@ module.exports = async function checkIntro(browser, base) {
       await page.click('#introStart');
       await page.waitForFunction(()=>document.querySelector('#bayfieldIntro audio').currentTime>.15);
       await visible('.intro-captions');
+      const frame=()=>film.locator('canvas').evaluate(canvas=>canvas.toDataURL('image/jpeg',.4));
+      const first=await frame();
+      await page.waitForTimeout(220);
+      assert.equal(first===await frame(),width===320,'Respect reduced motion during the ferry shot');
       await page.click('#introSound');
       assert.ok(await audio.evaluate(el=>el.muted));
       await page.click('#introPause');
       assert.ok(await audio.evaluate(el=>el.paused));
       await audio.evaluate(el=>{el.playbackRate=3});
       await page.click('#introPause');
-      for(const index of [1,2,3,4]){
+      for(const index of [1,2,3,4,5,6]){
         await page.waitForSelector('#bayfieldIntro[data-scene="'+index+'"]');
         await visible('.intro-captions');
+        const name=await film.locator('.intro-captions span').textContent();
+        assert.equal(name.split(' · ')[0],['Jada','Jada','Mara','Dana','Theo','Rosa','Sam'][index]);
       }
       await film.waitFor({state:'detached'});
       assert.equal(await game(),before);
