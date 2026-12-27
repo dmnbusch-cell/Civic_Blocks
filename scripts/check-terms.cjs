@@ -16,6 +16,8 @@ const assert=require('node:assert/strict');
    page.on('pageerror',e=>errors.push(e.message));
    page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
    await page.goto(url);
+   await page.click('#fullCity');
+   await page.click('#guide');
    const click=selector=>page.locator(selector).first().click();
    const close=()=>click('#close');
    assert.match(await page.locator('#tourTitle').textContent(),/Your goal/);

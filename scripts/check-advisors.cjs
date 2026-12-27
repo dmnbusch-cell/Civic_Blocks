@@ -10,6 +10,7 @@ module.exports = async function checkAdvisors(browser, base) {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(base);
+    await page.click('#fullCity');
     if (await page.locator('#dialog').isVisible()) await page.locator('#close').click();
     await page.evaluate(() => openAdvisorPicker());
     const faces = page.locator('.pick img.advisor-face');

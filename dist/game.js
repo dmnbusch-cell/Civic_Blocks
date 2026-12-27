@@ -17,6 +17,7 @@ window.selectDistrict=selectDistrict;
 function render(){
  const c=city(),finished=s.year>c.years;
  document.body.dataset.city=String(s.level);
+ if(renderOpening()){save();return}
  by('chapter').textContent='CITY '+s.level+' / 2 · '+(s.level===1?'HARBOR TOWN':'METROPOLIS');
  by('heading').textContent=c.name;
  by('year').textContent=s.lost?'VOTED OUT':finished?'TERM COMPLETE':'YEAR '+s.year+' / '+c.years;
@@ -142,9 +143,18 @@ function yearEnd(){
    if(!siteOutcome(s)&&fieldVisit())return;
   }
  }
+ const first=s.opening==='choose'&&guidedYear();
+ const firstLeases=first?sum(s.listings)-sum(check.working.listings):0;
  const before=yearVisualSnapshot(s,year);
  const result=commitAgenda(year);if(!result)return;
  result.record.visual={before,after:yearVisualSnapshot(s,Math.min(year+1,city().years))};
+ if(first){
+  result.record.firstLeases=firstLeases;
+  s.opening='result';
+  render();
+  focusOpening();
+  return;
+ }
  render();
  showYearScene();
 }
@@ -165,7 +175,7 @@ function minutes(){openModal('<h2>Council minutes</h2>'+researchList(s.research)
 window.fileResearch=function(record){const verified=(window.CATALOG||[]).find(r=>r.url===record.url);if(!verified)return;if(!s.research.some(r=>r.url===verified.url))s.research.push({year:Math.min(s.year,city().years),url:verified.url,name:verified.name,status:verified.status});save();minutes()};
 function restartDialog(){
  openModal('<h2>Replay '+city().name+'?</h2><p>This replaces this city’s saved council term. Earned city access stays unlocked.</p><label><input type="checkbox" id="classMode" '+(s.mode==='classroom'?'checked':'')+'> Classroom mode · fixed economic conditions and exact policy forecasts</label><p>Mode is fixed for the full term.</p><button class="primary" id="confirmReset">Replay this city</button>');
- by('confirmReset').onclick=()=>{const previous=s;s=newTerm(s.level,by("classMode").checked);s.unlocked=previous.unlocked;s.bayfield=previous.bayfield;by('dialog').close();render()};
+ by('confirmReset').onclick=()=>{const previous=s;s=newTerm(s.level,by("classMode").checked);if(s.level===1&&s.mode==='city')s.opening='choose';s.unlocked=previous.unlocked;s.bayfield=previous.bayfield;by('dialog').close();render()};
 }
 by('debt').onclick=ledger;by('advance').onclick=yearEnd;by('history').onclick=minutes;by('reset').onclick=restartDialog;by('reset').textContent='Replay this city';by('close').onclick=()=>by('dialog').close();render();
 document.querySelector('.policies details')?.addEventListener('toggle',()=>window.paintScenes?.());

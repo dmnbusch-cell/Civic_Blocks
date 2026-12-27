@@ -6,6 +6,7 @@ module.exports = async function checkInterviews(browser, base) {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(base);
+    await page.click('#fullCity');
     if (await page.isVisible('#dialog')) await page.locator('#close').click();
     await page.evaluate(() => hearing());
     await page.click('#wordDone');

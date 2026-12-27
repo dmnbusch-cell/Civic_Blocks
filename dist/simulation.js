@@ -14,7 +14,9 @@ function initial(level=1){
  return {schema:2,mode:"classroom",marketSpread:0,agenda:[],level,year:1,cash:c.cash,stock:c.stock,need:[...c.need],displaced:[],risk:[...c.risk],preservation:null,preservationIntroduced:false,boilerChoice:null,access:c.names.map(()=>null),repairProjects:c.names.map(()=>null),sites:blank(),land:blank(),landUsed:blank(),acquired:blank(),busThrough:c.names.map(()=>0),pilotGap:blank(),busPlan:c.names.map(()=>null),priorityLane:blank(),curbVote:c.names.map(()=>null),trafficKnown:blank(),newHomes:c.names.map(()=>0),searchCases:c.names.map(()=>[0,0,0]),rentNeed:c.names.map(()=>0),rentBills:c.names.map(()=>0),listings:[...c.vacancies],queue:[],infrastructureProjects:[],infrastructureReserve:0,contributionRate:0,contracts:[],services:false,levy:false,bonds:[],history:[],research:[],d:0,proposal:null,unlocked:level===2,
   taxRate:c.baseRate,adoptedRate:c.baseRate,serviceCut:0,rating:c.rating,upgradeWatch:0,approval:c.approval,approvalHistory:[],events:[],elections:[],lost:null,fundedBudget:null};
 }
-const key='civic-blocks-city-v1';
+// A playtest link gets its own save so returning players can try the opening.
+const practiceCity=typeof location!=='undefined' && new URLSearchParams(location.search).get('practice')==='1';
+const key=practiceCity?'civic-blocks-practice-v1':'civic-blocks-city-v1';
 function loadCity(){
  let raw;
  try{
