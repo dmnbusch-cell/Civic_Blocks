@@ -16,7 +16,7 @@ Definitions, examples, search terms and policy mappings live in `dist/dictionary
 
 New players can hear Jada introduce the town or skip directly to the first housing vote. Replay the story from the ballot or City Hall. Add `?intro=1` to the game URL to preview it once with the current save, or use `?practice=1&intro=1` for the separate practice city.
 
-`dist/intro.js` draws five scenes using the existing illustrations. Cue times follow `dist/audio/bayfield.mp3`, a 24-second mix of Jada’s Kokoro voice (`af_heart` at 0.97 speed) and harbor ambience generated with Sound. If playback fails, the captions advance on a timer. Reduced motion keeps the illustrations still. Run `node scripts/check-living-city.cjs` to test playback, skipping, replay and saved progress.
+Jada tells her story on the ferry. Mara, Dana, Theo, Rosa and Sam then debate the first vote. `dist/intro-animation.js` draws the characters, gestures, harbor and council illustrations directly on canvas. `dist/intro.js` synchronizes the shots, captions and mouth movements to `dist/audio/bayfield.mp3` (36 seconds). The voice track uses Kokoro voices af_heart, bf_emma, af_kore, am_michael, af_sarah and bm_george in speaking order, with harbor ambience generated with Sound. If replacing the recording, update the cue times, duration and 24 Hz dialogue levels together. Captions advance on a timer if playback fails. Reduced motion holds one pose per shot. Run `node scripts/check-living-city.cjs` to test playback, skipping, replay and saved progress.
 
 ## Project structure
 
