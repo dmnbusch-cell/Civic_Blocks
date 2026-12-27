@@ -14,6 +14,7 @@ module.exports=async function checkDistricts(browser,url){
    else{await target.focus();await page.keyboard.press('Enter')}
   };
   await page.goto(url);
+  await page.click('#introSkip');
   await page.click('#fullCity');
   if(await page.isVisible('#dialog'))await press('#close');
   await press('#hearing button');

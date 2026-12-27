@@ -6,6 +6,7 @@ module.exports=async function checkAtlas(browser,url){
  page.on('pageerror',error=>errors.push(error.message));
  page.on('console',msg=>{if(msg.type()==='error'&&msg.text().includes('<svg'))errors.push(msg.text())});
  await page.goto(url);
+ await page.click('#introSkip');
  await page.click('#fullCity');
  if(await page.isVisible('#dialog'))await page.click('#close');
  const motion=page.locator('#atlasLife');

@@ -16,6 +16,7 @@ const {spawn}=require('node:child_process');
    const press=async selector=>width===390?page.tap(selector):page.click(selector);
    const dismiss=async()=>{if(await page.isVisible('#dialog'))await press('#close')};
    await page.goto(url);
+   await page.click('#introSkip');
    await page.click('#fullCity');
    await dismiss();
    assert.equal(await page.evaluate(()=>s.mode),'city');

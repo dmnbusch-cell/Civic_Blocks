@@ -7,6 +7,7 @@ const {spawn}=require('node:child_process');
  try{
   for(let i=0;i<50;i++){try{if((await fetch('http://127.0.0.1:8765')).ok)break}catch{}await new Promise(r=>setTimeout(r,100))}
   browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
+  await require('./check-intro.cjs')(browser,'http://127.0.0.1:8765');
   await require('./check-opening.cjs')(browser,'http://127.0.0.1:8765');
   await require('./check-dictionary.cjs')(browser,'http://127.0.0.1:8765');
   await require('./check-interviews.cjs')(browser,'http://127.0.0.1:8765');
@@ -17,6 +18,7 @@ const {spawn}=require('node:child_process');
    const page=await browser.newPage({viewport:{width,height:850}});
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.goto('http://127.0.0.1:8765');
+   await page.click('#introSkip');
    await page.click('#fullCity');
    if(await page.locator('#dialog').isVisible())await page.locator('#close').click();
    await page.selectOption('#atlasLayer','living');

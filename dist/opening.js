@@ -108,7 +108,7 @@ function renderOpening(){
  const actions=result?s.history[0].actions:s.agenda;
  const pins=actions.map(({i,d})=>'<span class="project-pin pin-'+i+'">'+city().names[d]+'</span>').join('');
  stage.innerHTML='<div class="opening-map"><div class="opening-place"><span>Harbor town</span>Bayfield</div>'+
-  pins+'</div><section class="opening-panel">'+(result?openingResult():openingBallot())+'</section>';
+  pins+'<button class="replay-intro" onclick="playBayfieldIntro()">Replay intro</button></div><section class="opening-panel">'+(result?openingResult():openingBallot())+'</section>';
  by('fullCity').onclick=()=>enterCouncil();
  if(result){
   by('nextYear').onclick=()=>enterCouncil(true);
