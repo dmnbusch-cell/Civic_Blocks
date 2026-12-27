@@ -3,7 +3,7 @@ function guidedYear(){return s.level===1&&s.year===1}
 // travels with the save. The simulation still evaluates all three goals.
 function guidingTurn(){
  return s.year<=city().years && s.turnGuide!==false && !s.turnGuide?.hidden &&
-  (guidedYear() || s.turnGuide?.year===s.year);
+  s.turnGuide?.year===s.year;
 }
 function followedGoal(){
  const index=s.turnGuide?.goal;

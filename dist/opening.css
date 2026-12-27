@@ -1,0 +1,102 @@
+/* Bayfield's first vote */
+.new-council .nav>div:nth-child(2),.new-council main.wrap,#opening[hidden],#fullCity[hidden]{display:none}
+.new-council{background:#f5edda}
+.new-council .nav{min-height:60px;flex-wrap:nowrap;gap:8px;padding-block:8px}
+.new-council .nav .brand{white-space:nowrap}
+#fullCity{margin:0;padding:9px 14px;font-size:14px;white-space:nowrap}
+#opening{
+ display:grid;grid-template-columns:1.1fr 1fr;max-width:1200px;width:94%;
+ margin:clamp(18px,5vh,60px) auto;background:#fffcf3;
+ box-shadow:0 8px 0 #29344e10,0 20px 60px #493b2017;
+ border-radius:24px;overflow:hidden;border:1px solid #26365142
+}
+.opening-map{
+ position:relative;isolation:isolate;min-height:100%;
+ background:#629199 url('art/expansion/bayfield-panorama.webp') 39% center/cover;
+}
+.opening-map:before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#122a43e8,transparent 33%)}
+.opening-place{
+ position:absolute;bottom:6%;left:7%;font:italic bold clamp(42px,5vw,70px)/1 Georgia,serif;
+ color:#fff9eb;text-shadow:0 2px 5px #192d48;
+}
+.opening-place span,.opening-meta{display:flex;align-items:center;font:700 12px/1.35 system-ui;letter-spacing:.12em;text-transform:uppercase}
+.opening-place span{color:#ffe3ab;margin-bottom:5px}
+.opening-panel{padding:clamp(23px,3vw,48px);align-self:center}
+.opening-meta{justify-content:space-between;color:#a44932;gap:8px}
+.opening-meta b{font-size:13px;letter-spacing:0;text-transform:none;color:#433116;border-radius:100px;background:#ffe5ad;padding:6px 12px}
+.opening-panel h1{text-wrap:balance;font:700 clamp(34px,3.5vw,50px)/1.04 Georgia,serif;letter-spacing:-.035em;margin:22px 0 10px;color:#223652}
+.opening-panel h1:focus{outline:none}
+.opening-panel p{color:#46546a;font-size:17px;margin:0 0 22px}
+.proposals{display:grid;gap:12px}
+.proposal{
+ position:relative;display:grid;grid-template-columns:20% 1fr auto;
+ align-items:center;text-align:left;gap:14px;padding:10px 18px 10px 8px;min-height:102px;
+ border:2px solid #d8d5c8;border-radius:16px;background:#fff;color:#223652;
+ font:400 14px/1.35 system-ui;
+}
+.proposal img{display:block;width:100%;aspect-ratio:1;object-fit:contain}
+.proposal strong{display:block;font:700 clamp(19px,1.7vw,24px)/1.12 Georgia,serif;margin-bottom:4px}
+.proposal b{font-size:18px;align-self:center}
+.proposal i{position:absolute;top:-8px;right:-8px;display:grid;place-items:center;background:#314867;color:white;border:2px solid #fffcf3;border-radius:50%;width:27px;height:27px;font:700 19px/1 system-ui}
+.proposal:hover{border-color:#798f7e}
+.proposal[aria-pressed=true]{border-color:#24604f;background:#eff6e9;box-shadow:0 2px 0 #24604f}
+.proposal[aria-pressed=true] i{background:#24604f;color:white;border-color:#24604f}
+#opening button:focus-visible{outline:3px solid #a44a31;outline-offset:3px}
+#ballotStatus{min-height:42px;display:grid;place-items:center;font-size:15px;font-weight:650;color:#235443}
+.cast-vote{width:100%;padding:14px;border:none;border-radius:12px;background:#244b44;color:#fff;font:700 17px/1.25 system-ui;box-shadow:0 4px 0 #163832}
+.cast-vote:hover:enabled{background:#163832}
+.cast-vote:disabled{opacity:1;background:#ece9df;color:#656256;box-shadow:none;cursor:default}
+.opening-impact{display:flex;gap:10px;margin:26px 0 12px}
+.opening-impact>div{flex:1;background:#e9efdf;padding:12px 16px;border-radius:12px;font-size:14px}
+.opening-impact strong{display:block;font:700 26px/1.4 Georgia,serif}
+.opening-report{display:block;margin:12px auto 0;padding:10px;background:transparent;color:#334966;text-decoration:underline;border:0;font-size:14px}
+.project-pin{position:absolute;transform:translate(-50%,-100%);background:#243853;color:#fff7e0;font-weight:700;font-size:13px;white-space:nowrap;border-radius:9px;box-shadow:0 3px 10px #1116;padding:7px 10px;border:2px solid #fff5dc}
+.project-pin:after{content:"";position:absolute;top:100%;left:calc(50% - 7px);border:7px solid transparent;border-top:10px solid #fff5dc}
+.pin-0{top:33%;left:68%}.pin-1{top:63%;left:29%}
+@media(prefers-reduced-motion:no-preference){
+ .project-pin{animation:pin-in .24s ease-out}
+ .opening-impact{animation:impact-in .35s ease-out}
+ .proposal{transition:border-color .15s,background .15s}
+}
+@keyframes pin-in{from{opacity:0;transform:translate(-50%,-140%)}}
+@keyframes impact-in{from{opacity:0;transform:translateY(6px)}}
+@media(max-width:840px){
+ #opening{display:block;max-width:620px;margin:16px auto}
+ .opening-map{height:clamp(140px,26svh,265px);background-position:42% 52%}
+ .opening-place{bottom:10%;left:5%}
+ .opening-place span{display:none}
+ .opening-map:before{background:linear-gradient(30deg,#122a43e8,transparent 48%)}
+ .proposal{grid-template-columns:76px 1fr auto;min-height:88px}
+ .opening-panel h1{font-size:34px}
+ .pin-1{top:51%;left:26%}
+}
+@media(max-width:520px){
+ .new-council .nav{min-height:52px}
+ .new-council .nav .brand{font-size:17px}
+ #fullCity{font-size:12px;padding:8px 10px}
+ #opening{margin:10px auto;border-radius:16px}
+ .opening-map{height:clamp(122px,24svh,215px)}
+ .opening-panel{padding:16px}
+ .opening-panel h1{font-size:clamp(28px,8vw,34px);margin:12px 0 6px}
+ .opening-panel p{font-size:15px;margin:0 0 15px}
+ .opening-meta{font-size:11px}
+ .proposal{min-height:80px;grid-template-columns:19% 1fr auto;gap:8px;padding:9px 12px 9px 6px;font-size:13px}
+ .proposal strong{font-size:18px}
+ .proposal b{font-size:16px}
+ .opening-impact>div{padding:10px;font-size:13px}
+ .opening-impact strong{font-size:21px}
+ .project-pin{font-size:11px;padding:4px 7px}
+ #ballotStatus{min-height:34px;font-size:14px}
+ .cast-vote{padding:12px;font-size:16px}
+}
+@media(max-height:660px) and (max-width:520px){
+ .opening-map{height:100px}
+ .opening-place{font-size:30px}
+ .opening-panel{padding:10px 14px 14px}
+ .opening-panel h1{margin:6px 0;font-size:25px}
+ .proposal{min-height:67px}
+ .opening-panel p{margin-bottom:10px}
+}
+#quickVote[hidden],#firstVote[hidden],#ballotStatus:empty{display:none}
+@media(min-width:841px){.opening-map{min-height:clamp(440px,68svh,645px)}}
+@media(max-width:520px){.proposal i{width:24px;height:24px;font-size:17px}}

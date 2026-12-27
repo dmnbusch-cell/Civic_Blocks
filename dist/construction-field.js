@@ -118,7 +118,7 @@ function renderSite(focus=null){
   'The building passed inspection. '+site.n+' homes stay on track for year '+site.due+'.';
  const controls=finished?'<p role="status" tabindex="-1">'+summary+' Up to '+affected+' households on the waiting list could move in then.</p>'+
   '<button class="primary" '+command('submit')+'>Report to council →</button>':
-  '<p>Assign up to two crews each shift. Pass inspection by shift five or opening slips one year. Each job takes one shift.</p>'+
+  '<p>Pick up to two jobs per shift. Pass inspection by shift five to open on time.</p>'+
   '<div class="site-progress" tabindex="-1" role="status">Shift '+(step+1)+' of 5 · '+draft.picks.length+' / 2 crews assigned</div>'+
   '<div class="site-jobs">'+cards+'</div><button class="primary" '+command('run')+'>'+
   (draft.picks.length?'Run shift '+(step+1):'Wait one shift')+'</button>';

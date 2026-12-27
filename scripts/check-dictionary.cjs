@@ -7,6 +7,7 @@ module.exports = async function checkDictionary(browser, url) {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(url);
+    await page.click('#fullCity');
     const book = page.locator('#dictionary');
     const names = () => book.locator('h3').allTextContents();
     const state = () => page.evaluate(() => JSON.stringify(s));
