@@ -19,6 +19,7 @@ module.exports = async function checkOpening(browser, base) {
     };
     try {
       await page.goto(base);
+      await page.click('#introSkip');
       assert.ok((await page.innerText('body')).split(/\s+/).length<=55);
       assert.ok(!await page.isVisible('dialog[open]'));
       await fits('[data-choice="1"]');
@@ -53,6 +54,7 @@ module.exports = async function checkOpening(browser, base) {
       assert.ok(await page.isVisible('#hearing'));
       const saved=await page.evaluate(()=>localStorage.getItem(key));
       await page.goto(base+'/?practice=1');
+      await page.click('#introSkip');
       assert.ok(await page.isVisible('#openingTitle'));
       await press('[data-choice="1"]');
       await page.goto(base);

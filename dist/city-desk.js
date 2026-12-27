@@ -195,6 +195,7 @@ function openResources(){
  const c=city();
  const finePrint = "<p>The housing fund starts with $" + c.cash + "M. At the starting tax rate, " + c.name + "'s general fund leaves $" + c.revenue + "M a year for housing after core city services — before bond payments and other commitments. One more household per district needs help each year. Every second year, some unrepaired homes close.</p><p>Each district also tracks eight households renting without assistance. At annual renewal, owners of an example $200,000-per-unit property recover 25%, 50% or 75% of any tax above the year-1 level through rent, depending on local vacancies. Rent pressure falls at renewal when taxes fall.</p><p>Cranes mark funded homes under construction. When those homes open, check the district's road capacity. If the new trips exceed it, your council can hear transit proposals.</p>";
  openModal('<div class="eyebrow">CITY HALL</div><h2>Explore Civic Blocks</h2><div class="resource-links">'+
+  '<button class="secondary" onclick="playBayfieldIntro()">Replay Bayfield intro</button>'+
   '<button class="secondary" onclick="openAdvisorPicker()">Meet the advisors</button>'+
   '<button class="secondary" onclick="openRoadmap()">Campaign map</button>'+
   '<button class="secondary" onclick="openArchive()">Program library</button>'+

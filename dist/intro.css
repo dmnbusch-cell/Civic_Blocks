@@ -1,0 +1,69 @@
+body:has(#bayfieldIntro[open]){overflow:hidden}
+#bayfieldIntro {
+ position:fixed;inset:0;width:100%;height:100%;max-height:none;max-width:none;
+ margin:0;padding:0;border:none;border-radius:0;overflow:hidden;
+ background:#1f334a url("art/bayfield.webp") 78% center/cover;color:#fff7e2;
+ isolation:isolate;--edge:clamp(18px,4vw,64px)
+}
+#bayfieldIntro::backdrop{background:#14263c}
+#bayfieldIntro [hidden]{display:none}
+#bayfieldIntro canvas,#bayfieldIntro:after{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-2}
+#bayfieldIntro:after{
+ content:"";z-index:-1;
+ background:linear-gradient(0deg,#061931b8,transparent 38%,transparent 82%,#0c234644),
+ linear-gradient(83deg,#0e233fee 0%,#102b4bbd 25%,#10264755 51%,transparent 74%);
+}
+#bayfieldIntro.playing:after{
+ background:linear-gradient(0deg,#0b1d34fa 0%,#0b1d34de 11%,transparent 42%,transparent 81%,#0b1d346e);
+}
+#bayfieldIntro button,.replay-intro{
+ display:inline-flex;align-items:center;justify-content:center;gap:10px;
+ cursor:pointer;background:#132942dc;border:1px solid #fff7e289;
+ color:#fff9ea;padding:0 18px;min-height:44px;border-radius:40px;
+ font:650 15px/1.2 system-ui;
+}
+#bayfieldIntro button:hover,.replay-intro:hover{background:#12253b}
+#bayfieldIntro button:focus-visible{outline:3px solid white;outline-offset:5px}
+#introSkip,.intro-controls{position:absolute;top:max(var(--edge),env(safe-area-inset-top))}
+#introSkip{right:var(--edge)}
+.intro-controls{left:var(--edge);display:flex;gap:12px}
+#bayfieldIntro .intro-controls button{width:44px;padding:0}
+.intro-cover{position:absolute;bottom:17%;left:8%;text-shadow:0 4px 18px #071a3299}
+.intro-cover h1{
+ font:700 clamp(72px,min(12vw,20vh),200px)/.87 Georgia,serif;
+ letter-spacing:-.065em;margin:0 0 .35em;color:#fff8e6;
+}
+.intro-cover em{display:block;color:#ffd28b;padding-right:.12em}
+#bayfieldIntro #introStart{
+ background:#ffda97;border:none;box-shadow:0 4px 0 #ad6436,0 6px 24px #041b33a3;
+ min-height:56px;padding:0 24px;color:#142d48;font-size:18px
+}
+#introStart small{font-size:14px;border-left:1px solid #3f483967;padding-left:12px;font-variant-numeric:tabular-nums}
+#bayfieldIntro #introStart:hover{background:#ffedb7}
+.intro-captions{position:absolute;bottom:max(6%,28px);left:5%;width:90%;text-align:center;text-shadow:0 2px 5px #001a37}
+.intro-captions span{font:750 clamp(11px,1.2vw,15px)/1.4 system-ui;letter-spacing:.16em;text-transform:uppercase;color:#ffda98}
+#bayfieldIntro .intro-captions p{font:600 clamp(22px,2.65vw,40px)/1.28 Georgia,serif;color:#fff9ea;margin:10px auto 0;max-width:38ch;text-wrap:balance}
+.intro-progress{position:absolute;inset:auto 0 0;height:5px;background:#ffffff29}
+.intro-progress i{display:block;background:#ffcf85;height:100%;transform-origin:left}
+#opening .replay-intro{position:absolute;left:14px;top:14px;font-size:12px;min-height:34px;padding:0 12px}
+@media(max-aspect-ratio:1/1){
+ .intro-cover{bottom:11%;left:7%}
+ .intro-cover h1{font-size:min(23vw,16vh)}
+ #bayfieldIntro:after{background:linear-gradient(0deg,#071f3af2 0%,#10233dd6 21%,#10233d77 43%,transparent 68%,#16345444 100%)}
+ #bayfieldIntro.playing:after{background:linear-gradient(0deg,#06182a 0%,#091c34ea 17%,transparent 49%,transparent 78%,#0d2b4c70)}
+ .intro-captions{bottom:8%}
+ #opening .replay-intro{top:7px;left:auto;right:8px;min-height:32px;font-size:11px}
+ #opening .opening-map:has(.pin-0) .replay-intro{right:8px;top:auto;bottom:7px}
+}
+@media(max-height:485px){
+ .intro-cover{bottom:12%}
+ .intro-cover h1{font-size:20vh}
+ #bayfieldIntro #introStart{min-height:44px;font-size:16px}
+ #bayfieldIntro .intro-captions p{font-size:20px;margin-top:4px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .intro-cover h1{animation:intro-title .8s ease-out both}
+ .intro-cover em{animation:intro-title .8s .14s ease-out both}
+ .intro-captions{animation:intro-title .35s ease-out both}
+}
+@keyframes intro-title{from{opacity:0;transform:translateY(12px)}}
