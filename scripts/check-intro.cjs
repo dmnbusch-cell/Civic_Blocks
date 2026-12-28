@@ -19,6 +19,11 @@ module.exports = async function checkIntro(browser, base) {
       await visible('#introSkip');
       await visible('#introStart');
       assert.ok(await audio.evaluate(el=>el.paused));
+      const captions=await film.locator('.intro-captions p').evaluateHandle(el=>{
+        const lines=[];
+        new MutationObserver(()=>lines.push(el.textContent)).observe(el,{childList:true});
+        return lines;
+      });
       await page.click('#introStart');
       await page.waitForFunction(()=>document.querySelector('#bayfieldIntro audio').currentTime>.15);
       await visible('.intro-captions');
@@ -30,6 +35,9 @@ module.exports = async function checkIntro(browser, base) {
       assert.ok(await audio.evaluate(el=>el.muted));
       await page.click('#introPause');
       assert.ok(await audio.evaluate(el=>el.paused));
+      const stopped=await frame();
+      await page.waitForTimeout(125);
+      assert.equal(stopped===await frame(),true,'Pause should freeze the animation');
       await audio.evaluate(el=>{el.playbackRate=3});
       await page.click('#introPause');
       for(const index of [1,2,3,4,5,6]){
@@ -39,6 +47,10 @@ module.exports = async function checkIntro(browser, base) {
         assert.equal(name.split(' · ')[0],['Jada','Jada','Mara','Dana','Theo','Rosa','Sam'][index]);
       }
       await film.waitFor({state:'detached'});
+      assert.deepEqual((await captions.jsonValue()).slice(-3),[
+        'It’s your vote,','but we can’t do everything for everyone.','We have to make choices.'
+      ]);
+      await captions.dispose();
       assert.equal(await game(),before);
       await page.click('[data-choice="1"]');
       const draft=await game();
