@@ -102,7 +102,7 @@
    <div class="intro-progress" hidden><i></i></div>
    <audio preload="none" src="audio/bayfield.mp3"></audio>`;
   document.body.append(film);
-  const canvas=film.querySelector('canvas'),ctx=canvas.getContext('2d');
+  const canvas=film.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false});
   const audio=film.querySelector('audio'),caption=film.querySelector('p');
   const progress=film.querySelector('.intro-progress i');
   const pause=by('introPause'),sound=by('introSound');

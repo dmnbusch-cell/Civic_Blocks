@@ -596,22 +596,40 @@ function bayfieldTheatre(ctx) {
   oval(x+9,-35,6,4,ink);
   box(x+2+(sin(t*2+i)*4+5),-54,4,20,'#ffe7af55');
  }
+ const skyline=document.createElement('canvas');
+ skyline.width=1080;
+ skyline.height=420;
+ let cachedBlock=0;
+ function buildings(id){
+  for(let i=-7;i<=6;i++){
+   const h=136+38*sin(i*23)+26*cos(i*17);
+   box(i*41,-h,44,h,'#b47778');
+   box(i*41+7,-h-6,28,6,'#b47778');
+   for(let j=0;j<4;j++)box(i*41+5+j*8,-h+8,4,11,'#ffd4888c');
+  }
+  for(let i=-3;i<=3;i++){
+   if(id===4&&(i===-1||i===0))continue;
+   rowHouse(i*97-45,0,93,2+Math.abs((i+id)%3),['#e6965a','#cc694e','#e6a972','#bd7261'][Math.abs(i+id)%4],i);
+  }
+ }
  function district(id,t){
   // Local origin is street level at the center of the bay window.
   box(-900,-660,1800,1050,gradient(-353,408,'#4f8c98','#f9bb85','#ffe8a0','#946179'));
   oval(69,-199,58,58,'#fff1ae');
   light(69,-199,160,'#ffed9999');
   for(let i=0;i<10;i++)oval(-321+i*66+t*4,-230+62*sin(i*9),61,3+i%4,'#fff5c977');
-  for(let i=-15;i<=15;i++){
-   const h=136+38*sin(i*23)+26*cos(i*17);
-   box(i*41,-h,44,h,'#b47778');
-   box(i*41+7,-h-6,28,6,'#b47778');
-   for(let j=0;j<4;j++)box(i*41+5+j*8,-h+8,4,11,'#ffd4888c');
+  // Only the skyline is stationary. Keep it in street coordinates so
+  // the final camera movement can use the same layer at any viewport size.
+  if(id!==cachedBlock){
+   const screen=ctx;
+   ctx=skyline.getContext('2d');
+   ctx.setTransform(2,0,0,2,540,420);
+   ctx.clearRect(-270,-210,540,210);
+   buildings(id);
+   ctx=screen;
+   cachedBlock=id;
   }
-  for(let i=-7;i<=7;i++){
-   if(id===4&&(i===-1||i===0))continue;
-   rowHouse(i*97-45,0,93,2+Math.abs((i+id)%3),['#e6965a','#cc694e','#e6a972','#bd7261'][Math.abs(i+id)%4],i);
-  }
+  ctx.drawImage(skyline,-270,-210,540,210);
   if(id===4)crane(t);
   if(id===5){
    for(const x of [-33,-14])line(ink,3,x,-153,x+31,1);
@@ -712,7 +730,8 @@ function bayfieldTheatre(ctx) {
   pixels.data[i+3]=seed%12;
  }
  grain.putImageData(pixels,0,0);
- const texture=ctx.createPattern(paper,'repeat');
+ // Composite the static grain independently of the animated canvas.
+ ctx.canvas.parentElement.style.setProperty('--paper','url('+paper.toDataURL()+')');
  return function draw(id,t,speech,preRoll=0){
   const zoom=Math.min(ctx.canvas.height/540,ctx.canvas.width/446);
   const w=ctx.canvas.width/zoom,h=ctx.canvas.height/zoom;
@@ -735,6 +754,5 @@ function bayfieldTheatre(ctx) {
    council(w,h,t,id,cy,speech);
   }
   ctx.resetTransform();
-  box(0,0,ctx.canvas.width,ctx.canvas.height,texture);
  };
 }
